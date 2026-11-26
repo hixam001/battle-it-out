@@ -895,3 +895,20 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   changelog and project memory. All 91 statuses and nine backlog categories
   remain. Browser playback, durable production log retention and object
   storage decisions remain open.
+
+### 2026-11-27 — Local reconciliation for PRs #44–54
+
+- Reconciled the eleven separate Jira branches in a disposable worktree
+  from origin/main at d66b95d. Preserved CN-036–046, eleven task logs, all
+  nine backlog categories and all 91 requirement rows. The combined
+  requirement counts are 22 DONE / 57 PARTIAL / 12 TODO.
+- Combined Django checks passed (127 in 15.254 s), with system and
+  migration-drift checks. All 412 targeted integration tests passed
+  (102.163 s, including real Battlecode games). Full backend unit mode
+  found 786 tests with 738 passes and 48 expected integration skips.
+  The frontend production build and all eight Playwright checks passed.
+  Test databases, services and replays used temporary state.
+- GitHub reported every PR open and conflict-free against main. The local
+  reconciliation retains the exact branch heads and merge resolutions
+  for an authorized batch merge. Forty-five tracked Jira items remain
+  after accounting for the eleven implementation PRs.

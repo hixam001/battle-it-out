@@ -754,3 +754,17 @@ passed. 164 selected library/service cases passed in 79.846 s with real engine
 games. SRD-023 advances to DONE on this branch. All nine backlog categories and
 91 requirement rows remain. Full results UI, raw engine point totals, recovery
 authority, house bots, and cutoff draws remain separately tracked.
+
+## Local reconciliation evidence for PRs #44–54
+
+The locally reconciled PRs complete submission reads and uploads, frontend
+foundation, bracket and round actions, exact dependency pins and reproducible
+bundles, deadline notices, audit feeds, roster and team reads, and structured
+match-log delivery. The standalone PRs target main. This checkout preserves
+their merge resolutions and tests while the batch awaits owner authorization.
+
+All 127 Django cases and 412 targeted integration cases passed together.
+Backend unit mode passed 738 of 786 cases with 48 expected skips. The frontend
+production build and eight Playwright checks passed. See the latest handoff for
+test context. All nine backlog categories remain and track the remaining
+45 Jira items after the open implementation PRs.
