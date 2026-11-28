@@ -90,6 +90,27 @@ class ConfigAndCommands(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(json.loads(proc.stdout)["open_incidents"], 0)
 
+    def test_check_worker_reports_prerequisites_without_opening_data_stores(self):
+        old_umask = os.umask(0o077)
+        self.addCleanup(os.umask, old_umask)
+        self.body["adapter_factory"] = "missing_provider:factory"
+        self.write()
+        with mock.patch.object(S.L, "verify", return_value=[]), \
+                mock.patch.object(S.L, "interpreter_version", return_value="3.15.2"), \
+                mock.patch.object(S, "sandbox_starts", return_value=True), \
+                mock.patch.object(S, "Runtime", side_effect=AssertionError("opened service stores")):
+            for maps_present in (False, True):
+                with self.subTest(maps_present=maps_present), contextlib.redirect_stdout(io.StringIO()) as output:
+                    if maps_present:
+                        make_jar(self.root / "engine.jar", {"DefaultSmall": b"map fixture"})
+                    code = S.main(["--config", str(self.path), "check-worker"])
+                    self.assertEqual(code, 0 if maps_present else 2)
+                    self.assertEqual(json.loads(output.getvalue()), {
+                        "ready": maps_present,
+                        "checks": {"python_runtime": True, "engine_catalogue": maps_present, "sandbox": True},
+                    })
+        self.assertFalse((self.root / "data").exists())
+
     def test_unconfigured_email_command_leaves_outbox_pending(self):
         rt = S.Runtime(S.load_config(self.path))
         N.notify(rt.notifications, "team_excluded", "t1", ["u1"], {"team": "ta"}, event_key="e1")

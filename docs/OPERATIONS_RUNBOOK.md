@@ -23,6 +23,8 @@ release, service account and config path before adopting them on a managed host.
    BIO_SERVICE_CONFIG=/absolute/path/services.json
    backend/.venvs/py3.15/bin/python -m backend.services.runner \
      --config "$BIO_SERVICE_CONFIG" status
+   backend/.venvs/py3.15/bin/python -m backend.services.runner \
+     --config "$BIO_SERVICE_CONFIG" check-worker
    curl --fail-with-body --silent --show-error \
      http://127.0.0.1:8000/api/v1/health/
    curl --fail-with-body --silent --show-error \
@@ -38,6 +40,8 @@ release, service account and config path before adopting them on a managed host.
    request ID for correlation. Check the target database, applied migrations
    and schema search path using the web process's configuration. Verify
    that the audit and dispute event tables have their history triggers.
+   `check-worker` reports Python runtime, engine trial map and sandbox startup
+   checks for the service account. The engine smoke test covers game startup.
    Check a scoped console request and the service logs for worker, engine and
    legacy-store failures. Zero counts
    can mean the wrong data directory. Confirm Django's `BIO_DATA_DIR` matches
