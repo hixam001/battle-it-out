@@ -38,7 +38,8 @@ remains an incident for the next pass; it does not stop other tournaments.
 `check-worker` verifies the configured Python family and pinned packages,
 finds the default trial map in the configured engine JAR and starts a
 minimal Python process in the existing sandbox. It prints JSON with
-`ready` and three check results. A failing check exits 2. The command uses
+`ready` and three check results. A missing JAR or a damaged map payload
+sets `engine_catalogue` to `false`. A failing check exits 2. The command uses
 no service stores or adapters. Use the existing engine smoke test to verify
 Gradle game startup and the full match path.
 

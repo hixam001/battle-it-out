@@ -99,10 +99,13 @@ class ConfigAndCommands(unittest.TestCase):
                 mock.patch.object(S.L, "interpreter_version", return_value="3.15.2"), \
                 mock.patch.object(S, "sandbox_starts", return_value=True), \
                 mock.patch.object(S, "Runtime", side_effect=AssertionError("opened service stores")):
-            for maps_present in (False, True):
-                with self.subTest(maps_present=maps_present), contextlib.redirect_stdout(io.StringIO()) as output:
+            for catalogue in ("missing", "installed", "damaged"):
+                with self.subTest(catalogue=catalogue), contextlib.redirect_stdout(io.StringIO()) as output:
+                    maps_present = catalogue == "installed"
                     if maps_present:
-                        make_jar(self.root / "engine.jar", {"DefaultSmall": b"map fixture"})
+                        jar = make_jar(self.root / "engine.jar", {"DefaultSmall": b"map fixture"})
+                    elif catalogue == "damaged":
+                        jar.write_bytes(jar.read_bytes().replace(b"map fixture", b"bad fixture", 1))
                     code = S.main(["--config", str(self.path), "check-worker"])
                     self.assertEqual(code, 0 if maps_present else 2)
                     self.assertEqual(json.loads(output.getvalue()), {

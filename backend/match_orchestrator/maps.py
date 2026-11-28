@@ -31,6 +31,7 @@ import hashlib
 import re
 import time
 import zipfile
+import zlib
 from pathlib import Path
 from typing import Callable
 
@@ -76,8 +77,11 @@ def load_engine_maps(jar: Path) -> dict[str, str]:
                 continue                      # also drops nested folders (a "/" is not allowed)
             if info.file_size > MAX_MAP_BYTES:
                 raise MapError(f"engine map {stem} is larger than {MAX_MAP_BYTES} bytes")
-            with zf.open(info) as f:
-                data = f.read(MAX_MAP_BYTES + 1)
+            try:
+                with zf.open(info) as f:
+                    data = f.read(MAX_MAP_BYTES + 1)
+            except (OSError, EOFError, zipfile.BadZipFile, zlib.error) as exc:
+                raise MapError(f"cannot read engine map {stem}") from exc
             if len(data) > MAX_MAP_BYTES:
                 raise MapError(f"engine map {stem} is larger than {MAX_MAP_BYTES} bytes")
             if stem in catalogue:

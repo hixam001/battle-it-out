@@ -22,7 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-304 / CN-104 reports damaged engine map entries as catalogue errors.
 - BIO-708 / CN-103 validates local deadline times before staff save.
+  PR #111 merged into `main` at `3c7e534` after both hosted checks passed.
 - BIO-803 / CN-102 serves retained match logs from the restored service
   directory with the original digest and access checks. PR #110 merged
   into `main` at `d8172a9` after all three hosted checks passed.
@@ -513,7 +515,8 @@ with current code and the coverage matrix; nothing here is closed by intake.
    SR-03 parameter-type residual, engine seed control or accepted TC-04 waiver,
    house-bot algorithm (DEC-06), qualification-cutoff draw/audit (DEC-14), and
    complete TC-05 including these scenarios. The round-start route and
-   configured worker re-verify pinned map pools (CN-080). Custom-map safety,
+   configured worker re-verify pinned map pools (CN-080). The shared catalogue reader
+   reports damage as a failed preflight check (CN-104). Custom-map safety,
    suitability and production persistence remain.
    Other OSes, 3.16 and free-threaded builds remain open. CN-090 adds
    on-demand full hosted integration on the locked Ubuntu/Python matrix.
@@ -1876,3 +1879,20 @@ The new fixture uses `America/New_York` to check a skipped time and a
 valid time on either side of the spring transition in real staff forms.
 All 91 statuses, nine backlog categories and 42 Jira items remain. Formal
 accessibility and full flow acceptance remain open.
+
+PR #111 merged into `main` at `3c7e534` after the hosted build and
+web/browser checks passed.
+
+## CN-104 continuation evidence
+
+BIO-304 starts `BIO-304-handle-unreadable-engine-maps` from `d8172a9` and
+fast-forwards to `3c7e534` after PR #111 merges. The shared catalogue
+loader reports I/O, checksum and decompression failures while reading map
+entries. `check-worker` surfaces an unavailable catalogue in its existing
+JSON report and exits 2 without initializing the service state.
+
+The damaged-map and preflight tests reproduced the original raw archive
+error and missing report. All 75 map, service and queue cases then passed
+with real-engine integration on JDK 21 and Python 3.15.2 in 145.450 seconds,
+with zero skips. All 91 requirement statuses, nine backlog categories and
+42 Jira items remain. Target hosting and custom map acceptance remain open.
