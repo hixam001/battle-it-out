@@ -60,23 +60,6 @@ jobs:
             printf 'BIO_CI_LAUNCHER_PYTHON=%s\n' "$launcher_python"
             printf 'BIO_CI_PYTHON_VERSIONS=%s\n' "$versions"
           } >> "$GITHUB_ENV"
-      - name: Start Python through the match sandbox
-        run: |
-          "$BIO_CI_LAUNCHER_PYTHON" - <<'PYTHON'
-          import os
-          import subprocess
-          import sys
-          from pathlib import Path
-
-          from backend.match_runner import sandbox
-
-          fd = sandbox.seccomp_pipe()
-          try:
-              command = sandbox.build_probe_command(Path(sys.executable), "print('Sandbox started')", fd)
-              subprocess.run(command, pass_fds=(fd,), check=True, timeout=30)
-          finally:
-              os.close(fd)
-          PYTHON
       - name: Resolve the locked Java engine runtime
         run: |
           resolver="$RUNNER_TEMP/resolve-engine-runtime.gradle"
@@ -85,13 +68,50 @@ jobs:
               def scaffold = gradle.rootProject
               scaffold.tasks.register('resolveEngineRuntime') {
                   doLast {
-                      scaffold.configurations.runtimeClasspath.files.each { println it.name }
+                      def classpath = scaffold.configurations.runtimeClasspath.files
+                      classpath.each { println it.name }
+                      def engineName = "battlecode26-java-${scaffold.versions.battlecodeEngine}.jar"
+                      def jars = classpath.findAll { it.name == engineName }
+                      if (jars.size() != 1) {
+                          throw new GradleException("Expected one resolved $engineName")
+                      }
+                      new File(System.getenv('RUNNER_TEMP'), 'bio-ci-engine-jar').text = jars.first().absolutePath
                   }
               }
           }
           GRADLE
           cd backend/battlecode26-scaffold
           ./gradlew --console=plain --init-script "$resolver" resolveEngineRuntime
+      - name: Check worker prerequisites across Python versions
+        run: |
+          "$BIO_CI_LAUNCHER_PYTHON" - <<'PYTHON'
+          import json
+          import os
+          import subprocess
+          import tempfile
+          from pathlib import Path
+
+          runner_temp = Path(os.environ["RUNNER_TEMP"])
+          engine_jar = (runner_temp / "bio-ci-engine-jar").read_text()
+          with tempfile.TemporaryDirectory(dir=runner_temp) as directory:
+              config = Path(directory) / "worker.json"
+              data_dir = Path(directory) / "service-data"
+              for version in os.environ["BIO_CI_PYTHON_VERSIONS"].split():
+                  print(f"Checking worker prerequisites for Python {version}", flush=True)
+                  config.write_text(json.dumps({
+                      "data_dir": str(data_dir),
+                      "engine_jar": engine_jar,
+                      "python_version": version,
+                  }))
+                  python = f"backend/.venvs/py{version}/bin/python"
+                  subprocess.run(
+                      [python, "-m", "backend.services.runner", "--config", str(config), "check-worker"],
+                      check=True,
+                      timeout=60,
+                  )
+                  if data_dir.exists():
+                      raise SystemExit("Worker preflight created a service data directory")
+          PYTHON
       - name: Verify real engine results and replays across Python versions
         if: ${{ !inputs.full_python }}
         run: |

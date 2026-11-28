@@ -6,6 +6,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- **Hosted worker preflight (BIO-804, CN-100)** runs the operator command
+  with the resolved engine and every locked Python family before games.
+
 - **Admin Operations service counts (BIO-604, CN-099)** shows worker queue
   and email delivery states from the refreshed service snapshot.
 

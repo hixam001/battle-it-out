@@ -51,6 +51,9 @@ uses the Gradle wrapper and the existing sandbox to play sample bots on each
 Python family in the execution lock on Ubuntu 26.04. The replay integration
 module checks the match's recorded Python family and writes its match and
 vault data to temporary directories.
+Before the matches, the workflow resolves the engine JAR through Gradle
+and runs `check-worker` for each locked Python family. The same setup runs
+before the full integration suite.
 
 Run [Full Battlecode engine integration](../.github/workflows/engine-integration.yml)
 from the repository's Actions tab for the entire backend library suite. Each

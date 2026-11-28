@@ -720,6 +720,11 @@ The BIO-710 adapter build (CN-098) checks the compiled class file against
 the Java 21 target, then runs the real live-view and service regressions
 with a newer compiler on PATH and JDK 21 selected as the engine runtime.
 
+The BIO-804 engine workflows (CN-100) run the operator `check-worker`
+command for each locked Python family before the first game. They use
+the pinned engine JAR from Gradle's runtime classpath and verify that the
+checks leave the configured temporary service data directory absent.
+
 Use the documented package/backend runner plus the PostgreSQL-specific command:
 
 ```bash

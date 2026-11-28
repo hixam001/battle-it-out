@@ -1863,3 +1863,18 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Updated the React page, Admin guide, test plan, coverage, Jira, CN-099,
   changelog and memory. All nine backlog categories and 42 Jira items remain.
   Recovery authority and production monitoring remain open.
+
+- PR #107 merged into `main` at `e806b0d` after both hosted checks passed.
+
+### 2026-11-28 — BIO-804 Hosted worker preflight
+
+- Started `BIO-804-hosted-worker-preflight` at `1e1b92e`. Fast-forwarded
+  to `e806b0d` after PR #107 passed its checks and merged.
+- The shared GitHub Actions setup obtains the pinned JAR from Gradle's
+  runtime classpath and runs `check-worker` for each locked Python family.
+  It confirms that the temporary service data directory stays absent.
+- All six workflow shell blocks passed syntax checks. The actual Gradle
+  resolver and all four sandboxed preflights passed locally.
+- Updated the workflow, backend guide, test plan, Jira, CN-100, changelog
+  and memory. All nine backlog categories and 42 Jira items remain.
+  Production worker images, deployment and other OSes remain open.
