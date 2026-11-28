@@ -9,6 +9,7 @@ import importlib
 import json
 import math
 import os
+import subprocess
 import sys
 import threading
 import time
@@ -18,9 +19,10 @@ from typing import Callable
 
 from backend.match_orchestrator import maps as M, orchestrator as O, replays as P
 from backend.match_orchestrator.store import JsonFileStore
-from backend.match_runner import launcher as L
+from backend.match_runner import launcher as L, sandbox
 from backend.notifications import notifications as N, sources as NS
 from backend.registration import registration as G
+from backend.submission_check.trial import DEFAULT_MAP
 from backend.submission_registry import registry as R
 from backend.tournament_flow import flow as F
 from backend.tournaments import scheduler as S, tournaments as T
@@ -74,6 +76,41 @@ def load_adapters(spec: str | None) -> dict[str, Callable]:
             or (("send" in adapters) != ("address_of" in adapters)):
         raise ConfigurationError("factory must return callable send/address_of together and/or alert")
     return adapters
+
+
+def sandbox_starts(py: Path) -> bool:
+    try:
+        fd = sandbox.seccomp_pipe()
+        try:
+            command = sandbox.build_probe_command(py, "pass", fd)
+            return subprocess.run(command, pass_fds=(fd,), timeout=30, stdout=subprocess.DEVNULL,
+                                  stderr=subprocess.DEVNULL).returncode == 0
+        finally:
+            os.close(fd)
+    except (sandbox.SandboxUnavailable, OSError, subprocess.TimeoutExpired):
+        return False
+
+
+def check_worker(config: Config) -> dict:
+    """Check local worker prerequisites without opening service stores."""
+    lock = L.load_lock()
+    py = L.resolve_python(config.python_version, None, lock)
+    try:
+        python_ok = not L.verify(L.DEFAULT_SCAFFOLD, py, lock) and L.interpreter_version(py).startswith(
+            f"{config.python_version}."
+        )
+    except (OSError, ValueError):
+        python_ok = False
+    try:
+        maps_ok = DEFAULT_MAP in M.load_engine_maps(config.engine_jar)
+    except M.MapError:
+        maps_ok = False
+    checks = {
+        "python_runtime": python_ok,
+        "engine_catalogue": maps_ok,
+        "sandbox": python_ok and sandbox_starts(py),
+    }
+    return {"ready": all(checks.values()), "checks": checks}
 
 
 class EmailAlertStore(JsonFileStore):
@@ -194,12 +231,16 @@ def run_loop(action: Callable[[], dict], stop: threading.Event, interval: float,
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
-    parser.add_argument("role", choices=("worker", "maintenance", "emails", "alerts", "status"))
+    parser.add_argument("role", choices=("worker", "maintenance", "emails", "alerts", "status", "check-worker"))
     parser.add_argument("--once", action="store_true", help="one pass; worker drains currently due jobs")
     args = parser.parse_args(argv)
     os.umask(0o077)
     try:
         config = load_config(args.config)
+        if args.role == "check-worker":
+            report = check_worker(config)
+            print(json.dumps(report, sort_keys=True))
+            return 0 if report["ready"] else 2
         if args.role == "status":
             print(json.dumps(Runtime(config).status(), sort_keys=True))
             return 0
