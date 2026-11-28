@@ -1832,3 +1832,18 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Updated the service guide, operations runbook, test plan, Jira, CN-097,
   changelog and memory. All nine backlog categories and 42 Jira items remain.
   Target-host deployment, capacity and providers remain open.
+
+- PR #105 merged into `main` at `8936cac` after all three hosted checks passed.
+
+### 2026-11-28 — BIO-710 Java 21 live adapter target
+
+- Started `BIO-710-pin-live-adapter-bytecode` from `df3f0f1` while PR #105
+  ran checks and incorporated `8936cac` after its verified merge.
+- The optional live adapter compiles for release 21 and includes the target
+  in the cache digest. The existing engine continues to run the games.
+- `javac` 27.0.1.1 produced Java 21 class files and a stable cache target.
+  All 19 real integration cases in live view and services passed with
+  JDK 21.0.13.1 and Python 3.15.2 in 108.188 seconds, with zero skips.
+- Updated backend setup, the test plan, Jira, CN-098, changelog and memory.
+  All nine backlog categories and 42 Jira items remain, including live
+  capacity and target deployment.

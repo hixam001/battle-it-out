@@ -1192,3 +1192,12 @@ Decisions from the owner that change or narrow what the requirement documents (P
 - The preflight uses the existing launcher, map reader and seccomp setup
   with a fixed Python probe. It opens no service stores, starts no matches
   and imports no delivery adapters. Deployment and target capacity remain open.
+
+## CN-098 — Java 21 live adapter compilation (2026-11-28)
+
+- **BIO-710:** The optional live adapter compiles with `javac --release 21`
+  to match the engine's JDK baseline. The cache digest includes the release
+  alongside the adapter source and engine JAR.
+- The verification uses `javac` 27 and an engine launched by JDK 21. It
+  checks the class-file version and exercises live updates and the real
+  service lifecycle. The Java engine and bot interface are unchanged.

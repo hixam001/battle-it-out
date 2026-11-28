@@ -22,8 +22,11 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-710 / CN-098 compiles the optional live adapter for Java 21 and
+  includes that target in its cache identity.
 - BIO-409 / CN-097 adds a worker preflight for Python, the engine trial map
-  catalogue and a minimal sandboxed Python start.
+  catalogue and a minimal sandboxed Python start. PR #105 merged into `main`
+  at `8936cac` after all three hosted checks passed.
 - BIO-405 / CN-096 adds `/api/v1/me/` for session identity, current verified
   memberships or Organizer assignments, and applicable notice preferences.
   PR #104 merged into `main` at `df3f0f1` after all three hosted checks passed.
@@ -489,6 +492,8 @@ with current code and the coverage matrix; nothing here is closed by intake.
    CN-083 exercises replacement across both expired leases with fixture games.
    CN-092 verifies two queued tournaments on one real worker and isolated archive.
    CN-097 adds local preflight for the configured runtime, trial map and sandbox.
+   CN-098 builds compatible live transport classes when the local compiler
+   is newer than JDK 21.
 3. **Execution gates:** realistic target-hardware limits benchmark (DEC-04),
    independent sandbox/security review, SR-06 Java-exception classification and
    SR-03 parameter-type residual, engine seed control or accepted TC-04 waiver,
@@ -1749,3 +1754,20 @@ directory absent. All 19 service cases passed with real-engine integration
 and zero skips on Python 3.15.2 and JDK 21 in 103.569 seconds. All 91
 requirements, nine backlog categories and 42 Jira items remain. Engine
 game startup stays covered by smoke tests. Target deployment remains open.
+
+PR #105 merged into `main` at `8936cac` after the hosted unit matrix,
+engine smoke and web/browser checks passed.
+
+## CN-098 continuation evidence
+
+BIO-710 starts `BIO-710-pin-live-adapter-bytecode` from verified `main` at
+`df3f0f1` and incorporates `8936cac` before publication. The optional
+transport uses `javac --release 21`. The cache distinguishes the target
+release as well as both build inputs.
+
+Local `javac` 27.0.1.1 generated major version 65 and repeated preparation
+used the same cache. The Java runtime selected by Gradle was 21.0.13.1.
+All 19 live-view and service cases passed with real-engine integration
+and zero skips on Python 3.15.2 in 108.188 seconds. All 91 statuses, nine
+backlog categories and 42 Jira items remain. Production availability and
+capacity evidence remain open.

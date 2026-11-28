@@ -60,6 +60,10 @@ would skip tests fail the job. The replay fixture uses the job's interpreter.
 Fixtures that exercise the configured default continue to use the lock's
 primary launcher. The workflow also runs on PRs that change its own file.
 
+The optional live-view adapter compiles for the scaffold's Java 21 baseline.
+The adapter cache includes the compiler release target along with the source
+and engine JAR, so an older cached class is rebuilt for that baseline.
+
 The **Backend unit matrix** workflow installs the Python families listed in
 `match_runner/versions.lock.json`, creates the primary launcher environment
 and runs `backend/run_tests.py --matrix` on Ubuntu 24.04. Each run reports
