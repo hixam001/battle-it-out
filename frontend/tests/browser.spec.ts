@@ -1087,6 +1087,67 @@ test("Admin confirms a deadline extension and publishes a participant notice wit
   await expect(page.getByRole("alert")).toHaveText("Admin access is required to change deadlines and locked settings.");
 });
 
+test.describe("Staff deadline entry in a timezone with daylight saving", () => {
+  test.use({ timezoneId: "America/New_York" });
+
+  test("rejects skipped local times before creating a draft or extending a deadline", async ({ page, useSession }) => {
+    await useSession(page, "admin");
+    const year = new Date().getUTCFullYear() + 1;
+    const marchFirst = new Date(Date.UTC(year, 2, 1)).getUTCDay();
+    const day = String(8 + (7 - marchFirst) % 7).padStart(2, "0");
+    const springChange = `${year}-03-${day}`;
+    const skipped = `${springChange}T02:30`;
+    const message = "must be a valid time in your browser's timezone.";
+    let writes = 0;
+    page.on("request", (request) => {
+      const path = new URL(request.url()).pathname;
+      if (request.method() === "POST" && (path === "/api/v1/tournaments/" || path.endsWith("/extend-deadline/"))) {
+        writes++;
+      }
+    });
+
+    await page.goto("/admin/manage-tournaments/new");
+    await expect(page.getByText("Timezone America/New_York")).toBeVisible();
+    await page.getByLabel("Tournament name").fill("Clock change fixture");
+    const registration = page.getByLabel("Registration deadline");
+    const create = page.getByRole("button", { name: "Create draft" });
+    await registration.fill(skipped);
+    await page.getByLabel("Submission deadline").fill(`${springChange}T01:45`);
+    await create.click();
+    await expect(page.getByRole("alert")).toHaveText(`Registration deadline ${message}`);
+    expect(writes).toBe(0);
+    await registration.fill(`${springChange}T01:30`);
+    const draftRequest = page.waitForRequest((request) => request.method() === "POST" && request.url().endsWith("/api/v1/tournaments/"));
+    await create.click();
+    expect((await draftRequest).postDataJSON().registration_deadline).toBe(`${springChange}T06:30:00.000Z`);
+    await expect(page.getByRole("heading", { name: "Clock change fixture" })).toBeVisible();
+    await page.getByLabel("Confirm tournament approval").check();
+    await page.getByRole("button", { name: "Approve tournament" }).click();
+    await expect(page.getByText("Tournament approved.")).toBeVisible();
+    const deadlineLink = page.getByRole("link", { name: "Deadline controls", exact: true }).last();
+    const controls = (await deadlineLink.getAttribute("href"))!;
+    await deadlineLink.click();
+
+    const tournamentId = controls.split("/").at(-1)!;
+    const path = `/api/v1/tournaments/${tournamentId}/extend-deadline/`;
+    const extension = page.getByLabel("New deadline", { exact: true });
+    const extend = page.getByRole("button", { name: "Extend deadline", exact: true });
+    await extension.fill(skipped);
+    await page.getByRole("textbox", { name: "Reason", exact: true }).fill("Fixture test around a clock change.");
+    await page.getByRole("checkbox", { name: /Confirm this change/ }).check();
+    await extend.click();
+    await expect(page.getByRole("alert")).toHaveText(`New deadline ${message}`);
+    expect(writes).toBe(1);
+    await extension.fill(`${springChange}T03:30`);
+    const saved = page.waitForResponse((response) => response.request().method() === "POST" && response.url().endsWith(path));
+    await extend.click();
+    const response = await saved;
+    expect(response.ok()).toBe(true);
+    expect(response.request().postDataJSON().new_deadline).toBe(`${springChange}T07:30:00.000Z`);
+    await expect(page.getByRole("status")).toContainText("Change recorded.");
+  });
+});
+
 test("Admin replaces and revokes invitations with plaintext visible only after replacement", async ({ page, useSession }) => {
   await useSession(page, "admin");
   await page.goto("/admin/invitations");

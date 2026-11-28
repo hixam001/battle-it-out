@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { api } from "./api";
+import { deadlineToIso } from "./deadline-time";
 
 type Tournament = { id: string; name: string; status: string; deadlines: { registration: number; submission: number } };
 type Action = "extend-deadline" | "emergency-override";
@@ -87,7 +88,7 @@ function ChangeForm({ tournament, action, preDraw, refresh }: {
     setReceipt(undefined);
     try {
       const change = extending
-        ? { deadline_type: field, new_deadline: new Date(value).toISOString() }
+        ? { deadline_type: field, new_deadline: deadlineToIso(value, "New deadline") }
         : { setting: field, value: value.trim() };
       const payload = JSON.stringify({ ...change, reason: reason.trim(), confirm: true });
       if (token.current?.payload !== payload) token.current = { payload, key: crypto.randomUUID() };

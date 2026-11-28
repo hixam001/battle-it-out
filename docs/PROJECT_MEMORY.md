@@ -22,8 +22,10 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-708 / CN-103 validates local deadline times before staff save.
 - BIO-803 / CN-102 serves retained match logs from the restored service
-  directory with the original digest and access checks.
+  directory with the original digest and access checks. PR #110 merged
+  into `main` at `d8172a9` after all three hosted checks passed.
 - BIO-708 / CN-101 adds a keyboard-accessible live board text snapshot.
   PR #109 merged into `main` at `84afa17` after both hosted checks passed.
 - BIO-804 / CN-100 runs the operator worker preflight for each pinned
@@ -609,6 +611,7 @@ with current code and the coverage matrix; nothing here is closed by intake.
    CN-070 adds the public sign-in address for provisioned accounts.
    CN-072 adds current-section visibility and keyboard focus coverage.
    CN-101 adds an on-demand live board text snapshot with stable robot rows.
+   CN-103 adds browser checks for staff deadline entry across a clock change.
    Branding,
    usability, formal accessibility/nonvisual play-by-play and full FLOW-01–08
    acceptance remain; production capacity/outage/concurrency/multi-host tests,
@@ -1857,3 +1860,19 @@ PostgreSQL and service-state restore verified backup checksums and
 identical scoped log, game, bracket, submission/history pin, download
 digest and account responses. All 91 requirements, nine backlog categories
 and 42 Jira items remain. Production retention and recovery remain open.
+
+PR #110 merged into `main` at `d8172a9` after the hosted unit matrix,
+engine smoke and web/browser tests passed.
+
+## CN-103 continuation evidence
+
+BIO-708 starts `BIO-708-validate-local-deadline-time` at `84afa17` and
+incorporates `d8172a9` before publication. Staff draft, edit and extension
+forms check that a local time survives conversion before saving. The error
+names the field and a valid local time converts to the correct UTC instant.
+
+The production build and all 35 Chromium cases passed (51.7 seconds).
+The new fixture uses `America/New_York` to check a skipped time and a
+valid time on either side of the spring transition in real staff forms.
+All 91 statuses, nine backlog categories and 42 Jira items remain. Formal
+accessibility and full flow acceptance remain open.
