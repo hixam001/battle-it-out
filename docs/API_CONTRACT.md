@@ -163,6 +163,17 @@ notification preferences. An unverified claim is not an authorized
 membership. `roles` is a list representation; multiple-role policy remains
 `[DECIDE]` (see §2.1). Never return password hashes or invitation secrets.
 
+**Implemented subset (BIO-405 / CN-096):** `GET /api/v1/me/` returns the
+session account's `id`, `username`, single effective role in `roles`,
+`memberships` with `tournament_id` and `team_id`,
+`organizer_tournament_ids`, and `notification_preferences`. Verified team
+memberships and active assignments are read at request time and omit deleted
+tournaments. Preferences contain the current `email_enabled` and
+`dashboard_enabled` values for an explicitly linked participant, or `null`
+for other accounts. The route returns `401` without a session and uses
+`Cache-Control: private, no-store`. Access revisions and multiple role grants
+remain tied to the global role policy.
+
 ### POST `/me/deletion-request`
 
 **Purpose:** Request account deletion.\

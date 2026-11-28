@@ -404,6 +404,11 @@ streamed bytes, ZIP members, length, filename and `private, no-store`.
 Requests outside current scope receive JSON refusals. The browser suite
 checks the existing staff source download and audit flows.
 
+The own-account profile checks (BIO-405 / CN-096) verify the private
+response for each effective role, an unlinked account and an anonymous
+request. They cover pending verification, deleted tournaments, revoked
+Organizer assignments and the shared participant notice preference.
+
 ### Reliability/load tests
 
 -   Repeated matches on one worker.
