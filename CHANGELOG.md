@@ -184,6 +184,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Fixed
 
+- **Java 21 live adapter target (BIO-710, CN-098)** keeps compiled live-view
+  classes compatible when a newer compiler is installed.
+
 - **Private live polling (BIO-710, CN-095)** waits for each response,
   retries stalled requests and clears stale match data after an error.
 

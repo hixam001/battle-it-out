@@ -707,6 +707,10 @@ response while the browser clock advances through several poll intervals.
 It verifies one request in flight, board/selector clearing on access denial,
 timeout and retry for a stalled request, and recovery with a fresh response.
 
+The BIO-710 adapter build (CN-098) checks the compiled class file against
+the Java 21 target, then runs the real live-view and service regressions
+with a newer compiler on PATH and JDK 21 selected as the engine runtime.
+
 Use the documented package/backend runner plus the PostgreSQL-specific command:
 
 ```bash

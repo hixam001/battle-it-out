@@ -7,6 +7,7 @@ from pathlib import Path
 from backend.match_runner import launcher as L
 
 SOURCE = Path(__file__).with_name('transport') / 'battlecode/server/NetServer.java'
+JAVA_RELEASE = '21'  # The scaffold's engine runtime baseline.
 
 def prepare():
     version = L.load_lock()['engine_version']
@@ -14,13 +15,17 @@ def prepare():
     if not jars:
         raise L.LauncherError('The pinned engine JAR is needed for live viewing; provision Gradle dependencies first')
     jar = jars[0]
-    digest = hashlib.sha256(SOURCE.read_bytes() + jar.read_bytes()).hexdigest()[:24]
+    inputs = JAVA_RELEASE.encode() + b'\0' + SOURCE.read_bytes() + jar.read_bytes()
+    digest = hashlib.sha256(inputs).hexdigest()[:24]
     root = Path(__file__).resolve().parents[1] / '.cache/live-view'
     root.mkdir(parents=True, exist_ok=True)
     target = root / digest
     if not (target / 'battlecode/server/NetServer.class').exists():
         with tempfile.TemporaryDirectory(dir=root) as tmp:
-            result = subprocess.run(['javac', '-cp', str(jar), '-d', tmp, str(SOURCE)], capture_output=True, text=True)
+            result = subprocess.run(
+                ['javac', '--release', JAVA_RELEASE, '-cp', str(jar), '-d', tmp, str(SOURCE)],
+                capture_output=True, text=True,
+            )
             if result.returncode:
                 raise L.LauncherError('Live transport compilation failed: ' + result.stderr[:500])
             try:
