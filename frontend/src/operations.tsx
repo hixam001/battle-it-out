@@ -12,7 +12,13 @@ type Incident = {
   alerted_admin_at: string | null;
 };
 type OperationsSnapshot = {
-  status: { open_incidents: number; unalerted_incidents: number; unalerted_failed_emails: number };
+  status: {
+    open_incidents: number;
+    unalerted_incidents: number;
+    unalerted_failed_emails: number;
+    queue: Record<"queued" | "running" | "done" | "dead", number>;
+    email: Record<"pending" | "sending" | "sent" | "failed" | "skipped", number>;
+  };
   incidents: Incident[];
   dead_jobs: { id: string; kind: string; failures: number }[];
   audit: { action: string; tournament_id: string; created_at: string }[];
@@ -84,6 +90,24 @@ export function Operations() {
           </div> : <p>No dead jobs.</p>}
         </section>
         <section className="panel">
+          <h2>Service counts</h2>
+          <div className="two-col">
+            <StatusCounts name="Worker queue" rows={[
+              ["Queued", data.status.queue.queued],
+              ["Running", data.status.queue.running],
+              ["Completed", data.status.queue.done],
+              ["Dead", data.status.queue.dead],
+            ]} />
+            <StatusCounts name="Email delivery" rows={[
+              ["Pending", data.status.email.pending],
+              ["Sending", data.status.email.sending],
+              ["Sent", data.status.email.sent],
+              ["Failed", data.status.email.failed],
+              ["Skipped", data.status.email.skipped],
+            ]} />
+          </div>
+        </section>
+        <section className="panel">
           <div className="panel-toolbar">
             <h2>Recent audit events</h2><a href="/admin/audit">Open global audit log</a>
           </div>
@@ -96,6 +120,19 @@ export function Operations() {
         </section>
       </>}
     </>
+  );
+}
+
+function StatusCounts({ name, rows }: { name: string; rows: [string, number][] }) {
+  return (
+    <div className="table-wrap">
+      <table aria-label={name}>
+        <thead><tr><th scope="col">{name}</th><th scope="col">Count</th></tr></thead>
+        <tbody>{rows.map(([status, count]) => (
+          <tr key={status}><th scope="row">{status}</th><td>{count}</td></tr>
+        ))}</tbody>
+      </table>
+    </div>
   );
 }
 

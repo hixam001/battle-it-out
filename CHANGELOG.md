@@ -6,6 +6,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- **Admin Operations service counts (BIO-604, CN-099)** shows worker queue
+  and email delivery states from the refreshed service snapshot.
+
 - **Worker preflight (BIO-409, CN-097)** checks pinned Python, the trial map
   catalogue and sandbox startup before processing jobs.
 

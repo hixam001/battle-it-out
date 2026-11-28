@@ -555,6 +555,9 @@ paused match, a dead job's type and failure count, and a fresh response after
 refresh. A participant is refused before operations data is requested at
 either console address.
 
+CN-099 compares each worker and email status row to the refreshed Admin
+operations response and checks navigation and layout at a mobile viewport.
+
 ### Participant account settings (BIO-702 / CN-069)
 
 The browser opens `/account/settings` as a linked participant, changes the

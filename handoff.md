@@ -1847,3 +1847,19 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Updated backend setup, the test plan, Jira, CN-098, changelog and memory.
   All nine backlog categories and 42 Jira items remain, including live
   capacity and target deployment.
+
+- PR #106 merged into `main` at `1e1b92e` after all three hosted checks passed.
+
+### 2026-11-28 — BIO-604 Admin Operations service counts
+
+- Started `BIO-604-operations-service-counts` at `8936cac` and incorporated
+  `1e1b92e` after PR #106's verified merge.
+- Admin Operations shows worker queue and email delivery counts from its
+  existing read-only snapshot. The same refresh updates incidents, dead
+  jobs, audit and service counts.
+- The production build passed, and all 33 browser cases passed in 49.8
+  seconds. The Admin test compares each row with the refreshed response
+  and checks mobile width.
+- Updated the React page, Admin guide, test plan, coverage, Jira, CN-099,
+  changelog and memory. All nine backlog categories and 42 Jira items remain.
+  Recovery authority and production monitoring remain open.

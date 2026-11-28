@@ -1201,3 +1201,11 @@ Decisions from the owner that change or narrow what the requirement documents (P
 - The verification uses `javac` 27 and an engine launched by JDK 21. It
   checks the class-file version and exercises live updates and the real
   service lifecycle. The Java engine and bot interface are unchanged.
+
+## CN-099 — Admin Operations service counts (2026-11-28)
+
+- **BIO-604:** The read-only Operations page shows worker queue and email
+  delivery counts from the existing Admin snapshot. The service tables
+  update with the same refresh as incidents and dead jobs.
+- Chromium compares every displayed count with that response and checks the
+  mobile layout. Recovery authority and production monitoring remain open.

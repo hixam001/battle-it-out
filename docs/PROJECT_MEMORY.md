@@ -22,8 +22,11 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-604 / CN-099 shows the existing worker and email counts on the Admin
+  Operations page, alongside incident and dead-job evidence.
 - BIO-710 / CN-098 compiles the optional live adapter for Java 21 and
-  includes that target in its cache identity.
+  includes that target in its cache identity. PR #106 merged into `main`
+  at `1e1b92e` after all three hosted checks passed.
 - BIO-409 / CN-097 adds a worker preflight for Python, the engine trial map
   catalogue and a minimal sandboxed Python start. PR #105 merged into `main`
   at `8936cac` after all three hosted checks passed.
@@ -535,7 +538,8 @@ with current code and the coverage matrix; nothing here is closed by intake.
    review/version/idempotency and immutable history; appeals/reopening/outcome
    correction policy remain. CN-089 adds current-scope dashboard notices for
    new filings and team review updates. The Admin operations reader
-   includes attempt and alert details and dead jobs (CN-068). Recovery
+   includes attempt and alert details and dead jobs (CN-068), plus queue and
+   delivery counts from the same snapshot (CN-099). Recovery
    action controls await their policy. CN-034 delivers
    current-scope bracket and game result reads, including archived history. CN-035 adds confirmed archive for current
    Admins and assigned Organizers. CN-054 adds bracket, game details and
@@ -1771,3 +1775,19 @@ All 19 live-view and service cases passed with real-engine integration
 and zero skips on Python 3.15.2 in 108.188 seconds. All 91 statuses, nine
 backlog categories and 42 Jira items remain. Production availability and
 capacity evidence remain open.
+
+PR #106 merged into `main` at `1e1b92e` after the hosted unit matrix,
+engine smoke and web/browser checks passed.
+
+## CN-099 continuation evidence
+
+BIO-604 starts `BIO-604-operations-service-counts` from verified `main` at
+`8936cac` and incorporates `1e1b92e` before publication. The existing Admin
+Operations response supplies worker queue and email delivery counts. The
+page displays both using the same refresh as incident and audit reads.
+
+The production build and all 33 Chromium cases passed in disposable services.
+The Operations case compares every count against the actual refreshed
+response and checks the mobile layout. All 91 requirement statuses, nine
+backlog categories and 42 Jira items remain. Recovery actions and production
+monitoring remain open.
