@@ -1164,3 +1164,12 @@ Decisions from the owner that change or narrow what the requirement documents (P
 - A disposable schema fixture provides visible history tables without the
   guards. GET and HEAD return a redacted `503`; liveness stays `200`.
   Restoring the configured search path recovers readiness.
+
+## CN-095 — Private live polling (2026-11-28)
+
+- **BIO-710:** The match room keeps one live poll in flight and schedules
+  the next a second after completion. A ten-second request timeout cancels
+  stalled reads and enables retry. Leaving the view cancels pending work.
+- Errors clear the board, match selector and match links. A fresh authorized
+  response restores the view and preserves the selected match if available.
+  A Chromium fixture steps through slow, denied, stalled and recovered reads.

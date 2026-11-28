@@ -936,31 +936,34 @@ function Live({ cup }: { cup: Cup }) {
     [chosen, setChosen] = useState(""),
     [error, setError] = useState("");
   useEffect(() => {
-    let active = true;
-    const load = () =>
-      api(`/tournaments/${cup.id}/live/`)
-        .then((data) => {
-          if (active) {
-            setMatches(data.items);
-            setError("");
-            setChosen(
-              (old) =>
-                old ||
-                data.items.find((m: Match) => m.status === "running")
-                  ?.series_id ||
-                data.items[0]?.series_id ||
-                "",
-            );
-          }
-        })
-        .catch((e) => {
-          if (active) setError(e.message);
-        });
-    load();
-    const timer = setInterval(load, 1000);
+    let stopped = false;
+    let request: AbortController | undefined;
+    let timer: number | undefined;
+    const poll = async () => {
+      request = new AbortController();
+      const { signal } = request;
+      timer = window.setTimeout(() => request?.abort(), 10_000);
+      try {
+        const { items } = await api<{ items: Match[] }>(`/tournaments/${encodeURIComponent(cup.id)}/live/`, { signal });
+        if (stopped) return;
+        setMatches(items);
+        setError("");
+        const next = items.find((match) => match.status === "running") ?? items[0];
+        setChosen((old) => items.some((match) => match.series_id === old) ? old : next?.series_id ?? "");
+      } catch (error) {
+        if (stopped) return;
+        setMatches([]);
+        setError(signal.aborted ? "Live updates timed out. Retrying." : (error as Error).message);
+      } finally {
+        window.clearTimeout(timer);
+        if (!stopped) timer = window.setTimeout(poll, 1000);
+      }
+    };
+    timer = window.setTimeout(poll, 0);
     return () => {
-      active = false;
-      clearInterval(timer);
+      stopped = true;
+      window.clearTimeout(timer);
+      request?.abort();
     };
   }, [cup.id]);
   const match = matches.find((m) => m.series_id === chosen);
@@ -968,7 +971,7 @@ function Live({ cup }: { cup: Cup }) {
   return (
     <>
       <div className="panel-toolbar">
-        <p>Private boards for your tournament. Updates every second.</p>
+        <p>Private boards for your tournament. Updates about every second.</p>
         {matches.length > 0 && (
           <select
             aria-label="Match"

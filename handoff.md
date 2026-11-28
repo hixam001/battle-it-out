@@ -1782,3 +1782,19 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   CN-094, changelog and memory. All nine backlog categories and 42 Jira
   items remain. Permanent legacy audit, deletion and production recovery
   remain open.
+
+- PR #102 merged into `main` at `760605b` after all three hosted checks passed.
+
+### 2026-11-28 — BIO-710 Serial live polling and timeout recovery
+
+- Started `BIO-710-serialize-live-polling` from verified `main` at
+  `53d947e` and incorporated `760605b` after PR #102 merged.
+- The match room waits for each live request, clears the board and previous
+  match metadata on error, and resumes polling after an access refusal or
+  a ten-second timeout. Leaving the page cancels pending work.
+- The production build and all 33 browser cases (47.7 seconds) passed. A
+  fixture advances the browser clock through slow, denied and stalled
+  requests, then verifies recovery. The API still checks each read's scope.
+- Updated the React page, browser regression, user guide, test plan,
+  coverage, Jira, CN-095, changelog and memory. All nine backlog categories
+  and 42 Jira items remain, including production capacity and reconnect tests.

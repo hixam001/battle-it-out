@@ -181,6 +181,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Fixed
 
+- **Private live polling (BIO-710, CN-095)** waits for each response,
+  retries stalled requests and clears stale match data after an error.
+
 - **Append-only history readiness (BIO-407, CN-094)** reports unavailable
   when visible PostgreSQL audit or dispute history lacks its active trigger.
 
