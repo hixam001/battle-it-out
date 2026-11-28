@@ -216,6 +216,41 @@ class ServiceFlow(ServiceFixture):
         self.assertEqual(P.tournament_state(self.runtime.vault, "t1")["purge"]["status"], P.PURGE_DONE)
         self.assertEqual(self.flow.store.snapshot(), history)
 
+    def test_archive_cleanup_continues_without_the_engine_catalogue(self):
+        self.register(("ta", "tb"))
+        self.upload("ta"), self.upload("tb")
+        self.check()
+        self.clock.t = DEADLINE
+        self.assertEqual(self.runtime.maintenance(now=self.clock)["opened"], 1)
+        F.start_round(self.flow, "t1", 1, ORG.user_id, now=self.clock)
+        self.play_round()
+        self.assertEqual(self.runtime.maintenance(now=self.clock)["completed"], 1)
+        history = self.flow.store.snapshot()
+        mid, = history["matches"]
+        live = self.dir / "live"
+        live.mkdir()
+        archived_board = live / f"{mid}.json"
+        archived_board.write_text("{}")
+        unrelated_board = live / "other-game.json"
+        unrelated_board.write_text("{}")
+        source = self.dir / "sample.bc26"
+        source.write_bytes(gzip.compress(b"replay fixture"))
+        P.register_replay(self.runtime.vault, "t1", mid, source, hashlib.sha256(source.read_bytes()).hexdigest())
+        with mock.patch.object(P, "_purge_files", return_value=(0, 0, "interrupted")):
+            result = T.archive(self.runtime.tournaments, ADMIN, "t1", self.runtime.vault, confirm=True, now=self.clock)
+        self.assertFalse(result["replays_deleted"])
+        self.assertTrue(archived_board.exists())
+        self.assertTrue((self.runtime.vault.root / "t1").exists())
+
+        self.jar.unlink()
+        with self.assertRaises(M.MapError):
+            self.runtime.maintenance(now=self.clock)
+        self.assertFalse(archived_board.exists())
+        self.assertTrue(unrelated_board.exists())
+        self.assertFalse((self.runtime.vault.root / "t1").exists())
+        self.assertEqual(P.tournament_state(self.runtime.vault, "t1")["purge"]["status"], P.PURGE_DONE)
+        self.assertEqual(self.flow.store.snapshot(), history)
+
     def test_worker_verifies_runtime_and_enables_notifications(self):
         with mock.patch.object(S.L, "verify", return_value=[]), mock.patch.object(S.W, "build_worker") as build:
             self.runtime.worker()

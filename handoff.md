@@ -1945,3 +1945,19 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Updated the map reader, tests, service guide, test plan, Jira, CN-104,
   changelog and memory. All nine backlog categories and 42 Jira items
   remain. Production deployment and custom map acceptance remain open.
+
+- PR #112 merged into `main` at `5aaba39` after all three hosted checks passed.
+
+### 2026-11-28 — BIO-606 Archive cleanup during an engine outage
+
+- Started `BIO-606-purge-during-map-outage` at `d8172a9` and incorporated
+  `5aaba39` after PR #112 merged.
+- Maintenance retries archived replay purges and clears archived live boards
+  when engine maps cannot load. It reports the catalogue error after cleanup.
+- The missing-JAR regression reproduced both files being left behind. All
+  63 service and replay cases passed with real-engine integration and zero
+  skips in 100.312 seconds. The branch updated to main passed 53 map and
+  service unit tests with two expected integration skips.
+- Updated the service and regression, runbook, test plan, Jira, coverage,
+  CN-105, changelog and memory. All nine backlog categories and 42 Jira
+  items remain. Deployed supervision and worker-output retention remain open.
