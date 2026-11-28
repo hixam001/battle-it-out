@@ -1816,3 +1816,19 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   coverage, Jira, CN-096, changelog and memory. All nine backlog categories
   and 42 Jira items remain. Public registration, verification and global
   role policy remain open.
+
+- PR #104 merged into `main` at `df3f0f1` after all three hosted checks passed.
+
+### 2026-11-28 — BIO-409 Worker preflight
+
+- Started `BIO-409-worker-preflight` at `27c9829` while PR #104 ran checks.
+  Incorporated `df3f0f1` after its verified merge to `main`.
+- `check-worker` checks the configured Python family and pinned packages,
+  the engine's default trial map and a real sandboxed Python start. The
+  JSON report uses no service state or delivery adapters.
+- The installed engine passed the CLI check. A missing JAR returned exit 2.
+  Both checks left the service data directory absent. All 19 service cases
+  passed with real-engine integration in 103.569 seconds, with zero skips.
+- Updated the service guide, operations runbook, test plan, Jira, CN-097,
+  changelog and memory. All nine backlog categories and 42 Jira items remain.
+  Target-host deployment, capacity and providers remain open.

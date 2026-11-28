@@ -1182,3 +1182,13 @@ Decisions from the owner that change or narrow what the requirement documents (P
   deleted tournaments and revoked assignments are excluded.
 - The session-scoped response uses private/no-store. Role composition and
   access revisions remain part of the global role policy.
+
+## CN-097 — Worker preflight (2026-11-28)
+
+- **BIO-409:** `check-worker` verifies the configured Python family and
+  pinned packages, the default trial map in the configured engine JAR and
+  startup of the existing sandbox. It returns a JSON report and exits 2
+  when a check fails.
+- The preflight uses the existing launcher, map reader and seccomp setup
+  with a fixed Python probe. It opens no service stores, starts no matches
+  and imports no delivery adapters. Deployment and target capacity remain open.

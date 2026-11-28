@@ -434,6 +434,12 @@ artifacts, an idle redelivery check and an archive that preserves both
 official brackets and the other tournament's artifacts. The rehearsal uses
 fixture bots and disposable local state. Target capacity remains open.
 
+The BIO-409 worker preflight (CN-097) runs under the local service account.
+The success and missing-JAR cases verify JSON check results, exit status and
+the absence of new service state. The success case starts the pinned Python
+inside the same sandbox used by the runner. Service regression coverage checks
+that the normal worker and maintenance paths still process tournaments.
+
 ## 5. Pre-demo checklist
 
 ### Participant team and submissions (BIO-704 / CN-053)

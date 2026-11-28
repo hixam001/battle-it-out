@@ -23,6 +23,7 @@ backend/.venvs/py3.15/bin/python -m backend.services.runner --config /absolute/p
 backend/.venvs/py3.15/bin/python -m backend.services.runner --config /absolute/path/services.json emails --once
 backend/.venvs/py3.15/bin/python -m backend.services.runner --config /absolute/path/services.json alerts --once
 backend/.venvs/py3.15/bin/python -m backend.services.runner --config /absolute/path/services.json status
+backend/.venvs/py3.15/bin/python -m backend.services.runner --config /absolute/path/services.json check-worker
 ```
 
 Remove `--once` to poll. A worker's one-shot drains jobs currently due; other
@@ -33,6 +34,13 @@ incidents and email states without importing adapters. Fatal errors exit 2 and
 log only the exception class, since adapter messages may contain credentials.
 A one-shot worker exits 1 if any job ends dead or stale. A blocked tournament
 remains an incident for the next pass; it does not stop other tournaments.
+
+`check-worker` verifies the configured Python family and pinned packages,
+finds the default trial map in the configured engine JAR and starts a
+minimal Python process in the existing sandbox. It prints JSON with
+`ready` and three check results. A failing check exits 2. The command uses
+no service stores or adapters. Use the existing engine smoke test to verify
+Gradle game startup and the full match path.
 
 Copy [config.example.json](config.example.json) to an operator-owned location
 and set paths. Paths are absolute or relative to the **configuration file**.
