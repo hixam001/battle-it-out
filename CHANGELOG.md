@@ -6,6 +6,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- **Admin Operations service counts (BIO-604, CN-099)** shows worker queue
+  and email delivery states from the refreshed service snapshot.
+
 - **Worker preflight (BIO-409, CN-097)** checks pinned Python, the trial map
   catalogue and sandbox startup before processing jobs.
 
@@ -186,6 +189,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - Battlecode 2026 scaffold vendored at `backend/battlecode26-scaffold/` from upstream `battlecode/battlecode26-scaffold` commit `f69e2ab`, with two local changes: `engine_version.txt` set to 1.2.6 and a rewritten example `RobotPlayer.java`. `backend/README.md` records provenance (#1, 2026-11-05).
 
 ### Fixed
+
+- **Java 21 live adapter target (BIO-710, CN-098)** keeps compiled live-view
+  classes compatible when a newer compiler is installed.
 
 - **Private live polling (BIO-710, CN-095)** waits for each response,
   retries stalled requests and clears stale match data after an error.
