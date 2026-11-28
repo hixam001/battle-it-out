@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { api, ApiError } from "./api";
+import { deadlineToIso, localDeadlineInput } from "./deadline-time";
 
 type Summary = { id: string; name: string; status: string };
 type Tournament = Summary & {
@@ -34,18 +35,12 @@ const adminTournamentPath = (id: string) => `${adminTournamentList}/${encodeURIC
 export const adminTournamentSettings = (id: string) => `${adminTournamentPath(id)}/settings`;
 const apiPath = (id: string) => `/tournaments/${encodeURIComponent(id)}/`;
 
-function localInput(value: string | null) {
-  if (!value) return "";
-  const date = new Date(value);
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
-}
-
 function settings(record: Tournament): Fields {
   return {
     name: record.name,
     description: record.description,
-    registration_deadline: localInput(record.registration_deadline),
-    submission_deadline: localInput(record.submission_deadline),
+    registration_deadline: localDeadlineInput(record.registration_deadline),
+    submission_deadline: localDeadlineInput(record.submission_deadline),
   };
 }
 
@@ -334,8 +329,10 @@ function TournamentForm({ record, save, disabled, conflict }: {
     setBusy(true);
     setError("");
     try {
-      const body = Object.fromEntries(changed.map((key) => [
-        key, key.endsWith("_deadline") ? new Date(fields[key]).toISOString() : fields[key],
+      const deadlines = { registration_deadline: "Registration deadline", submission_deadline: "Submission deadline" };
+      const body = Object.fromEntries(changed.map((key) => [key,
+        key === "registration_deadline" || key === "submission_deadline"
+          ? deadlineToIso(fields[key], deadlines[key]) : fields[key],
       ]));
       if (record) {
         save(await api<Tournament>(apiPath(record.id), {

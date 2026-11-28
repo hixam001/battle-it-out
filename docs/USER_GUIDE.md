@@ -109,6 +109,8 @@ decisions** after a new review.
 
 Open **Manage tournaments** to list assigned tournaments or create a draft.
 Set the registration and submission deadlines in your browser's timezone.
+If a clock change skips your selected time, choose a time that exists in
+that timezone before saving.
 Submit the draft for Admin review. If it is rejected, open the tournament
 to read the reason, save revised settings and resubmit. Use **Refresh
 tournament** to pick up a decision or reload after an edit conflict. After

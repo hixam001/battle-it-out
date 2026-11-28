@@ -1913,3 +1913,19 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Updated the log reader and test, API, operations runbook, test plan,
   coverage, Jira, CN-102, changelog and memory. All nine backlog categories
   and 42 Jira items remain. Target recovery and log retention remain open.
+
+- PR #110 merged into `main` at `d8172a9` after all three hosted checks passed.
+
+### 2026-11-28 — BIO-708 / BIO-706 / BIO-707 Local deadline entry
+
+- Started `BIO-708-validate-local-deadline-time` at `84afa17` and
+  fast-forwarded to `d8172a9` after PR #110 merged.
+- Draft, edit and extension forms validate that local deadline input survives
+  conversion to UTC. A skipped clock time produces a field-specific error
+  before the API call.
+- The production build and all 35 Chromium cases passed (51.7 seconds).
+  The fixture confirms that both forms block the New York spring transition
+  gap and send the exact UTC values requested on either side of it.
+- Updated the shared timestamp validation, staff forms, test, user guide,
+  test plan, Jira, coverage, CN-103, changelog and memory. All nine backlog
+  categories and 42 Jira items remain. Full flow acceptance remains open.

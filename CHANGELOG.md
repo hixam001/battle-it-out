@@ -196,6 +196,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Fixed
 
+- **Local deadline input (BIO-708, CN-103)** rejects times skipped by a
+  local clock change before staff save them.
+
 - **Restored match logs (BIO-803, CN-102)** resolve under the restored
   service directory and keep their existing integrity and scope checks.
 

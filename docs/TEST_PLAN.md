@@ -601,6 +601,13 @@ and carried cheese from a numeric board fixture. A later live frame leaves
 the snapshot stable until a keyboard refresh. The play test for access
 denial also checks that the previous text snapshot clears with the canvas.
 
+### Local deadline entry (BIO-708 / CN-103)
+
+Chromium uses `America/New_York` to submit a skipped spring clock time on
+the Admin draft and extension forms. Both report the invalid field and
+send no write. Selecting the next valid time sends the exact UTC instant
+to the existing API and completes each workflow.
+
 ### Staff tournament audit view (BIO-610 / CN-073)
 
 The browser opens the scoped audit from both staff consoles, expands a

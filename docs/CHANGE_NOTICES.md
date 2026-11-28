@@ -1234,3 +1234,11 @@ Decisions from the owner that change or narrow what the requirement documents (P
   retain its original metadata while restoring to a different directory.
 - The reader still verifies private file handling, size, SHA-256, event
   identity and current viewer scope.
+
+## CN-103 — Validate local deadline input (2026-11-28)
+
+- **BIO-708 / BIO-706 / BIO-707:** Staff tournament settings and deadline
+  extension forms reject a local time skipped by a timezone transition.
+  A valid local time is submitted as the corresponding UTC instant.
+- Chromium verifies both forms in `America/New_York`, including zero
+  writes for the skipped time and successful saves for a valid time.
