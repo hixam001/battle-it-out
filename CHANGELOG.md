@@ -196,6 +196,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Fixed
 
+- **Archive cleanup during an engine outage (BIO-606, CN-105)** removes
+  archived replay and live-board files even if map loading fails.
+
 - **Damaged engine map data (BIO-304, CN-104)** produces a catalogue
   error and a structured failed worker preflight check.
 

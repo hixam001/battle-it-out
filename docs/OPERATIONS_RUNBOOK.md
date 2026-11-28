@@ -125,7 +125,9 @@ game and one advancement per winner.
    Maintenance checks archived folders even when a purge is marked `done`.
    If a restore brought a file back, verify that the next purge removes it.
    If archive starts during replay collection, maintenance skips that
-   bracket and continues the remaining work in the same pass.
+   bracket and continues the remaining work in the same pass. A failure to
+   load engine maps still lets maintenance retry archive cleanup before it
+   reports the catalogue error (CN-105).
 
 ## Backup and restore rehearsal
 

@@ -1250,3 +1250,11 @@ Decisions from the owner that change or narrow what the requirement documents (P
   `engine_catalogue: false` with exit 2 for this condition.
 - The catalogue fails as a whole, so configured rounds require all their
   existing map pins to verify before games start.
+
+## CN-105 — Archive cleanup during an engine catalogue outage (2026-11-28)
+
+- **BIO-606:** An unavailable engine map catalogue stops scheduling and
+  reports the catalogue error after maintenance retries pending replay
+  purges and clears live boards for archived tournaments.
+- The regression uses an interrupted archive of a completed tournament.
+  It verifies the scoped purge and byte-equivalent official match state.

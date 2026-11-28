@@ -450,6 +450,11 @@ the absence of new service state. The success case starts the pinned Python
 inside the same sandbox used by the runner. Service regression coverage checks
 that the normal worker and maintenance paths still process tournaments.
 
+The archive maintenance outage case (BIO-606 / CN-105) removes the engine
+JAR after an interrupted purge of a completed tournament. The maintenance
+pass still clears the archived replay and live board, retains unrelated
+files and official match state, and reports the engine catalogue error.
+
 ## 5. Pre-demo checklist
 
 ### Participant team and submissions (BIO-704 / CN-053)
