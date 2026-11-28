@@ -260,6 +260,11 @@ history and download digest, and account scope before and after restore.
 The Django regression also removes the restored file and verifies `503`
 while the original remains present.
 
+CN-106 restores a completed match before the vault catalogues its replay.
+The service pass collects the restored worker copy, verifies its bytes and
+digest, preserves the official match state and skips duplicate collection
+on the next pass.
+
 #### Implemented replay download subset (BIO-605 / CN-032)
 
 `backend.webapp.tests_replays` checks byte-identical streamed attachments,

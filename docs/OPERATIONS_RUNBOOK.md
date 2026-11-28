@@ -174,7 +174,10 @@ reviewed cutover.
    vault index. Open a retained attempt log at the restored root and compare
    its scoped response with the original. The reader uses the restored
    attempt directory and verifies the saved digest (CN-102). Compare
-   archive/deletion records recorded after the snapshot.
+   archive/deletion records recorded after the snapshot. Confirm that a
+   replay present in `out/matches` at backup time can still be indexed after
+   relocation. The configured maintenance pass reads the restored attempt
+   directory and verifies the recorded replay digest (CN-106).
    Once the archive records are reconciled, run the purge reconciliation
    against staging. For a replay-only check without advancing deadlines,
    use the following command with `BIO_RESTORE_DATA_DIR` pointing to the new

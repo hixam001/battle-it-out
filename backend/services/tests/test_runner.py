@@ -7,6 +7,7 @@ import io
 import json
 import os
 import selectors
+import shutil
 import signal
 import subprocess
 import sys
@@ -18,6 +19,7 @@ from unittest import mock
 
 from backend.match_orchestrator import bracket as B, maps as M, orchestrator as O, replays as P
 from backend.match_orchestrator.tests.test_maps import REAL_JARS, make_jar, FILES, ENGINE
+from backend.match_orchestrator.tests.test_tiebreak import won
 from backend.notifications import notifications as N
 from backend.notifications.tests.test_sources import Sources
 from backend.services import runner as S
@@ -250,6 +252,42 @@ class ServiceFlow(ServiceFixture):
         self.assertFalse((self.runtime.vault.root / "t1").exists())
         self.assertEqual(P.tournament_state(self.runtime.vault, "t1")["purge"]["status"], P.PURGE_DONE)
         self.assertEqual(self.flow.store.snapshot(), history)
+
+    def test_maintenance_collects_an_unindexed_replay_after_restore(self):
+        self.register(("ta", "tb"))
+        self.upload("ta"), self.upload("tb")
+        self.check()
+        self.clock.t = DEADLINE
+        self.assertEqual(self.runtime.maintenance(now=self.clock)["opened"], 1)
+        B.start_round(self.flow.store, "t1", 1, ORG.user_id, now=self.clock)
+        replay_bytes = gzip.compress(b"replay fixture")
+        digest = hashlib.sha256(replay_bytes).hexdigest()
+
+        def play(ctx):
+            path = self.dir / "out" / "matches" / ctx.match_id / f"attempt-{ctx.attempt}" / "fixture.bc26"
+            path.parent.mkdir(parents=True)
+            path.write_bytes(replay_bytes)
+            return {**won("A"), "replay": str(path), "replay_sha256": digest}
+
+        B.run_round(self.flow.store, "t1", 1, play, owner="fixture", now=self.clock)
+        before = self.flow.store.snapshot()
+        mid, = before["matches"]
+        old_replay = Path(before["matches"][mid]["result"]["replay"])
+        self.assertEqual(self.runtime.vault.index.snapshot()["replays"], {})
+        with tempfile.TemporaryDirectory() as directory:
+            recovered_root = Path(directory)
+            for name in ("matches.json", "tournaments.json", "registration.json"):
+                shutil.copy2(self.dir / name, recovered_root / name)
+            shutil.copytree(self.dir / "out", recovered_root / "out")
+            old_replay.unlink()
+            recovered = S.Runtime(S.Config(recovered_root, self.jar, "3.15"))
+            self.assertEqual(recovered.maintenance(now=self.clock)["completed"], 1)
+            handle = P.fetch_replay(recovered.vault, mid, P.Viewer("admin"))
+            self.assertEqual((handle.sha256, handle.path.read_bytes()), (digest, replay_bytes))
+            self.assertEqual(recovered.flow.store.snapshot(), before)
+            first = recovered.vault.index.snapshot()
+            recovered.maintenance(now=self.clock)
+            self.assertEqual(recovered.vault.index.snapshot(), first)
 
     def test_worker_verifies_runtime_and_enables_notifications(self):
         with mock.patch.object(S.L, "verify", return_value=[]), mock.patch.object(S.W, "build_worker") as build:

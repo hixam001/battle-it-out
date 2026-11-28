@@ -22,7 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-803 / CN-106 collects pending replays from a restored worker directory.
 - BIO-606 / CN-105 continues archive cleanup during an engine map outage.
+  PR #113 merged into `main` at `b108256` after all three hosted checks passed.
 - BIO-304 / CN-104 reports damaged engine map entries as catalogue errors.
   PR #112 merged into `main` at `5aaba39` after all three hosted checks passed.
 - BIO-708 / CN-103 validates local deadline times before staff save.
@@ -604,6 +606,7 @@ with current code and the coverage matrix; nothing here is closed by intake.
    CN-079 covers stale archived files in a disposable restore. Target-host
    backup retention and recovery objectives remain open.
    CN-102 verifies log access and pinned source parity at a restored root.
+   CN-106 verifies restored replay collection from saved worker output.
    CN-084 covers continued maintenance through a concurrent archive. CN-105
    verifies archive purge while the map catalogue is unavailable.
    Production retention of worker-side artifacts, raw native
@@ -1916,3 +1919,23 @@ Python 3.15.2 and JDK 21 in 100.312 seconds. After updating to `5aaba39`, 53 of 
 map and service cases passed with two expected integration skips in unit
 mode. All 91 requirement statuses, nine backlog categories and 42 Jira
 items remain. Deployed supervision and worker-output retention remain open.
+
+PR #113 merged into `main` at `b108256` after the hosted unit matrix,
+engine smoke and web/browser tests passed.
+
+## CN-106 continuation evidence
+
+BIO-803 starts `BIO-803-restore-uncollected-replays` from `3c7e534` and
+incorporates `b108256` before publication. The configured service vault
+opens the recorded replay filename in the current worker's game and
+attempt directory, preserving the recorded digest and archive rules.
+The existing fixture backed up a completed result and its worker output
+before collection, removed the original file, then verified that
+maintenance collected the restored replay exactly once.
+
+The regression failed with `Unavailable` on the old service. All 63 local
+service and replay cases passed with real-engine integration and no skips
+on Python 3.15.2 and JDK 21 in 99.367 seconds. The reconciled branch passed
+62 unit cases with two expected integration skips. All 91 requirement
+statuses, nine backlog categories and 42 Jira items remain. Target-host
+backups, cutover and retention remain open.

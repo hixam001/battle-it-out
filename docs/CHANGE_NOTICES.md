@@ -1258,3 +1258,11 @@ Decisions from the owner that change or narrow what the requirement documents (P
   purges and clears live boards for archived tournaments.
 - The regression uses an interrupted archive of a completed tournament.
   It verifies the scoped purge and byte-equivalent official match state.
+
+## CN-106 — Collect pending replays after restore (2026-11-28)
+
+- **BIO-803:** The configured vault opens a saved replay under the current
+  worker output directory using the recorded game, attempt and filename.
+  The saved digest and replay format are verified during collection.
+- A backup taken between game completion and vault collection can be
+  restored to a different directory with its original official records.

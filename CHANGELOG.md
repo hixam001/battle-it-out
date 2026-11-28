@@ -196,6 +196,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Fixed
 
+- **Restored replay collection (BIO-803, CN-106)** reads completed games
+  from the configured worker directory after a restore moves it.
+
 - **Archive cleanup during an engine outage (BIO-606, CN-105)** removes
   archived replay and live-board files even if map loading fails.
 

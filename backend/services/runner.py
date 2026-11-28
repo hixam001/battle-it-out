@@ -128,7 +128,8 @@ class Runtime:
         self.notifications = N.Notifications.at(root / "notifications.json")
         self.flow = F.Flow(R.Registry(root / "submissions", root / "registry.json"),
                            JsonFileStore(root / "matches.json"), J.JobQueue(root / "queue.json"))
-        self.vault = P.Vault(root / "replays", P.ReplayIndex(root / "replays.json"))
+        self.vault = P.Vault(root / "replays", P.ReplayIndex(root / "replays.json"),
+                             worker_matches=root / "out" / "matches")
         self.email_alerts = EmailAlertStore(root / "email-alerts.json")
 
     def alert(self, incident: dict) -> None:

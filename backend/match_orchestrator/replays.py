@@ -131,9 +131,10 @@ def _check_id(kind: str, value) -> str:
 class Vault:
     """Files under `root/<tournament>/<match>.bc26`, folders 0700, files 0600, plus the index."""
 
-    def __init__(self, root: Path, index: ReplayIndex):
+    def __init__(self, root: Path, index: ReplayIndex, *, worker_matches: Path | None = None):
         self.root = Path(root)
         self.index = index
+        self.worker_matches = Path(worker_matches) if worker_matches is not None else None
 
     def _dir(self, tournament_id: str) -> Path:
         return self.root / _check_id("tournament", tournament_id)
@@ -295,7 +296,16 @@ def register_from_result(vault: Vault, tournament_id: str, match_id: str, result
     if not result or not result.get("replay"):
         return None
     try:
-        return register_replay(vault, tournament_id, match_id, result["replay"], result.get("replay_sha256"), now=now)
+        source = Path(result["replay"])
+        if vault.worker_matches is not None:
+            attempt = result.get("attempt")
+            if type(attempt) is not int or attempt < 1:
+                raise Refused("the replay has no recorded attempt number")
+            directory = (_check_id("match", match_id), f"attempt-{attempt}")
+            if source.parent.parts[-4:] != ("out", "matches", *directory) or source.suffix != f".{REPLAY_FORMAT}":
+                raise Refused("the replay path does not match the recorded attempt")
+            source = vault.worker_matches.joinpath(*directory, source.name)
+        return register_replay(vault, tournament_id, match_id, source, result.get("replay_sha256"), now=now)
     except ArchivedRefused:
         raise
     except Refused as e:
