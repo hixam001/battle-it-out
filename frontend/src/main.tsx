@@ -931,6 +931,66 @@ function Dashboard({ cup, role, unavailable }: { cup?: Cup; role: string; unavai
     </>
   );
 }
+const robotKinds: Record<number, string> = { 1: "Rat", 2: "Rat king", 3: "Cat" };
+
+function BoardTextView({ board, match }: { board: Board; match: Match }) {
+  const [snapshot, setSnapshot] = useState<Board | null>(null);
+  return (
+    <details
+      className="panel validation-details live-board-text"
+      onToggle={(event) => setSnapshot(event.currentTarget.open ? board : null)}
+    >
+      <summary>Read board as text</summary>
+      {snapshot && (
+        <>
+          <p role="status">Snapshot of engine round {snapshot.round}.</p>
+          <button className="small-button" onClick={() => setSnapshot(board)}>
+            Update snapshot
+          </button>
+          <p>
+            {snapshot.width} columns by {snapshot.height} rows. Coordinates start
+            at (0, 0) in the lower-left corner.
+          </p>
+          <p>
+            {snapshot.walls.length} wall tiles, {snapshot.dirt.length} dirt tiles
+            and {snapshot.cheese?.length ?? 0} cheese tiles.
+          </p>
+          {snapshot.robots.length === 0 ? (
+            <p>No robots on the board.</p>
+          ) : (
+            <div className="table-wrap" role="region" aria-label="Robot position table" tabIndex={0}>
+              <table aria-label="Robots on the board">
+                <thead>
+                  <tr>
+                    <th scope="col">ID</th>
+                    <th scope="col">Team</th>
+                    <th scope="col">Robot</th>
+                    <th scope="col">Position (x, y)</th>
+                    <th scope="col">Health</th>
+                    <th scope="col">Cheese</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {snapshot.robots.map((robot) => (
+                    <tr key={robot.id}>
+                      <th scope="row">{robot.id}</th>
+                      <td>{robot.team === 1 ? match.a : robot.team === 2 ? match.b : "Neutral"}</td>
+                      <td>{robotKinds[robot.kind] ?? "Unknown"}</td>
+                      <td>({robot.x}, {robot.y})</td>
+                      <td>{robot.health}</td>
+                      <td>{robot.cheese}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
+      )}
+    </details>
+  );
+}
+
 function Live({ cup }: { cup: Cup }) {
   const [matches, setMatches] = useState<Match[]>([]),
     [chosen, setChosen] = useState(""),
@@ -1052,6 +1112,7 @@ function Live({ cup }: { cup: Cup }) {
               </span>
             </div>
           </div>
+          {board && <BoardTextView key={match.match_id} board={board} match={match} />}
           <div className="two-col">
             {board?.teams?.map((t) => (
               <div className="panel" key={t.team}>

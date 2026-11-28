@@ -542,10 +542,15 @@ test("live polling waits for each response and clears the board on denied access
   }
   await expect(picker).toBeVisible();
   await expect(board).toBeVisible();
+  const textView = page.getByText("Read board as text", { exact: true });
+  await textView.click();
+  await expect(page.getByText("Snapshot of engine round 8.")).toBeVisible();
   await page.clock.runFor(1500);
   await expect(page.getByRole("alert")).toHaveText("This tournament is unavailable.");
   await expect(picker).toHaveCount(0);
   await expect(board).toHaveCount(0);
+  await expect(textView).toHaveCount(0);
+  await expect(page.getByText("Snapshot of engine round 8.")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Match details" })).toHaveCount(0);
   await page.clock.runFor(1500);
   await expect(picker).toBeVisible();
@@ -558,6 +563,53 @@ test("live polling waits for each response and clears the board on denied access
   await expect(board).toHaveCount(0);
   await page.clock.runFor(1500);
   await expect(board).toBeVisible();
+});
+
+test("the match room offers a stable board text snapshot by keyboard", async ({ page, useSession }) => {
+  await useSession(page, "captain-a");
+  await page.setViewportSize({ width: 390, height: 844 });
+  let round = 8;
+  let teamA = "";
+  await page.route("**/api/v1/tournaments/cup/live/", async (route) => {
+    const response = await route.fetch();
+    const data = await response.json();
+    teamA = data.items[0].a;
+    data.items[0].board = {
+      width: 6, height: 9, round, updated_at: Date.now() / 1000, finished: false,
+      walls: [{ x: 4, y: 1 }], dirt: [], cheese: [{ x: 5, y: 3 }],
+      robots: round === 8 ? [
+        { id: 17, x: 1, y: 5, team: 1, kind: 2, health: 80, cheese: 9, dir: 1 },
+        { id: 42, x: 3, y: 0, team: 0, kind: 3, health: 100, cheese: 0, dir: 0 },
+      ] : [],
+    };
+    await route.fulfill({ response, json: data });
+  });
+  await page.goto("/#console");
+  await page.getByLabel("Tournament", { exact: true }).selectOption("cup");
+  const summary = page.getByText("Read board as text", { exact: true });
+  const table = page.getByRole("table", { name: "Robots on the board" });
+  await expect(summary).toBeVisible();
+  await expect(table).toHaveCount(0);
+  await summary.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Snapshot of engine round 8.")).toBeVisible();
+  await expect(table.getByRole("columnheader", { name: "Position (x, y)" })).toBeVisible();
+  await expect(table.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "17", exact: true }) })
+    .getByRole("cell")).toHaveText([teamA, "Rat king", "(1, 5)", "80", "9"]);
+  await expect(table.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "42", exact: true }) })
+    .getByRole("cell")).toHaveText(["Neutral", "Cat", "(3, 0)", "100", "0"]);
+  await expect(page.getByText(/6 columns by 9 rows/)).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+  round = 12;
+  await expect(page.getByRole("img", { name: /^Match board at round 12/ })).toBeVisible();
+  await expect(page.getByText("Snapshot of engine round 8.")).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Update snapshot" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Snapshot of engine round 12.")).toBeVisible();
+  await expect(page.getByText("No robots on the board.")).toBeVisible();
+  await expect(table).toHaveCount(0);
 });
 
 test("bracket links show match results and a recorded coin flip after replay archive", async ({ page, useSession }) => {

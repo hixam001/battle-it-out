@@ -587,6 +587,14 @@ that its current navigation section is fully visible without scrolling the
 page. Keyboard activation moves focus to the main content. A short desktop
 viewport keeps the current section and Sign out visible after resizing.
 
+### Live board text snapshot (BIO-708 / CN-101)
+
+The mobile Chromium test opens the disclosure by keyboard and reads the
+round, dimensions and table headers, team, robot type, coordinates, health
+and carried cheese from a numeric board fixture. A later live frame leaves
+the snapshot stable until a keyboard refresh. The play test for access
+denial also checks that the previous text snapshot clears with the canvas.
+
 ### Staff tournament audit view (BIO-610 / CN-073)
 
 The browser opens the scoped audit from both staff consoles, expands a

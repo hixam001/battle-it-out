@@ -17,7 +17,9 @@ notices together. The inbox uses text and color to distinguish read state and
 places email controls in a separate panel. Navigation and forms remain usable on mobile;
 wide data tables scroll within their panels rather than overflowing the page.
 Canvas boards have a descriptive accessible label and score counters remain
-available as text. Full nonvisual play-by-play is still accessibility work.
+available as text. The match room offers a text snapshot with robot positions,
+health and carried cheese. Readers choose when to refresh it. Full nonvisual
+play-by-play remains open.
 
 Typography uses DM Sans, Barlow Condensed and IBM Plex Mono from Google Fonts,
 with local system fallbacks. Controls have labels, visible focus states and

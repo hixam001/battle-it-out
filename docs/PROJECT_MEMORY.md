@@ -22,8 +22,10 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-708 / CN-101 adds a keyboard-accessible live board text snapshot.
 - BIO-804 / CN-100 runs the operator worker preflight for each pinned
   Python family in the hosted engine workflows before playing games.
+  PR #108 merged into `main` at `b241fcb` after all three hosted checks passed.
 - BIO-604 / CN-099 shows the existing worker and email counts on the Admin
   Operations page, alongside incident and dead-job evidence. PR #107
   merged into `main` at `e806b0d` after both hosted checks passed.
@@ -602,6 +604,7 @@ with current code and the coverage matrix; nothing here is closed by intake.
    CN-063 adds the equivalent assigned Organizer team and source view.
    CN-070 adds the public sign-in address for provisioned accounts.
    CN-072 adds current-section visibility and keyboard focus coverage.
+   CN-101 adds an on-demand live board text snapshot with stable robot rows.
    Branding,
    usability, formal accessibility/nonvisual play-by-play and full FLOW-01–08
    acceptance remain; production capacity/outage/concurrency/multi-host tests,
@@ -1813,3 +1816,22 @@ and four real preflights passed locally on the locked Python runtimes.
 All 91 requirement statuses, nine backlog categories and 42 Jira items
 remain. Target deployment, supported OS decisions and a worker image
 remain open.
+
+The [hosted engine smoke](https://github.com/hixam001/battle-it-out/actions/runs/46172128165)
+passed the preflight and all 43 replay tests on each of the locked families.
+PR #108 merged into `main` at `b241fcb` after all three hosted checks passed.
+
+## CN-101 continuation evidence
+
+BIO-708 starts `BIO-708-live-board-text-view` from verified `main` at
+`e806b0d` and fast-forwards to `b241fcb` before publication. The live
+view offers a keyboard-accessible snapshot of the authorized board's
+engine round, dimensions, terrain counts and robot positions. Regular
+polls leave the snapshot stable until requested. The snapshot clears when
+a game or board is lost.
+
+The production build and all 34 Chromium cases passed with disposable
+services (50.3 seconds). Fixture cases verify the table and keyboard
+refresh at 390 pixels, and removal of the text view after a denied poll.
+All 91 requirement statuses, nine backlog categories and 42 Jira items
+remain. Full nonvisual play-by-play and formal acceptance remain open.
