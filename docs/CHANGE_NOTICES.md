@@ -1218,3 +1218,11 @@ Decisions from the owner that change or narrow what the requirement documents (P
 - The job uses disposable configuration and checks that the preflight
   leaves the service data directory absent. Engine games run through
   the existing sandbox and fixed-port runner.
+
+## CN-101 — Live board text snapshot (2026-11-28)
+
+- **BIO-708 / BIO-710:** The match room offers a keyboard-accessible text
+  snapshot of the current engine round, board dimensions, terrain counts
+  and robot positions, health and carried cheese.
+- Readers refresh the snapshot on demand. Changing games or losing the
+  board clears it. The view uses the existing scoped numeric API.

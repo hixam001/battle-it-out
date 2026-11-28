@@ -1878,3 +1878,21 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Updated the workflow, backend guide, test plan, Jira, CN-100, changelog
   and memory. All nine backlog categories and 42 Jira items remain.
   Production worker images, deployment and other OSes remain open.
+
+- PR #108 merged into `main` at `b241fcb` after all three hosted checks passed.
+  Preflight and all 43 replay checks passed on each locked Python family.
+
+### 2026-11-28 — BIO-708 / BIO-710 Live board text snapshot
+
+- Started `BIO-708-live-board-text-view` at `e806b0d` and fast-forwarded
+  to `b241fcb` after PR #108 merged.
+- The match room exposes a keyboard-accessible, on-demand text snapshot of
+  the authorized round, map dimensions, tile counts and robot positions,
+  health and carried cheese. It clears with the board on failed polls or
+  when the game changes.
+- The production build and all 34 Chromium cases passed (50.3 seconds).
+  The mobile test verifies keyboard opening and refresh, named table headers
+  and stable rows across polls. The failure test verifies removal on denial.
+- Updated the React view and tests, design, user guide, test plan, coverage,
+  Jira, CN-101, changelog and memory. All nine backlog categories and 42 Jira
+  items remain. Formal accessibility and full play-by-play remain open.

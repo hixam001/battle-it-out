@@ -51,6 +51,9 @@ Organizer for help with a permission error. Other teams' source stays private.
 
 - **Match room** shows recorded matches and private live numeric boards when
   board data is available. It marks delays and retries a stalled request.
+  Open **Read board as text** to inspect a snapshot of the engine round,
+  board dimensions and robot positions. Use **Update snapshot** when ready
+  for the latest board.
   The room clears the previous board and match list when a request fails.
   Live access depends on current tournament scope and ends on archive.
 - **Analytics** reports completed matches, team performance, byes, tie-break

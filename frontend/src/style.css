@@ -720,6 +720,9 @@ textarea {
   object-fit: contain;
   border: 0;
 }
+.live-board-text {
+  margin-top: 1rem;
+}
 .board-status {
   display: flex;
   justify-content: space-between;

@@ -6,6 +6,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- **Live board text snapshot (BIO-708, CN-101)** provides a keyboard-accessible
+  view of current robot positions, health and carried cheese.
+
 - **Hosted worker preflight (BIO-804, CN-100)** runs the operator command
   with the resolved engine and every locked Python family before games.
 
