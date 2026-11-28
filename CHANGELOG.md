@@ -196,6 +196,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Fixed
 
+- **Live team counters (BIO-710, CN-107)** display the current number of
+  rat kings and the team cheese reserve as separate values.
+
 - **Restored replay collection (BIO-803, CN-106)** reads completed games
   from the configured worker directory after a restore moves it.
 

@@ -16,7 +16,10 @@ bytes and engine JAR bytes; JDK 21+ and the installed pinned JAR are required.
 
 Snapshots include dimensions, round, numeric robots, walls, dirt, cheese and
 team score counters. Spawn, death, upgrade, dirt and cheese events update the
-board. The generated Java action accessor accepts a FlatBuffer Table even for
+board. In the pinned 1.2.6 frames, `alive_kings` packs the team cheese
+reserve in tens and the king count in the units digit. The live HTTP
+projection decodes both values while reading existing snapshots (CN-107).
+The generated Java action accessor accepts a FlatBuffer Table even for
 upstream-emitted action structs; a narrow cursor adapter uses the unchanged
 native struct decoders. No arbitrary indicator strings, labels, package names,
 profiler data, bot logs or source are serialized.

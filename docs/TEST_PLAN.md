@@ -755,6 +755,10 @@ The BIO-710 adapter build (CN-098) checks the compiled class file against
 the Java 21 target, then runs the real live-view and service regressions
 with a newer compiler on PATH and JDK 21 selected as the engine runtime.
 
+CN-107 checks an actual engine frame for the combined team counter,
+compares the decoded king count with the recorded robots, checks the
+scoped HTTP projection, and verifies both labels in Chromium.
+
 The BIO-804 engine workflows (CN-100) run the operator `check-worker`
 command for each locked Python family before the first game. They use
 the pinned engine JAR from Gradle's runtime classpath and verify that the

@@ -22,7 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-710 / CN-107 decodes live king and cheese reserve counters.
 - BIO-803 / CN-106 collects pending replays from a restored worker directory.
+  PR #114 merged into `main` at `f1f7d6a` after all three hosted checks passed.
 - BIO-606 / CN-105 continues archive cleanup during an engine map outage.
   PR #113 merged into `main` at `b108256` after all three hosted checks passed.
 - BIO-304 / CN-104 reports damaged engine map entries as catalogue errors.
@@ -597,7 +599,8 @@ with current code and the coverage matrix; nothing here is closed by intake.
    complete end-to-end privacy verification. Private live numeric boards now
    omit arbitrary text, check current scope per poll and are denied/purged after
    archive. Full viewer overlays/traps/animations and production reconnect/load
-   evidence remain. CN-095 serializes browser polls and clears the board on
+   evidence remain. CN-107 reports live king and cheese reserve values separately.
+   CN-095 serializes browser polls and clears the board on
    failure, with timeout and retry for a stalled read. CN-032 adds current-scope native replay downloads from the
    private vault. CN-046 exposes verified role-scoped structured attempt logs,
    and CN-071 adds the match log screen with attempt selection.
@@ -1939,3 +1942,19 @@ on Python 3.15.2 and JDK 21 in 99.367 seconds. The reconciled branch passed
 62 unit cases with two expected integration skips. All 91 requirement
 statuses, nine backlog categories and 42 Jira items remain. Target-host
 backups, cutover and retention remain open.
+
+PR #114 merged into `main` at `f1f7d6a` after the hosted unit matrix,
+engine smoke and web/browser tests passed.
+
+## CN-107 continuation evidence
+
+BIO-710 starts `BIO-710-decode-live-team-counters` from `5aaba39` and
+fast-forwards to `f1f7d6a` after PRs #113 and #114 merge. The scoped API
+unpacks the king count and cheese reserve from the existing Battlecode
+1.2.6 numeric team field. The React team card displays both counts.
+
+A real JDK 21/Python 3.15.2 game matched decoded kings to the numeric
+robot positions. The production build, all 157 Django tests and system
+and migration checks, and all 35 Chromium cases (53.2 seconds) passed.
+All 91 statuses, nine backlog categories and 42 Jira items remain. Raw
+engine point totals and production load/reconnect evidence stay open.

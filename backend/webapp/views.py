@@ -227,6 +227,14 @@ def safe_board(path):
                 return None
             result[key] = [{field: row.get(field, 0) for field in fields} for row in values
                            if isinstance(row, dict) and all(isinstance(row.get(field, 0), (int, float)) for field in fields)]
+        teams = []
+        for team in result['teams']:
+            packed = team['alive_kings']
+            # Battlecode 1.2.6 sends the king count in the units digit and team cheese above it.
+            if type(packed) is int and packed >= 0:
+                team['cheese_reserve'], team['alive_kings'] = divmod(packed, 10)
+                teams.append(team)
+        result['teams'] = teams
         return result
     except (OSError, ValueError, TypeError):
         return None

@@ -1977,3 +1977,20 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Updated the vault and runtime integration, regression, operations runbook,
   Jira, test plan, coverage, CN-106, changelog and memory. All nine backlog
   categories and 42 Jira items remain. Target-host recovery remains open.
+
+- PR #114 merged into `main` at `f1f7d6a` after all three hosted checks passed.
+
+### 2026-11-28 — BIO-710 Decode live team counters
+
+- Started `BIO-710-decode-live-team-counters` at `5aaba39` and fast-forwarded
+  to `f1f7d6a` after PRs #113 and #114 merged.
+- The scoped Django live view reads the existing native team counter and
+  reports the actual king count and team cheese reserve separately. The
+  match room displays both with the other numeric counters.
+- The live-engine regression compares decoded kings with robot positions.
+  All 157 Django tests and system and migration checks, the production
+  build, and all 35 browser cases (53.2 seconds) passed.
+- Updated the HTTP and React views, three regression layers, live and user
+  guides, API, test plan, Jira, coverage, CN-107, changelog and memory. All
+  nine backlog categories and 42 Jira items remain. Raw score totals and
+  production live acceptance remain open.
