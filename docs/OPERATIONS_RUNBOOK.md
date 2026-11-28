@@ -169,7 +169,10 @@ reviewed cutover.
 4. Point staging Django and the service config to the restored database and
    directory. Validate account scope, schema, queue counts, pinned submission
    hashes, match and bracket references, notification preferences and the
-   vault index. Compare archive/deletion records recorded after the snapshot.
+   vault index. Open a retained attempt log at the restored root and compare
+   its scoped response with the original. The reader uses the restored
+   attempt directory and verifies the saved digest (CN-102). Compare
+   archive/deletion records recorded after the snapshot.
    Once the archive records are reconciled, run the purge reconciliation
    against staging. For a replay-only check without advancing deadlines,
    use the following command with `BIO_RESTORE_DATA_DIR` pointing to the new

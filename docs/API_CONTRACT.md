@@ -859,7 +859,8 @@ own side's output and usage. An explicitly assigned Organizer sees both
 teams. An Admin also sees allowlisted diagnostic fields. The API checks
 the worker's recorded size, SHA-256, game, attempt and trace identity before
 projecting the log. Host paths, raw worker diagnostics and the storage
-metadata are excluded.
+metadata are excluded. A retained log restored under a new service directory
+passes the same verification using its game and attempt location (CN-102).
 
 An unavailable log reference, missing game or unauthorized scope returns
 `404`. An indexed log that fails verification returns `503`. Logs retained

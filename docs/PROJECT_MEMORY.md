@@ -22,7 +22,10 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-803 / CN-102 serves retained match logs from the restored service
+  directory with the original digest and access checks.
 - BIO-708 / CN-101 adds a keyboard-accessible live board text snapshot.
+  PR #109 merged into `main` at `84afa17` after both hosted checks passed.
 - BIO-804 / CN-100 runs the operator worker preflight for each pinned
   Python family in the hosted engine workflows before playing games.
   PR #108 merged into `main` at `b241fcb` after all three hosted checks passed.
@@ -593,6 +596,7 @@ with current code and the coverage matrix; nothing here is closed by intake.
    scoped navigation from existing result notices to the recorded game.
    CN-079 covers stale archived files in a disposable restore. Target-host
    backup retention and recovery objectives remain open.
+   CN-102 verifies log access and pinned source parity at a restored root.
    CN-084 covers continued maintenance through a concurrent archive.
    Production retention of worker-side artifacts, raw native
    indicator text review and browser playback remain open.
@@ -1835,3 +1839,21 @@ services (50.3 seconds). Fixture cases verify the table and keyboard
 refresh at 390 pixels, and removal of the text view after a denied poll.
 All 91 requirement statuses, nine backlog categories and 42 Jira items
 remain. Full nonvisual play-by-play and formal acceptance remain open.
+
+PR #109 merged into `main` at `84afa17` after the hosted frontend build
+and web/browser tests passed.
+
+## CN-102 continuation evidence
+
+BIO-803 starts `BIO-803-restore-match-logs` from verified `main` at
+`b241fcb` and incorporates `84afa17` before publication. The log reader
+opens the recorded name under the current game's attempt directory in
+the configured service root. Size, SHA-256, event identity and current
+scope checks apply as before. Restores keep the original match records.
+
+The relocation regression returned `503` before the fix. All 157 Django
+cases and system and migration checks passed afterwards. A disposable
+PostgreSQL and service-state restore verified backup checksums and
+identical scoped log, game, bracket, submission/history pin, download
+digest and account responses. All 91 requirements, nine backlog categories
+and 42 Jira items remain. Production retention and recovery remain open.

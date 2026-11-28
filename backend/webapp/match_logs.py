@@ -45,7 +45,8 @@ def _published_attempt(match, requested):
 def _read(root, mid, number, info):
     components = ('out', 'matches', mid, f'attempt-{number}')
     path = Path(info['path'])
-    if path.absolute().parent != root.absolute().joinpath(*components) or not LOG_NAME.fullmatch(path.name):
+    # A restored root can differ from the original worker's absolute path.
+    if path.parent.parts[-len(components):] != components or not LOG_NAME.fullmatch(path.name):
         raise ValueError('unexpected match log path')
     size, sha256 = info['bytes'], info['sha256']
     if type(size) is not int or not 0 < size <= MAX_LOG_BYTES or not DIGEST.fullmatch(sha256):

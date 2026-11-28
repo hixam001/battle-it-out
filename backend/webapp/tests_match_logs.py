@@ -1,6 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Read only the current role's verified structured match log."""
-from django.test import Client, TestCase
+from pathlib import Path
+from shutil import copy2
+from tempfile import TemporaryDirectory
+
+from django.test import Client, TestCase, override_settings
 
 from backend.match_runner import match_log as L
 from backend.tournaments import tournaments as T
@@ -125,6 +129,24 @@ class MatchLogsAPI(TestCase):
         self.file.rename(outside)
         self.file.symlink_to(outside)
         self.assertEqual(self.get(self.admin).status_code, 503)
+
+    def test_restored_service_directory_reads_the_original_verified_log(self):
+        participant = self.session(self.a)
+        original = participant.get(self.path)
+        self.assertEqual(original.status_code, 200)
+        with TemporaryDirectory() as directory:
+            restored = Path(directory)
+            restored_log = restored / self.file.relative_to(self.root)
+            restored_log.parent.mkdir(parents=True)
+            for name in ('matches.json', 'registration.json', 'tournaments.json'):
+                copy2(self.root / name, restored / name)
+            copy2(self.file, restored_log)
+            with override_settings(BIO_DATA_DIR=restored):
+                response = participant.get(self.path)
+                self.assertEqual(response.status_code, 200, response.content)
+                self.assertEqual(response.json(), original.json())
+                restored_log.unlink()
+                self.assertEqual(participant.get(self.path).status_code, 503)
 
     def test_old_attempt_without_log_metadata_is_missing(self):
         with self.rt.flow.store.transaction() as state:

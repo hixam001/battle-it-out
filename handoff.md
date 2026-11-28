@@ -1896,3 +1896,20 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Updated the React view and tests, design, user guide, test plan, coverage,
   Jira, CN-101, changelog and memory. All nine backlog categories and 42 Jira
   items remain. Formal accessibility and full play-by-play remain open.
+
+- PR #109 merged into `main` at `84afa17` after both hosted checks passed.
+
+### 2026-11-28 — BIO-803 Match log access after restore
+
+- Started `BIO-803-restore-match-logs` at `b241fcb` and fast-forwarded to
+  `84afa17` after PR #109 merged.
+- Retained attempt log files open under the configured restore directory
+  using the official game/attempt location. Current scope, integrity and
+  event identity verification apply. The match records need no rewrite.
+- The relocation regression failed with `503` before the fix. All 157
+  Django cases and system/migration checks passed after it. A disposable
+  PostgreSQL and service-tree restore verified identical authorized log,
+  result, bracket, pinned submission history/digest and account scope.
+- Updated the log reader and test, API, operations runbook, test plan,
+  coverage, Jira, CN-102, changelog and memory. All nine backlog categories
+  and 42 Jira items remain. Target recovery and log retention remain open.
