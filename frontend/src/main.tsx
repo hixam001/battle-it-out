@@ -41,7 +41,7 @@ type Board = {
   width: number;
   height: number;
   round: number;
-  updated_at: number;
+  delayed: boolean;
   finished: boolean;
   robots: Bot[];
   walls: { x: number; y: number }[];
@@ -1100,7 +1100,7 @@ function Live({ cup }: { cup: Cup }) {
               <span>
                 {board?.finished
                   ? "Game finished"
-                  : board && Date.now() / 1000 - board.updated_at > 5
+                  : board?.delayed
                     ? "Updates delayed"
                     : label(match.game_status)}
               </span>

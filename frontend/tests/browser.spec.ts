@@ -523,7 +523,7 @@ test("live polling waits for each response and clears the board on denied access
     const data = await response.json();
     data.items[0].board = {
       width: 6, height: 6, round: 8, updated_at: Date.now() / 1000,
-      finished: false, robots: [], walls: [], dirt: [],
+      finished: false, delayed: number === 3, robots: [], walls: [], dirt: [],
     };
     await route.fulfill({ response, json: data });
   });
@@ -542,6 +542,8 @@ test("live polling waits for each response and clears the board on denied access
   }
   await expect(picker).toBeVisible();
   await expect(board).toBeVisible();
+  const delayed = page.getByText("Updates delayed", { exact: true });
+  await expect(delayed).toHaveCount(0);
   const textView = page.getByText("Read board as text", { exact: true });
   await textView.click();
   await expect(page.getByText("Snapshot of engine round 8.")).toBeVisible();
@@ -556,6 +558,7 @@ test("live polling waits for each response and clears the board on denied access
   await expect(picker).toBeVisible();
   await expect(board).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(delayed).toBeVisible();
   await page.clock.runFor(1500);
   await expect.poll(() => polls).toBe(4);
   await page.clock.runFor(10_100);

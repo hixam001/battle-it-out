@@ -219,6 +219,7 @@ def safe_board(path):
         if not 1 <= data['width'] <= 256 or not 1 <= data['height'] <= 256:
             return None
         result = {k: data[k] for k in numeric}
+        result['delayed'] = not data['finished'] and time.time() - data['updated_at'] > 5
         for key, fields, cap in (('robots', ('id', 'x', 'y', 'team', 'kind', 'health', 'cheese', 'dir'), 10000),
                                  ('walls', ('x', 'y'), 65536), ('dirt', ('x', 'y'), 65536), ('cheese', ('x', 'y'), 65536),
                                  ('teams', ('team', 'cheese_transferred', 'cat_damage', 'alive_kings', 'alive_rats'), 2)):
