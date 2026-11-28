@@ -145,23 +145,34 @@ class Runtime:
 
     def maintenance(self, *, now=time.time) -> dict:
         pending = NS.publish_deadline_notices(self.tournaments, self.registration, self.notifications, now=now)
-        catalogue = M.load_engine_maps(self.config.engine_jar)
+        try:
+            catalogue = M.load_engine_maps(self.config.engine_jar)
+        except M.MapError:
+            # An engine outage blocks draws while archive retention still applies.
+            P.purge_pending(self.vault, now=now)
+            self._purge_archived_live()
+            raise
         result = S.tick(self.tournaments, self.flow, catalogue=catalogue,
                         engine_version=L.load_lock()["engine_version"], vault=self.vault,
                         registration=self.registration, notifications=self.notifications, now=now)
-        # Live boards have the same archive boundary as replays. Never retain a viewable archive board.
-        archived = {tid for tid, rec in self.tournaments.store.snapshot()["tournaments"].items()
-                    if rec["status"] in (T.ARCHIVED, T.DELETED)}
-        for bracket in self.flow.store.snapshot().get("brackets", {}).values():
-            if bracket.get("tournament_id") in archived:
-                state = self.flow.store.snapshot()
-                for rd in bracket["rounds"]:
-                    for pairing in rd["matches"]:
-                        series = state.get("series", {}).get(pairing.get("series_id"), {})
-                        for game in series.get("games", []):
-                            (self.config.data_dir / "live" / (game["match_id"] + ".json")).unlink(missing_ok=True)
+        self._purge_archived_live()
         return {**{key: len(result[key]) for key in ("opened", "completed", "waiting", "blocked", "excluded")},
                 "deadline_notices_pending": len(pending)}
+
+    def _purge_archived_live(self) -> None:
+        archived = {tid for tid, rec in self.tournaments.store.snapshot()["tournaments"].items()
+                    if rec["status"] in (T.ARCHIVED, T.DELETED)}
+        if not archived:
+            return
+        state = self.flow.store.snapshot()
+        for bracket in state.get("brackets", {}).values():
+            if bracket.get("tournament_id") not in archived:
+                continue
+            for rd in bracket["rounds"]:
+                for pairing in rd["matches"]:
+                    series = state.get("series", {}).get(pairing.get("series_id"), {})
+                    for game in series.get("games", []):
+                        (self.config.data_dir / "live" / (game["match_id"] + ".json")).unlink(missing_ok=True)
 
     def emails(self, *, now=time.time) -> dict:
         if "send" not in self.adapters:
