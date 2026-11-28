@@ -250,6 +250,12 @@ preference. - Email delivery follows preference and retries failures. -
 Backup/restore procedure recovers critical state without corrupting
 match references.
 
+CN-102 restores a PostgreSQL dump and private service tree to a new root.
+Compare the authorized match log, match result, bracket, pinned submission
+history and download digest, and account scope before and after restore.
+The Django regression also removes the restored file and verifies `503`
+while the original remains present.
+
 #### Implemented replay download subset (BIO-605 / CN-032)
 
 `backend.webapp.tests_replays` checks byte-identical streamed attachments,

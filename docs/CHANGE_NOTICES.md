@@ -1226,3 +1226,11 @@ Decisions from the owner that change or narrow what the requirement documents (P
   and robot positions, health and carried cheese.
 - Readers refresh the snapshot on demand. Changing games or losing the
   board clears it. The view uses the existing scoped numeric API.
+
+## CN-102 — Match log access after restore (2026-11-28)
+
+- **BIO-803:** The match log reader finds the recorded file under the current
+  service root using the official game and attempt directory. A backup can
+  retain its original metadata while restoring to a different directory.
+- The reader still verifies private file handling, size, SHA-256, event
+  identity and current viewer scope.

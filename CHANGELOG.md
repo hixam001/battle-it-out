@@ -196,6 +196,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Fixed
 
+- **Restored match logs (BIO-803, CN-102)** resolve under the restored
+  service directory and keep their existing integrity and scope checks.
+
 - **Java 21 live adapter target (BIO-710, CN-098)** keeps compiled live-view
   classes compatible when a newer compiler is installed.
 
