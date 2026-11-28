@@ -66,7 +66,7 @@ class FeatureAPI(TestCase):
         T.create(self.rt.tournaments,ADM,tid,'Tournament '+tid,'',registration,submission,idempotency_key=tid,now=self.clock)
         T.approve(self.rt.tournaments,ADM,tid,confirm=True,now=self.clock)
         T.open_registration(self.rt.tournaments,ADM,tid,now=self.clock)
-    def register(self,tid,entries):
+    def register(self,tid,entries,*,verify=True):
         rows=[{'email':u+'@uni.edu','team_key':t,'team_name':t.upper(),'member_number':1,'role':'captain'} for u,t in entries]
         G.import_roster(self.rt.registration,ADM,tid,rows,now=self.clock)
         roster=G.list_roster(self.rt.registration,ADM,tid)
@@ -75,7 +75,8 @@ class FeatureAPI(TestCase):
         for entry in roster:
             name=entry['email'].split('@')[0];uid='roster-'+name
             G.claim(self.rt.registration,tid,entry['email'],codes[entry['id']],uid,now=self.clock)
-            G.confirm_email(self.rt.registration,tid,uid,now=self.clock)
+            if verify:
+                G.confirm_email(self.rt.registration,tid,uid,now=self.clock)
     def url(self,suffix):return '/api/v1/tournaments/cup/'+suffix
     def post(self,path,data,key='request-one'):
         return self.client.post(path,data,format='json',HTTP_IDEMPOTENCY_KEY=key)
@@ -95,6 +96,49 @@ class FeatureAPI(TestCase):
         self.assertIn('cup',D.actor(self.a).tournament_ids)
         identity=Identity.objects.get(user=self.a);identity.roster_user_id='unregistered';identity.save()
         self.assertEqual(self.client.get(self.url('analytics/')).status_code,404)
+
+    def test_profile_contains_current_own_scope_and_preferences(self):
+        path = '/api/v1/me/'
+        self.make_cup('pending', self.now + 3000, self.now + 5000)
+        self.register('pending', [('a', 'pending-team')], verify=False)
+        preference = self.client.patch('/api/v1/me/notification-preferences/', {'email_enabled': False}, format='json')
+        self.assertEqual(preference.status_code, 200)
+        response = self.client.get(path)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Cache-Control'], 'private, no-store')
+        self.assertEqual(response.data, {
+            'id': self.a.pk,
+            'username': self.a.username,
+            'roles': ['participant'],
+            'memberships': [{'tournament_id': 'cup', 'team_id': 'ta'}],
+            'organizer_tournament_ids': [],
+            'notification_preferences': {'email_enabled': False, 'dashboard_enabled': True},
+        })
+        with self.rt.tournaments.store.transaction() as state:
+            state['tournaments']['cup']['status'] = T.DELETED
+        self.assertEqual(self.client.get(path).data['memberships'], [])
+
+    def test_profile_separates_staff_scope_from_participant_membership(self):
+        path = '/api/v1/me/'
+        self.client.force_authenticate(None)
+        self.assertEqual(self.client.get(path).status_code, 401)
+        for user, role, assignments in (
+            (self.outsider, 'participant', []), (self.org, 'organizer', ['cup']), (self.admin, 'admin', []),
+        ):
+            self.client.force_authenticate(user)
+            result = self.client.get(path)
+            self.assertEqual(result.status_code, 200)
+            self.assertEqual(result.data, {
+                'id': user.pk,
+                'username': user.username,
+                'roles': [role],
+                'memberships': [],
+                'organizer_tournament_ids': assignments,
+                'notification_preferences': None,
+            })
+        self.client.force_authenticate(self.org)
+        OrganizerAssignment.objects.filter(user=self.org).update(active=False)
+        self.assertEqual(self.client.get(path).data['organizer_tournament_ids'], [])
 
     def test_result_notice_links_follow_the_current_roster_and_official_game(self):
         sources.round_results(self.rt.notifications, self.rt.registration, self.rt.flow.store, 'cup', 1)

@@ -133,6 +133,39 @@ def logout_view(request):
 
 
 @api_view(['GET'])
+def profile(request):
+    who = D.actor(request.user)
+    result = {
+        'id': request.user.pk,
+        'username': request.user.username,
+        'roles': [who.role],
+        'memberships': [],
+        'organizer_tournament_ids': [],
+        'notification_preferences': None,
+    }
+    if who.role == 'admin':
+        return private(result)
+    rt = D.runtime()
+    tournaments = rt.tournaments.store.snapshot()['tournaments']
+    current = {tid for tid, record in tournaments.items() if record['status'] != T.DELETED}
+    if who.role == 'organizer':
+        result['organizer_tournament_ids'] = sorted(who.tournament_ids & current)
+        return private(result)
+
+    try:
+        recipient = D.notification_recipient(request.user)
+    except PermissionDenied:
+        return private(result)
+    result['memberships'] = [
+        {'tournament_id': member['tournament_id'], 'team_id': member['team_id']}
+        for member in G.memberships(rt.registration, recipient.user_id)
+        if member['registration_status'] == G.REGISTERED and member['tournament_id'] in current
+    ]
+    result['notification_preferences'] = N.get_preferences(rt.notifications, recipient)
+    return private(result)
+
+
+@api_view(['GET'])
 def team_profile(request, tid, team):
     who, _ = D.tournament(request.user, tid)
     try:

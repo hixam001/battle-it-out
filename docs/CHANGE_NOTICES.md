@@ -1173,3 +1173,22 @@ Decisions from the owner that change or narrow what the requirement documents (P
 - Errors clear the board, match selector and match links. A fresh authorized
   response restores the view and preserves the selected match if available.
   A Chromium fixture steps through slow, denied, stalled and recovered reads.
+
+## CN-096 — Current account profile (2026-11-28)
+
+- **BIO-405:** `GET /api/v1/me/` returns the current account's identity,
+  effective role, verified participant team memberships, active Organizer
+  tournament assignments and applicable notice preferences. Pending claims,
+  deleted tournaments and revoked assignments are excluded.
+- The session-scoped response uses private/no-store. Role composition and
+  access revisions remain part of the global role policy.
+
+## CN-097 — Worker preflight (2026-11-28)
+
+- **BIO-409:** `check-worker` verifies the configured Python family and
+  pinned packages, the default trial map in the configured engine JAR and
+  startup of the existing sandbox. It returns a JSON report and exits 2
+  when a check fails.
+- The preflight uses the existing launcher, map reader and seccomp setup
+  with a fixed Python probe. It opens no service stores, starts no matches
+  and imports no delivery adapters. Deployment and target capacity remain open.
