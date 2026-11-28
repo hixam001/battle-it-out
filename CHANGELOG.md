@@ -6,6 +6,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- **Own account profile (BIO-405, CN-096)** returns current session identity,
+  verified membership and applicable notice preferences at `/api/v1/me/`.
+
 - **Match result notice links (BIO-705, CN-091)** open the recorded result
   from the dashboard and inbox while the recipient has team access.
 
@@ -180,6 +183,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - Battlecode 2026 scaffold vendored at `backend/battlecode26-scaffold/` from upstream `battlecode/battlecode26-scaffold` commit `f69e2ab`, with two local changes: `engine_version.txt` set to 1.2.6 and a rewritten example `RobotPlayer.java`. `backend/README.md` records provenance (#1, 2026-11-05).
 
 ### Fixed
+
+- **Private live polling (BIO-710, CN-095)** waits for each response,
+  retries stalled requests and clears stale match data after an error.
 
 - **Append-only history readiness (BIO-407, CN-094)** reports unavailable
   when visible PostgreSQL audit or dispute history lacks its active trigger.

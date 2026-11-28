@@ -1782,3 +1782,37 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   CN-094, changelog and memory. All nine backlog categories and 42 Jira
   items remain. Permanent legacy audit, deletion and production recovery
   remain open.
+
+- PR #102 merged into `main` at `760605b` after all three hosted checks passed.
+
+### 2026-11-28 — BIO-710 Serial live polling and timeout recovery
+
+- Started `BIO-710-serialize-live-polling` from verified `main` at
+  `53d947e` and incorporated `760605b` after PR #102 merged.
+- The match room waits for each live request, clears the board and previous
+  match metadata on error, and resumes polling after an access refusal or
+  a ten-second timeout. Leaving the page cancels pending work.
+- The production build and all 33 browser cases (47.7 seconds) passed. A
+  fixture advances the browser clock through slow, denied and stalled
+  requests, then verifies recovery. The API still checks each read's scope.
+- Updated the React page, browser regression, user guide, test plan,
+  coverage, Jira, CN-095, changelog and memory. All nine backlog categories
+  and 42 Jira items remain, including production capacity and reconnect tests.
+
+- PR #103 merged into `main` at `27c9829` after the frontend build and
+  web/browser checks passed.
+
+### 2026-11-28 — BIO-405 Current account profile
+
+- Started `BIO-405-current-account-profile` from `760605b` while PR #103
+  ran checks. Incorporated its verified `27c9829` merge before publication.
+- `GET /api/v1/me/` reads the signed-in account's effective role, verified
+  team memberships, active Organizer tournament assignments and applicable
+  notice preferences. Pending claims and deleted tournaments are excluded.
+- All 156 Django tests and system and migration checks passed in an
+  isolated disposable PostgreSQL fixture. HTTP coverage includes role
+  projections, private caching, anonymity and assignment revocation.
+- Updated the Django route and tests, web guide, API and test plans,
+  coverage, Jira, CN-096, changelog and memory. All nine backlog categories
+  and 42 Jira items remain. Public registration, verification and global
+  role policy remain open.
