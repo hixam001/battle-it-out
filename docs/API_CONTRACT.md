@@ -76,10 +76,11 @@ including ordinary `ValueError`, stay server failures and reach Django logging.
 GET/HEAD `/health/` is public, returns `200 {"status":"ok"}`, and checks only
 web-process liveness. GET/HEAD `/ready/` is public and probes the default
 PostgreSQL connection with the web application's credentials (BIO-404 /
-CN-051/086). A read-only catalogue query verifies the model tables visible
-to the connection. The connection timeout is 3 seconds and the statement
+CN-051/086/094). A read-only catalogue query verifies the model tables visible
+to the connection and the enabled append-only triggers on audit and dispute
+history. The connection timeout is 3 seconds and the statement
 timeout is 2 seconds. Readiness returns `200 {"status":"ready"}` on success.
-An unavailable connection, query or required table returns a redacted
+An unavailable connection, query, required table or history trigger returns a redacted
 `503 SERVICE_UNAVAILABLE`.
 Both paths use private/no-store and a fresh request ID. HEAD returns no body.
 Worker, engine, JSON-store and deployment readiness remain separate.
@@ -141,7 +142,10 @@ consume code or permanently block a legitimate retry.
 **Errors:** `401`, `429`.
 
 The implemented session form at `/login` uses the current JSON
-`username` and `password` contract described above (CN-028/070).
+`username` and `password` contract described above (CN-028/070). The interim
+PostgreSQL limiter records failed authentication against source and account
+separately and returns `429` after ten failures in 15 minutes. Successful
+logins leave both existing failure counts intact (CN-093).
 
 ### POST `/auth/logout`
 

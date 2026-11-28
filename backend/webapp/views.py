@@ -56,10 +56,23 @@ def readiness(request):
     params.update(connect_timeout=3, options=f'{options} -c statement_timeout=2000', autocommit=True)
     tables = [model._meta.db_table for model in apps.get_models(include_auto_created=True)
               if model._meta.managed and not model._meta.proxy]
+    history_tables = [AuditEvent._meta.db_table, DisputeEvent._meta.db_table]
     try:
         with connect(**params) as probe, probe.cursor() as cursor:
-            cursor.execute('SELECT bool_and(pg_catalog.to_regclass(name) IS NOT NULL) '
-                           'FROM unnest(%s::text[]) AS expected(name)', (tables,))
+            cursor.execute('''
+                WITH expected AS (
+                    SELECT pg_catalog.to_regclass(name) AS relation, name = ANY(%s::text[]) AS history
+                    FROM unnest(%s::text[]) AS tables(name)
+                )
+                SELECT bool_and(relation IS NOT NULL AND (NOT history OR EXISTS (
+                    SELECT 1 FROM pg_catalog.pg_trigger
+                    WHERE tgrelid = relation AND tgname = 'immutable_history'
+                      AND tgfoid = pg_catalog.to_regprocedure('bio_reject_history_change()')
+                      AND (tgenabled = 'A' OR (
+                          tgenabled = 'O' AND pg_catalog.current_setting('session_replication_role') <> 'replica'
+                      ))
+                ))) FROM expected
+            ''', (history_tables, tables))
             if not cursor.fetchone()[0]:
                 return JsonResponse({}, status=503)
     except OperationalError:
@@ -89,12 +102,12 @@ def login_view(request):
             raise ValueError()
     except (ValueError, UnicodeError):
         return JsonResponse({'error': {'message': 'Enter a username and password.'}}, status=400)
-    # Durable per-source/account limiter. Values themselves are never stored or returned.
+    # Durable per-source/account failure limiter. Only digests are stored.
     keys = sorted(hashlib.sha256(value.encode()).hexdigest() for value in
                   ('source\0' + request.META.get('REMOTE_ADDR', ''), 'account\0' + body['username'].casefold()))
     since = timezone.now() - timedelta(minutes=15)
     with transaction.atomic():
-        # Independently bound source and account attempts, including unknown names; stable lock order.
+        # Serialize the limit check and failure count in stable lock order.
         from django.db import connection
         if connection.vendor == 'postgresql':
             with connection.cursor() as cursor:
@@ -103,10 +116,10 @@ def login_view(request):
         LoginAttempt.objects.filter(at__lt=since).delete()
         if any(LoginAttempt.objects.filter(key=key, at__gte=since).count() >= 10 for key in keys):
             return JsonResponse({'error': {'message': 'Too many attempts. Try again later.'}}, status=429)
-        LoginAttempt.objects.bulk_create([LoginAttempt(key=key) for key in keys])
-    user = authenticate(request, username=body['username'], password=body['password'])
-    if user is None:
-        return JsonResponse({'error': {'message': 'Invalid username or password.'}}, status=401)
+        user = authenticate(request, username=body['username'], password=body['password'])
+        if user is None:
+            LoginAttempt.objects.bulk_create([LoginAttempt(key=key) for key in keys])
+            return JsonResponse({'error': {'message': 'Invalid username or password.'}}, status=401)
     login(request, user)
     response = JsonResponse({'csrf': get_token(request), 'user': {'id': user.pk, 'username': user.username, 'admin': user.is_superuser}})
     response['Cache-Control'] = 'private, no-store'

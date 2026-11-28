@@ -22,8 +22,23 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-710 / CN-095 serializes live board polling, clears previous match
+  data on errors and retries stalled requests.
+- BIO-407 / CN-094 checks the enabled PostgreSQL audit and dispute history
+  triggers as part of schema readiness. PR #102 merged into `main` at
+  `760605b` after all three hosted checks passed.
+
+- BIO-405 / CN-093 counts failed authentication toward the interim
+  PostgreSQL login limit for each source and account. PR #101 merged into
+  `main` at `5717a60` after all three hosted checks passed.
+
+- BIO-802 / CN-092 runs two tournaments sequentially through the real
+  configured service worker and verifies that archive affects its own artifacts.
+  PR #100 merged into `main` at `1e50004` after all three hosted checks passed.
+
 - BIO-705 / CN-091 links existing result notices to the recorded game from
   the participant dashboard and inbox after a current-scope check.
+  PR #99 merged into `main` at `53d947e` after all four hosted checks passed.
 - BIO-804 / CN-090 adds an on-demand full backend engine-integration workflow
   with a separate hosted job per locked Python family. PR #98 merged into
   `main` at `ac5236d` after all four full-suite jobs passed.
@@ -447,7 +462,8 @@ with current code and the coverage matrix; nothing here is closed by intake.
    proposal remains open. CN-051 adds a PostgreSQL readiness probe with
    verified unavailable/recovery behavior. Worker and deployment monitoring
    remain open. CN-086 verifies model table visibility on the configured
-   connection. Legacy creator fallback remains outside these scoped
+   connection. CN-094 verifies the active append-only history guards on
+   the same connection. Legacy creator fallback remains outside these scoped
    feature routes and must be replaced before the full role API is implemented.
    CN-042 reads current-role scoped audit across the existing stores. Permanent
    migration remains open. CN-048 and CN-050 add official series history and
@@ -464,6 +480,7 @@ with current code and the coverage matrix; nothing here is closed by intake.
    retry-cap policy remain. Live adapter compilation needs the pinned JAR/JDK;
    operational failed-email alert receipt retention still needs policy.
    CN-083 exercises replacement across both expired leases with fixture games.
+   CN-092 verifies two queued tournaments on one real worker and isolated archive.
 3. **Execution gates:** realistic target-hardware limits benchmark (DEC-04),
    independent sandbox/security review, SR-06 Java-exception classification and
    SR-03 parameter-type residual, engine seed control or accepted TC-04 waiver,
@@ -545,7 +562,8 @@ with current code and the coverage matrix; nothing here is closed by intake.
    complete end-to-end privacy verification. Private live numeric boards now
    omit arbitrary text, check current scope per poll and are denied/purged after
    archive. Full viewer overlays/traps/animations and production reconnect/load
-   evidence remain. CN-032 adds current-scope native replay downloads from the
+   evidence remain. CN-095 serializes browser polls and clears the board on
+   failure, with timeout and retry for a stalled read. CN-032 adds current-scope native replay downloads from the
    private vault. CN-046 exposes verified role-scoped structured attempt logs,
    and CN-071 adds the match log screen with attempt selection.
    CN-054 adds the replay availability and download screen. CN-091 adds
@@ -1616,3 +1634,74 @@ checks, 101 notification library cases and all 32 Playwright cases passed.
 All 91 requirement statuses, nine backlog categories and 42 Jira items
 remain. Raw engine points, browser replay playback and formal acceptance
 remain open.
+
+PR #99 merged into `main` at `53d947e` after the build, backend unit matrix,
+engine smoke and web/browser checks passed.
+
+## CN-092 continuation evidence
+
+BIO-802 starts `BIO-802-two-tournament-worker-rehearsal` from verified `main`
+at `bec3e2b` while PRs #98 and #99 run CI and incorporates `53d947e` after
+their verified merges. The extended real-service test runs
+four upload checks and two queued rounds through one configured worker. It
+verifies distinct map pins, results, notices, replays and live boards. A
+repeat worker pass is idle. Archiving the first tournament keeps the second
+tournament's artifacts and both official brackets intact.
+
+All 47 service, scheduler and live-view cases passed with real-engine
+integration on Python 3.15.2 and JDK 21 in 101.069 seconds. All nine backlog
+categories, 91 requirement statuses and 42 Jira items remain. Target-host
+capacity, provider outages and multi-host execution remain open.
+
+PR #100 merged into `main` at `1e50004` after the hosted unit matrix,
+engine smoke and web/browser checks passed.
+
+## CN-093 continuation evidence
+
+BIO-405 starts `BIO-405-count-login-failures` from verified `main` at
+`bec3e2b` and incorporates `1e50004` after the earlier PRs merge.
+Login checks and records failures under the existing PostgreSQL
+advisory locks in stable order. Successful sign-ins leave the counts intact.
+The interim cap and window remain. Existing stored attempts expire on the
+same window.
+
+All 152 Django tests plus system and migration checks passed on disposable
+PostgreSQL. The regression signs in two provisioned fixture accounts twelve
+times from one source and preserves the independent failure-limit tests.
+All 91 requirement statuses, nine backlog categories and 42 Jira items remain.
+Public account registration, verification email and recovery are open.
+
+PR #101 merged into `main` at `5717a60` after the hosted unit matrix,
+engine smoke and web/browser checks passed.
+
+## CN-094 continuation evidence
+
+BIO-407 and BIO-404 start `BIO-407-audit-trigger-readiness` from verified
+`main` at `ac5236d` and incorporate `5717a60` before publication. The existing
+PostgreSQL catalogue probe checks the visible audit and dispute history
+guards. Empty fixture tables without their triggers return redacted `503`
+on GET and HEAD. Liveness remains available and the configured schema
+shows readiness again.
+
+All 154 Django tests and system and migration checks passed on the
+reconciled branch with isolated disposable PostgreSQL. All 91 requirement
+statuses, nine backlog categories and 42 Jira items remain. Permanent
+legacy audit migration, deletion, recovery and production monitoring
+remain open.
+
+PR #102 merged into `main` at `760605b` after the hosted unit matrix,
+engine smoke and web/browser checks passed.
+
+## CN-095 continuation evidence
+
+BIO-710 starts `BIO-710-serialize-live-polling` from verified `main` at
+`53d947e` and incorporates `760605b` before publication. The live view
+schedules requests successively, cancels an in-flight read on unmount and
+times out a stalled read before retrying. On failure, the board and match
+metadata clear until a fresh authorized response arrives.
+
+The production build and all 33 Chromium cases passed. The browser case
+holds one read for multiple simulated poll intervals, checks cleared data
+on refusal, and checks timeout and recovery. The test uses a numeric fixture
+and the real scoped endpoint. All 91 statuses, nine backlog categories and
+42 Jira items remain, including production reconnect and load evidence.

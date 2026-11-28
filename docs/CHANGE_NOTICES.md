@@ -1134,3 +1134,42 @@ Decisions from the owner that change or narrow what the requirement documents (P
 - The result path keeps the normal game access check and survives replay
   archive. Historical notice text stays visible when the link is unavailable.
   Browser replay playback and raw engine points remain open.
+
+## CN-092 — Two-tournament service rehearsal (2026-11-28)
+
+- **BIO-802:** The existing real-service integration test now queues two
+  tournaments with four checked bots and distinct pinned map pools on one
+  worker. Both complete and publish scoped result notices and game artifacts.
+- Archiving one removes its replays and boards and preserves both official
+  brackets and the other tournament's replay digests and boards. The test
+  uses fixture bots, one engine host and disposable state. Production
+  capacity and multi-host behavior remain open.
+
+## CN-093 — Login failure limits (2026-11-28)
+
+- **BIO-405:** The PostgreSQL login limiter records failed authentication
+  under the existing source and account locks. Each successful sign-in leaves
+  both counters intact. The interim ten-failure threshold and 15-minute
+  window still apply.
+- The test signs in two provisioned fixture accounts twelve times through
+  one source. The existing failure test verifies the `401` and `429` paths,
+  independent source and account blocking and absent failed sessions.
+
+## CN-094 — Audit history readiness (2026-11-28)
+
+- **BIO-407 / BIO-404:** PostgreSQL readiness checks for the active
+  append-only triggers on the visible audit and dispute event tables.
+  The existing bounded catalogue query returns unavailable if either guard
+  is missing or disabled for the configured connection.
+- A disposable schema fixture provides visible history tables without the
+  guards. GET and HEAD return a redacted `503`; liveness stays `200`.
+  Restoring the configured search path recovers readiness.
+
+## CN-095 — Private live polling (2026-11-28)
+
+- **BIO-710:** The match room keeps one live poll in flight and schedules
+  the next a second after completion. A ten-second request timeout cancels
+  stalled reads and enables retry. Leaving the view cancels pending work.
+- Errors clear the board, match selector and match links. A fresh authorized
+  response restores the view and preserves the selected match if available.
+  A Chromium fixture steps through slow, denied, stalled and recovered reads.
