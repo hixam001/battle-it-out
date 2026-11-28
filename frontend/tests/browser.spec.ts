@@ -192,7 +192,23 @@ test("Admin sees paused-match incidents, dead jobs and recent audit", async ({
   await expect(job.getByRole("cell", { name: "1", exact: true })).toBeVisible();
   const refresh = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/v1/admin/operations/");
   await page.getByRole("button", { name: "Refresh operations" }).click();
-  expect((await refresh).ok()).toBe(true);
+  const response = await refresh;
+  expect(response.ok()).toBe(true);
+  const { status } = await response.json();
+  const worker = page.getByRole("table", { name: "Worker queue" });
+  const email = page.getByRole("table", { name: "Email delivery" });
+  for (const [label, count] of [
+    ["Queued", status.queue.queued], ["Running", status.queue.running],
+    ["Completed", status.queue.done], ["Dead", status.queue.dead],
+  ]) {
+    await expect(worker.getByRole("row", { name: `${label} ${count}` })).toBeVisible();
+  }
+  for (const [label, count] of [
+    ["Pending", status.email.pending], ["Sending", status.email.sending],
+    ["Sent", status.email.sent], ["Failed", status.email.failed], ["Skipped", status.email.skipped],
+  ]) {
+    await expect(email.getByRole("row", { name: `${label} ${count}` })).toBeVisible();
+  }
   await expect(
     page.getByRole("heading", { name: "Recent audit events" }),
   ).toBeVisible();

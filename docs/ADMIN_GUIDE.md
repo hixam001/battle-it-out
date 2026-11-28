@@ -103,7 +103,8 @@ Open **Operations** (`/admin`) to see open incidents and dead jobs.
 Incident rows show the affected reference, attempt count when recorded,
 and alert timestamp or pending state. Dead jobs show the job ID, type
 and failure count. Select **Refresh operations** after checking the
-service state.
+service state. **Service counts** shows queued, running, completed and dead
+worker jobs along with pending, sending, sent, failed and skipped email.
 
 ### 5.1 Before each round (Recommended checklist)
 
