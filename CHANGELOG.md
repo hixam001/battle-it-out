@@ -6,6 +6,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- **Own account profile (BIO-405, CN-096)** returns current session identity,
+  verified membership and applicable notice preferences at `/api/v1/me/`.
+
 - **Match result notice links (BIO-705, CN-091)** open the recorded result
   from the dashboard and inbox while the recipient has team access.
 

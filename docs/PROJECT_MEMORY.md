@@ -22,8 +22,11 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-405 / CN-096 adds `/api/v1/me/` for session identity, current verified
+  memberships or Organizer assignments, and applicable notice preferences.
 - BIO-710 / CN-095 serializes live board polling, clears previous match
-  data on errors and retries stalled requests.
+  data on errors and retries stalled requests. PR #103 merged into `main`
+  at `27c9829` after the frontend build and web/browser checks passed.
 - BIO-407 / CN-094 checks the enabled PostgreSQL audit and dispute history
   triggers as part of schema readiness. PR #102 merged into `main` at
   `760605b` after all three hosted checks passed.
@@ -457,7 +460,8 @@ with current code and the coverage matrix; nothing here is closed by intake.
    and production private file delivery. Django/DRF, PostgreSQL and React/TS are
    approved; hosting/email/object storage and other production choices are not.
    The feature session/scope adapter, operator roster linking, explicit Organizer
-   assignments and feature audit tables now exist. CN-029 supplies shared HTTP
+   assignments and feature audit tables now exist. CN-096 adds the read-only
+   own-account profile. CN-029 supplies shared HTTP
    errors/request IDs and process liveness. CN-026's full administration
    proposal remains open. CN-051 adds a PostgreSQL readiness probe with
    verified unavailable/recovery behavior. Worker and deployment monitoring
@@ -1705,3 +1709,22 @@ holds one read for multiple simulated poll intervals, checks cleared data
 on refusal, and checks timeout and recovery. The test uses a numeric fixture
 and the real scoped endpoint. All 91 statuses, nine backlog categories and
 42 Jira items remain, including production reconnect and load evidence.
+
+PR #103 merged into `main` at `27c9829` after the hosted frontend build and
+web/browser checks passed.
+
+## CN-096 continuation evidence
+
+BIO-405 starts `BIO-405-current-account-profile` from verified `main` at
+`760605b` and incorporates `27c9829` before publication. The read-only
+route returns the current session identity and effective role. Verified
+team memberships and active Organizer assignments include only visible
+tournament IDs. The shared preference applies to explicitly linked
+participants.
+
+All 156 Django tests and system and migration checks passed on isolated
+disposable PostgreSQL. The two new cases cover role projections, pending
+verification, revocation, deleted tournaments, and preference scope. The
+nine backlog categories, 42 Jira items and 91 requirement statuses remain.
+Public registration, recovery, verification email and the global role
+revision policy remain open.
