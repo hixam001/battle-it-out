@@ -153,6 +153,10 @@ The configured worker test changes a map after enqueue, verifies the failed
 job starts no game, restores the map and verifies one completed game. A later
 duplicate for the completed round plays no games.
 
+CN-104 uses a JAR with a damaged map entry to check the shared catalogue
+error. The same fixture verifies that `check-worker` returns a structured
+failed engine check and leaves the service directory absent.
+
 ### TC-06 --- Registration, invitations, and deadline transitions
 
 **Jira:** BIO-EPIC-05 / BIO-EPIC-06\

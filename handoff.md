@@ -1929,3 +1929,19 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Updated the shared timestamp validation, staff forms, test, user guide,
   test plan, Jira, coverage, CN-103, changelog and memory. All nine backlog
   categories and 42 Jira items remain. Full flow acceptance remains open.
+
+- PR #111 merged into `main` at `3c7e534` after both hosted checks passed.
+
+### 2026-11-28 — BIO-304 / BIO-409 Damaged engine map catalogue
+
+- Started `BIO-304-handle-unreadable-engine-maps` at `d8172a9` and
+  fast-forwarded to `3c7e534` after PR #111 merged.
+- The shared map reader reports damaged entries as catalogue errors.
+  `check-worker` reports `engine_catalogue: false`, exits 2 and leaves
+  the service state absent.
+- Both regression cases reproduced the original failure. All 75 cases in
+  map, service and worker integration passed with zero skips in 145.450
+  seconds on Python 3.15.2 and JDK 21.
+- Updated the map reader, tests, service guide, test plan, Jira, CN-104,
+  changelog and memory. All nine backlog categories and 42 Jira items
+  remain. Production deployment and custom map acceptance remain open.

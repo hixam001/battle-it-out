@@ -196,6 +196,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Fixed
 
+- **Damaged engine map data (BIO-304, CN-104)** produces a catalogue
+  error and a structured failed worker preflight check.
+
 - **Local deadline input (BIO-708, CN-103)** rejects times skipped by a
   local clock change before staff save them.
 

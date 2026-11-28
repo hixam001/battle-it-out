@@ -79,6 +79,12 @@ class TestCatalogue(Base):
         with self.assertRaises(M.MapError):
             M.load_engine_maps(self.dir / "missing.jar")
 
+    def test_damaged_map_payload_is_a_catalogue_error(self):
+        archive = self.jar.read_bytes()
+        self.jar.write_bytes(archive.replace(FILES["MapA"], b"?" * len(FILES["MapA"]), 1))
+        with self.assertRaisesRegex(M.MapError, "cannot read engine map MapA"):
+            M.load_engine_maps(self.jar)
+
     def test_the_jar_is_not_extracted(self):
         before = sorted(p.name for p in self.dir.iterdir())
         M.load_engine_maps(self.jar)

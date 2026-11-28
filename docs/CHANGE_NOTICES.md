@@ -1242,3 +1242,11 @@ Decisions from the owner that change or narrow what the requirement documents (P
   A valid local time is submitted as the corresponding UTC instant.
 - Chromium verifies both forms in `America/New_York`, including zero
   writes for the skipped time and successful saves for a valid time.
+
+## CN-104 — Report damaged engine map entries (2026-11-28)
+
+- **BIO-304 / BIO-409:** A failed engine map read, including checksum or
+  decompression errors, returns a catalogue error. Worker preflight reports
+  `engine_catalogue: false` with exit 2 for this condition.
+- The catalogue fails as a whole, so configured rounds require all their
+  existing map pins to verify before games start.
