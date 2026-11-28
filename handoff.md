@@ -1961,3 +1961,19 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Updated the service and regression, runbook, test plan, Jira, coverage,
   CN-105, changelog and memory. All nine backlog categories and 42 Jira
   items remain. Deployed supervision and worker-output retention remain open.
+
+- PR #113 merged into `main` at `b108256` after all three hosted checks passed.
+
+### 2026-11-28 — BIO-803 Pending replay collection after restore
+
+- Started `BIO-803-restore-uncollected-replays` at `3c7e534` and incorporated
+  `b108256` after PR #113 merged, preserving both service regressions.
+- Maintenance collects an unindexed replay from the restored service
+  directory using the recorded attempt location. It verifies the saved
+  digest and format and leaves official history intact.
+- The restore fixture failed before the fix. All 63 local service and replay
+  cases passed with real-engine integration and zero skips in 99.367 seconds.
+  After reconciliation, 62 unit cases passed with two expected integration skips.
+- Updated the vault and runtime integration, regression, operations runbook,
+  Jira, test plan, coverage, CN-106, changelog and memory. All nine backlog
+  categories and 42 Jira items remain. Target-host recovery remains open.
