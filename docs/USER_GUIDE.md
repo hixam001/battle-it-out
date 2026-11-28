@@ -50,8 +50,9 @@ Organizer for help with a permission error. Other teams' source stays private.
 ## 3. Follow games and request review
 
 - **Match room** shows recorded matches and private live numeric boards when
-  board data is available. It marks delayed or unavailable board data. Live
-  access depends on current tournament scope and ends on archive.
+  board data is available. It marks delays and retries a stalled request.
+  The room clears the previous board and match list when a request fails.
+  Live access depends on current tournament scope and ends on archive.
 - **Analytics** reports completed matches, team performance, byes, tie-break
   outcomes, version data and platform failures. Authorized users can download
   the team CSV.

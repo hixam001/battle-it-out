@@ -486,6 +486,64 @@ test("a participant can read the bracket's maps and final tie-break order by key
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test("live polling waits for each response and clears the board on denied access", async ({ page, useSession }) => {
+  await useSession(page, "captain-a");
+  const startedAt = Date.now();
+  await page.clock.install({ time: startedAt });
+  await page.clock.pauseAt(startedAt + 60_000);
+  let polls = 0;
+  let releaseFirst = () => {};
+  const firstResponse = new Promise<void>((resolve) => { releaseFirst = resolve; });
+  await page.route("**/api/v1/tournaments/cup/live/", async (route) => {
+    const number = ++polls;
+    if (number === 1) await firstResponse;
+    if (number === 2) {
+      await route.fulfill({ status: 404, json: { error: { message: "This tournament is unavailable." } } });
+      return;
+    }
+    // Leave one request pending to exercise the browser's timeout and retry.
+    if (number === 4) return;
+    const response = await route.fetch();
+    const data = await response.json();
+    data.items[0].board = {
+      width: 6, height: 6, round: 8, updated_at: Date.now() / 1000,
+      finished: false, robots: [], walls: [], dirt: [],
+    };
+    await route.fulfill({ response, json: data });
+  });
+  const picker = page.getByRole("combobox", { name: "Match", exact: true });
+  const board = page.getByRole("img", { name: /^Match board at round 8/ });
+  try {
+    await page.goto("/#console");
+    await page.getByLabel("Tournament", { exact: true }).selectOption("cup");
+    await page.clock.runFor(20);
+    await expect.poll(() => polls).toBe(1);
+    await page.clock.runFor(3000);
+    await page.evaluate(() => fetch("/api/v1/auth/session/"));
+    expect(polls).toBe(1);
+  } finally {
+    releaseFirst();
+  }
+  await expect(picker).toBeVisible();
+  await expect(board).toBeVisible();
+  await page.clock.runFor(1500);
+  await expect(page.getByRole("alert")).toHaveText("This tournament is unavailable.");
+  await expect(picker).toHaveCount(0);
+  await expect(board).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Match details" })).toHaveCount(0);
+  await page.clock.runFor(1500);
+  await expect(picker).toBeVisible();
+  await expect(board).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await page.clock.runFor(1500);
+  await expect.poll(() => polls).toBe(4);
+  await page.clock.runFor(10_100);
+  await expect(page.getByRole("alert")).toHaveText("Live updates timed out. Retrying.");
+  await expect(board).toHaveCount(0);
+  await page.clock.runFor(1500);
+  await expect(board).toBeVisible();
+});
+
 test("bracket links show match results and a recorded coin flip after replay archive", async ({ page, useSession }) => {
   await useSession(page, "admin");
   await page.goto("/participant/tournaments/tied-fixture/bracket");

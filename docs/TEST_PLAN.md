@@ -688,6 +688,11 @@ TC-02/05/07/08 plan; it does not close the execution/production acceptance gates
 | Disputes | Team-private actual match reference; idempotent create; payload mismatch; optimistic conflict; staff-only transitions/reason; comments/closed-state behavior; result records unchanged; state/audit/receipt rollback; database rejection of audit-history changes |
 | React | Production build/type check; desktop/mobile overflow and keyboard navigation; labeled illustration; real login, analytics/version/timing view, dispute/comment, submission catalogue, logout and Admin operations |
 
+The Chromium live polling case (BIO-710 / CN-095) holds a valid board
+response while the browser clock advances through several poll intervals.
+It verifies one request in flight, board/selector clearing on access denial,
+timeout and retry for a stalled request, and recovery with a fresh response.
+
 Use the documented package/backend runner plus the PostgreSQL-specific command:
 
 ```bash
