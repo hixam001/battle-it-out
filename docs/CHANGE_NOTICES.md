@@ -1209,3 +1209,12 @@ Decisions from the owner that change or narrow what the requirement documents (P
   update with the same refresh as incidents and dead jobs.
 - Chromium compares every displayed count with that response and checks the
   mobile layout. Recovery authority and production monitoring remain open.
+
+## CN-100 — Hosted worker preflight (2026-11-28)
+
+- **BIO-804:** The shared engine workflow resolves the pinned engine JAR
+  using Gradle and runs `check-worker` on each locked Python family before
+  either replay smoke or the full backend integration suite.
+- The job uses disposable configuration and checks that the preflight
+  leaves the service data directory absent. Engine games run through
+  the existing sandbox and fixed-port runner.

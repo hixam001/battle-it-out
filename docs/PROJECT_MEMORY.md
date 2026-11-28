@@ -22,8 +22,11 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-804 / CN-100 runs the operator worker preflight for each pinned
+  Python family in the hosted engine workflows before playing games.
 - BIO-604 / CN-099 shows the existing worker and email counts on the Admin
-  Operations page, alongside incident and dead-job evidence.
+  Operations page, alongside incident and dead-job evidence. PR #107
+  merged into `main` at `e806b0d` after both hosted checks passed.
 - BIO-710 / CN-098 compiles the optional live adapter for Java 21 and
   includes that target in its cache identity. PR #106 merged into `main`
   at `1e1b92e` after all three hosted checks passed.
@@ -497,6 +500,7 @@ with current code and the coverage matrix; nothing here is closed by intake.
    CN-097 adds local preflight for the configured runtime, trial map and sandbox.
    CN-098 builds compatible live transport classes when the local compiler
    is newer than JDK 21.
+   CN-100 uses the same preflight on the locked hosted engine test matrix.
 3. **Execution gates:** realistic target-hardware limits benchmark (DEC-04),
    independent sandbox/security review, SR-06 Java-exception classification and
    SR-03 parameter-type residual, engine seed control or accepted TC-04 waiver,
@@ -1791,3 +1795,21 @@ The Operations case compares every count against the actual refreshed
 response and checks the mobile layout. All 91 requirement statuses, nine
 backlog categories and 42 Jira items remain. Recovery actions and production
 monitoring remain open.
+
+PR #107 merged into `main` at `e806b0d` after the hosted build and
+web/browser checks passed.
+
+## CN-100 continuation evidence
+
+BIO-804 starts `BIO-804-hosted-worker-preflight` from verified `main` at
+`1e1b92e` and fast-forwards to `e806b0d` after PR #107 merges. The shared
+workflow resolves the pinned engine JAR through Gradle and invokes the
+operator preflight for each locked family with disposable configuration.
+A failure stops the job before games, and the service data directory must
+stay absent.
+
+All six workflow shell blocks passed syntax checks. The Gradle resolver
+and four real preflights passed locally on the locked Python runtimes.
+All 91 requirement statuses, nine backlog categories and 42 Jira items
+remain. Target deployment, supported OS decisions and a worker image
+remain open.
