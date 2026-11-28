@@ -577,6 +577,7 @@ test("the match room offers a stable board text snapshot by keyboard", async ({ 
     data.items[0].board = {
       width: 6, height: 9, round, updated_at: Date.now() / 1000, finished: false,
       walls: [{ x: 4, y: 1 }], dirt: [], cheese: [{ x: 5, y: 3 }],
+      teams: [{ team: 1, alive_kings: 1, alive_rats: 4, cheese_reserve: 2498, cheese_transferred: 12, cat_damage: 0 }],
       robots: round === 8 ? [
         { id: 17, x: 1, y: 5, team: 1, kind: 2, health: 80, cheese: 9, dir: 1 },
         { id: 42, x: 3, y: 0, team: 0, kind: 3, health: 100, cheese: 0, dir: 0 },
@@ -589,6 +590,7 @@ test("the match room offers a stable board text snapshot by keyboard", async ({ 
   const summary = page.getByText("Read board as text", { exact: true });
   const table = page.getByRole("table", { name: "Robots on the board" });
   await expect(summary).toBeVisible();
+  await expect(page.getByText("1 king · 4 rats · 2498 cheese in reserve · 12 cheese transferred · 0 cat damage")).toBeVisible();
   await expect(table).toHaveCount(0);
   await summary.focus();
   await page.keyboard.press("Enter");

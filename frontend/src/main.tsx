@@ -50,6 +50,7 @@ type Board = {
   teams?: {
     team: number;
     cheese_transferred: number;
+    cheese_reserve: number;
     cat_damage: number;
     alive_kings: number;
     alive_rats: number;
@@ -1118,7 +1119,9 @@ function Live({ cup }: { cup: Cup }) {
               <div className="panel" key={t.team}>
                 <strong>{t.team === 1 ? match.a : match.b}</strong>
                 <p>
-                  {t.alive_kings} kings · {t.alive_rats} rats ·{" "}
+                  {t.alive_kings} {t.alive_kings === 1 ? "king" : "kings"} ·{" "}
+                  {t.alive_rats} {t.alive_rats === 1 ? "rat" : "rats"} ·{" "}
+                  {t.cheese_reserve} cheese in reserve ·{" "}
                   {t.cheese_transferred} cheese transferred · {t.cat_damage} cat
                   damage
                 </p>

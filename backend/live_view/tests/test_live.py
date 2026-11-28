@@ -19,10 +19,13 @@ class LiveEngine(unittest.TestCase):
             with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
                 future=pool.submit(L.run_match,*args,root/'live-match',120,True,True,cgroup=False,live_path=path)
                 active_rounds=[]
+                saw_cheese_reserve = False
                 while not future.done():
                     if path.exists():
                         data=json.loads(path.read_text())
-                        if not data['finished']:active_rounds.append(data['round'])
+                        if not data['finished']:
+                            active_rounds.append(data['round'])
+                            saw_cheese_reserve |= any(team['alive_kings'] >= 10 for team in data['teams'])
                         with socket.socket() as probe:
                             self.assertNotEqual(probe.connect_ex(('127.0.0.1',6175)),0,'raw engine WebSocket must not listen')
                     time.sleep(.02)
@@ -32,9 +35,13 @@ class LiveEngine(unittest.TestCase):
                 self.fail(f"Live game failed: {result}\nServer log tail:\n{log[-2400:]}")
             self.assertEqual((baseline['round'],baseline['reason']),(result['round'],result['reason']))
             self.assertGreater(len(set(active_rounds)),1,'observed actual board changes before game completion')
+            self.assertTrue(saw_cheese_reserve, 'native round counters include cheese in the king field')
             board=json.loads(path.read_text());self.assertTrue(board['finished']);self.assertEqual(board['round'],result['round'])
             self.assertEqual(set(board),{'width','height','round','updated_at','finished','robots','walls','dirt','cheese','teams'})
             self.assertEqual(path.stat().st_mode & 0o777,0o600)
+            for team in board['teams']:
+                kings = sum(robot['kind'] == 2 and robot['team'] == team['team'] for robot in board['robots'])
+                self.assertEqual(team['alive_kings'] % 10, kings)
             for robot in board['robots']:
                 self.assertEqual(set(robot),{'id','x','y','team','kind','health','cheese','dir'})
                 self.assertTrue(all(isinstance(v,int) for v in robot.values()))

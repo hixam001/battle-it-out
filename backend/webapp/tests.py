@@ -190,9 +190,16 @@ class FeatureAPI(TestCase):
         path=self.root/'live'/f'{game}.json';path.parent.mkdir()
         path.write_text(json.dumps({'width':20,'height':20,'round':9,'updated_at':time.time(),'finished':False,
            'robots':[{'id':1,'x':1,'y':2,'team':1,'kind':1,'health':9,'cheese':0,'dir':1,'source':'SECRET'}],
-           'walls':[],'dirt':[],'indicator':'PRIVATE'}))
+           'walls':[],'dirt':[],'indicator':'PRIVATE',
+           'teams':[{'team':1,'alive_kings':24981,'alive_rats':4,'cheese_transferred':12,'cat_damage':0,
+                     'host_note':'PRIVATE'}, {'team':2,'alive_kings':0,'alive_rats':3}]}))
         response=self.client.get(self.url('live/'));self.assertEqual(response.status_code,200,response.data)
-        self.assertEqual(response.data['items'][0]['board']['round'],9)
+        board = response.data['items'][0]['board']
+        self.assertEqual(board['round'], 9)
+        self.assertEqual(board['teams'], [
+            {'team': 1, 'alive_kings': 1, 'alive_rats': 4, 'cheese_reserve': 2498, 'cheese_transferred': 12, 'cat_damage': 0},
+            {'team': 2, 'alive_kings': 0, 'alive_rats': 3, 'cheese_reserve': 0, 'cheese_transferred': 0, 'cat_damage': 0},
+        ])
         self.assertNotIn('PRIVATE',json.dumps(response.data));self.assertNotIn('SECRET',json.dumps(response.data))
         with self.rt.tournaments.store.transaction() as state:state['tournaments']['cup']['status']='archived'
         for user in (self.a,self.org,self.admin):

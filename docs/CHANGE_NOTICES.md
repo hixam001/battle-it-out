@@ -1266,3 +1266,11 @@ Decisions from the owner that change or narrow what the requirement documents (P
   The saved digest and replay format are verified during collection.
 - A backup taken between game completion and vault collection can be
   restored to a different directory with its original official records.
+
+## CN-107 — Decode live team counters (2026-11-28)
+
+- **BIO-710:** The scoped HTTP board projection decodes the existing
+  engine snapshot field into `alive_kings` and `cheese_reserve`. The
+  match room displays both values on each team's card.
+- The real engine fixture checks the packed counter and compares the
+  decoded count with visible king robots.

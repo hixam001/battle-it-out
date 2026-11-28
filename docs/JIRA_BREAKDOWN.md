@@ -136,7 +136,7 @@ issues were created. Existing execution/production gates remain open.
 | BIO-510 | **Implemented (CN-039):** reviewed digest per exact release, public catalogue, verified snapshot and reproducible export [PR #47](https://github.com/hixam001/battle-it-out/pull/47) | Future package selection and review are follow-up work under CN-028 |
 | BIO-612 | Team-private match disputes, comments, staff review, versions/idempotency, PostgreSQL audit/history and scoped dashboard notices (CN-089) | Appeals/reopening/outcome correction policy and inbox/email delivery |
 | BIO-613 | Read-only Admin operations/incidents/dead-job/audit console | Additional mutation controls and resume authority policies |
-| BIO-710 | Private native-engine numeric live boards and current-scope React polling. The client serializes polls, retries stalled requests and clears stale data (CN-095). The adapter targets the Java 21 engine baseline (CN-098). The text snapshot includes scoped robot positions (CN-101) | Production scale/reconnect evidence and full viewer overlays |
+| BIO-710 | Private native-engine numeric live boards and current-scope React polling. The client serializes polls, retries stalled requests and clears stale data (CN-095). The adapter targets the Java 21 engine baseline (CN-098). The text snapshot includes scoped robot positions (CN-101), and the team cards show actual kings and cheese reserve (CN-107) | Production scale/reconnect evidence and full viewer overlays |
 | BIO-711 | Team/version/map/round/failure/latency analytics with CSV and React views | Owner analytics acceptance and production data/load evidence |
 
 BIO-401 is now **partially decided**: Django/DRF, PostgreSQL and React/TypeScript

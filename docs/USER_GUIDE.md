@@ -51,6 +51,7 @@ Organizer for help with a permission error. Other teams' source stays private.
 
 - **Match room** shows recorded matches and private live numeric boards when
   board data is available. It marks delays and retries a stalled request.
+  Team cards show live kings and rats, cheese reserve, transfers and cat damage.
   Open **Read board as text** to inspect a snapshot of the engine round,
   board dimensions and robot positions. Use **Update snapshot** when ready
   for the latest board.
