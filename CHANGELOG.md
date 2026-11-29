@@ -6,6 +6,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- **Live cheese mine overlay (BIO-710, CN-115)** marks pinned-map mine
+  locations on the private live board and in the keyboard tile inspector.
+
 - **Staging backup preflight (BIO-803, CN-114)** verifies both captured files
   before restoring the database or private service directory.
 

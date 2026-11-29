@@ -2109,3 +2109,19 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Updated the verifier, tests, runbook, Jira, coverage, CN-114, changelog
   and memory. All nine backlog categories and 42 Jira items remain.
   Target-host scheduling, retention and recovery objectives stay open.
+
+- PR #122 merged into `main` at `133137f` after its hosted checks passed.
+
+### 2026-11-29 — BIO-710 / BIO-708 Live cheese mine coordinates
+
+- Started `BIO-710-show-cheese-mine-locations` at `dfd033d` and incorporated
+  `133137f` after the preceding backlog changes merged.
+- The pinned engine header supplies cheese mine positions. The existing
+  private API, canvas and keyboard tile inspector share those coordinates.
+- Verified all four coordinates with the pinned DefaultSmall engine map and
+  preserved baseline game results. The frontend build, all 158 Django cases
+  and all 35 Chromium cases passed.
+- Updated the live adapter, API, React, three regression layers and the API,
+  live and user guides, test plan, Jira, coverage, CN-115, changelog and memory.
+  All nine backlog categories and 42 Jira items remain. Further overlays and
+  production reconnect and capacity evidence stay open.

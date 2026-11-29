@@ -632,7 +632,8 @@ denial also checks that the previous text snapshot clears with the canvas.
 
 CN-112 opens a tile by keyboard at a narrow viewport. It reads a robot
 from the held snapshot, refreshes and finds the tile empty, then inspects
-a wall tile.
+a wall tile. CN-115 checks a tile containing both cheese and a mine. The
+native game also checks all four mine coordinates from the pinned map.
 
 ### Local deadline entry (BIO-708 / CN-103)
 

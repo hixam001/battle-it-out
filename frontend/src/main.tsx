@@ -47,6 +47,7 @@ type Board = {
   walls: { x: number; y: number }[];
   dirt: { x: number; y: number }[];
   cheese?: { x: number; y: number }[];
+  cheese_mines?: { x: number; y: number }[];
   teams?: {
     team: number;
     cheese_transferred: number;
@@ -145,6 +146,11 @@ function Arena({
       for (const c of board.walls) cell(c.x, c.y, "#52536b");
       for (const c of board.dirt) cell(c.x, c.y, "#696050");
       for (const c of board.cheese || []) cell(c.x, c.y, "#e8ba55");
+      ctx.strokeStyle = "#a3e3e1";
+      ctx.lineWidth = 2;
+      for (const mine of board.cheese_mines ?? []) {
+        ctx.strokeRect(mine.x * scale + 2, (height - 1 - mine.y) * scale + 2, scale - 4, scale - 4);
+      }
       for (const r of board.robots) {
         ctx.fillStyle =
           r.team === 1 ? "#e7f06b" : r.team === 2 ? "#ff8b7a" : "#a6a8c5";
@@ -942,6 +948,7 @@ function BoardTileInspector({ board }: { board: Board }) {
     if (board.walls.some(atTile)) contents.push("wall");
     if (board.dirt.some(atTile)) contents.push("dirt");
     if (board.cheese?.some(atTile)) contents.push("cheese");
+    if (board.cheese_mines?.some(atTile)) contents.push("cheese mine");
     for (const robot of board.robots.filter(atTile)) {
       contents.push(`${robotKinds[robot.kind] ?? "Robot"} ${robot.id}`);
     }
@@ -987,8 +994,8 @@ function BoardTextView({ board, match }: { board: Board; match: Match }) {
             at (0, 0) in the lower-left corner.
           </p>
           <p>
-            {snapshot.walls.length} wall tiles, {snapshot.dirt.length} dirt tiles
-            and {snapshot.cheese?.length ?? 0} cheese tiles.
+            {snapshot.walls.length} wall tiles, {snapshot.dirt.length} dirt tiles,{" "}
+            {snapshot.cheese?.length ?? 0} cheese tiles and {snapshot.cheese_mines?.length ?? 0} cheese mines.
           </p>
           <BoardTileInspector board={snapshot} />
           {snapshot.robots.length === 0 ? (
@@ -1165,7 +1172,7 @@ function Live({ cup }: { cup: Cup }) {
           </div>
           <p className="muted">
             Yellow: team A · Coral: team B · Gray: neutral · Larger circles:
-            kings. This view omits bot messages and indicators.
+            kings · Cyan outlines: cheese mines. This view omits bot messages and indicators.
           </p>
         </>
       )}

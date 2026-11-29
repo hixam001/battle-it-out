@@ -1325,3 +1325,9 @@ Decisions from the owner that change or narrow what the requirement documents (P
 - **BIO-803:** The operator preflight requires both named backup files in the
   existing checksum manifest, verifies their bytes and checks readability with
   PostgreSQL and tar tools. It connects to no database and prints no contents.
+
+## CN-115 — Show cheese mines on private live boards (2026-11-29)
+
+- **BIO-710 / BIO-708:** The transport reads cheese mine coordinates from the
+  engine match header. The scoped API shares numeric positions. The match
+  room outlines mine tiles and identifies them in the text snapshot.
