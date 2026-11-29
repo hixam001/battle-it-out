@@ -2288,3 +2288,20 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Updated the runbook, test plan, Jira, coverage, CN-125 and memory. All
   nine backlog categories and 42 Jira items remain. Production backup
   scheduling, retention and recovery objectives stay open.
+
+- PR #133 merged into `main` at `8800ea9` after its docs-only verification.
+
+### 2026-11-29 — BIO-403 PostgreSQL tournament lifecycle
+
+- Started `BIO-403-migrate-tournament-state` at `09239f3` and incorporated
+  the outage and restore changes through `8800ea9`.
+- The tournament adapter, migration and import preserve private settings,
+  deadline history, idempotency keys, notification receipts and audit.
+  Repeat imports preserve newer state and the existing file mode is available.
+- All 174 Django cases passed, including pending notice publication, concurrent
+  creation and rollback before commit. System and migration checks passed.
+  The real two-tournament worker drain/restart and archive rehearsal passed
+  with tournaments, queue, notifications and receipts in PostgreSQL.
+- Updated the service runbook, data model, Jira, test plan, coverage, CN-126,
+  changelog and memory. All nine backlog categories and 42 Jira items remain.
+  Remaining legacy migrations and deployment acceptance stay open.

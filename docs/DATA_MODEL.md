@@ -121,6 +121,11 @@ locked roster's member/captain role. A grant cannot create a team membership.
                           `replay_deletion_status`   
   --------------------------------------------------------------------------
 
+CN-126 optionally stores existing tournament records, idempotency keys and
+deadline-notice receipts in PostgreSQL. A locked state row coordinates
+lifecycle writes and preserves the legacy audit history. The separate full
+relational schema remains planned.
+
 ### 2.3 Official roster, invitation, team
 
   ---------------------------------------------------------------------------------

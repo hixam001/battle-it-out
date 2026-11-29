@@ -484,6 +484,12 @@ prevent duplicate live jobs. A worker process exits before committing a claim,
 and the replacement gets the original job on its first attempt. The
 real-service rehearsal also runs with PostgreSQL queue and notifications.
 
+CN-126 imports a tournament with a pending deadline notice and compares
+the full restored state. It checks notice publication, an idempotent retry,
+concurrent draft creation and an exit before commit. The native worker drain
+and archive also run with tournaments, queue, notifications and alert
+receipts in PostgreSQL.
+
 The real-service rehearsal (BIO-802 / CN-092) uploads four bots and queues
 two tournaments with distinct pinned map pools on one worker. It verifies
 sequential completions, tournament-specific match notices and live/replay

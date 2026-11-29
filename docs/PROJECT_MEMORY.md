@@ -22,7 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-403 / CN-126 migrates tournament lifecycle and deadline state to optional PostgreSQL storage.
 - BIO-803 / CN-125 rehearses recovery of the PostgreSQL queue, inbox and receipts.
+  PR #133 merged into `main` at `8800ea9` after its docs-only verification.
 - BIO-404 / CN-124 returns redacted 503s when an API store is unavailable.
   PR #132 merged into `main` at `25cf914` after its hosted checks passed.
 - BIO-403 / CN-123 migrates work queue jobs, leases and incidents to optional PostgreSQL storage.
@@ -529,7 +531,9 @@ configuration remain BIO-804 work.
    assignments and feature audit tables now exist. CN-096 adds the read-only
    own-account profile. CN-029 supplies shared HTTP
    errors/request IDs and process liveness. CN-124 uses the shared redacted
-   503 envelope for PostgreSQL operational failures in API views. CN-026's full administration
+   503 envelope for PostgreSQL operational failures in API views. CN-126
+   migrates tournament state, idempotency and deadline notice receipts.
+   CN-026's full administration
    proposal remains open. CN-051 adds a PostgreSQL readiness probe with
    verified unavailable/recovery behavior. Worker and deployment monitoring
    remain open. CN-086 verifies model table visibility on the configured
@@ -2327,3 +2331,20 @@ fixture's legacy file copies were moved outside its active directory.
 
 All 91 requirement rows, nine backlog categories and 42 open Jira items
 remain. Target-host backup, retention and recovery objectives stay open.
+
+PR #133 merged into `main` at `8800ea9` after its docs-only verification.
+
+## CN-126 continuation evidence
+
+BIO-403 starts `BIO-403-migrate-tournament-state` at `09239f3` and includes
+`8800ea9`. Explicit initialization preserves deadlines, idempotency,
+optional notice receipts and legacy audit. The shared SQL transaction
+distinguishes an older snapshot without notice receipts from a snapshot
+with an empty receipt collection.
+
+All 174 Django cases, the system check and the migration drift check
+passed. The disposable native two-tournament round, graceful worker
+restart and isolated archive passed with all four optional stores in
+PostgreSQL (64.510 seconds). The 42 open Jira items, all nine backlog
+categories and all 91 requirement rows remain. Registration, submissions,
+match and bracket state and the replay index still use the legacy stores.

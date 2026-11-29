@@ -6,6 +6,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- **PostgreSQL tournament storage (BIO-403, CN-126)** preserves settings,
+  deadlines, idempotency keys, pending notices and audit history.
+
 - **PostgreSQL work queue (BIO-403, CN-123)** imports existing jobs,
   leases and incidents with database-backed live-job deduplication.
 

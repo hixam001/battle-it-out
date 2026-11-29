@@ -22,11 +22,12 @@ def store_connection(dsn: str):
 
 class PostgresRecordStore:
     def __init__(self, dsn: str, state_table: str, record_table: str, sections: tuple[str, ...],
-                 validate: Callable[[object], bool]):
+                 validate: Callable[[object], bool], *, optional_sections: tuple[str, ...] = ()):
         self._dsn = dsn
         self._state_table = state_table
         self._record_table = record_table
         self._sections = sections
+        self._optional_sections = optional_sections
         self._validate = validate
 
     def _query(self, statement):
@@ -49,15 +50,22 @@ class PostgresRecordStore:
         state = {**metadata, **{section: {} for section in self._sections}}
         records = connection.execute(self._query("SELECT section, record_key, data FROM {records}"))
         for section, key, value in records:
+            if not isinstance(state.get(section), dict):
+                raise StoreError("Unrecognized PostgreSQL record section")
             state[section][key] = value
         self._check_state(state)
         return state
 
+    def _metadata(self, state):
+        # Keep an empty marker when an optional record section is present.
+        return {key: {} if key in self._optional_sections else value for key, value in state.items()
+                if key not in self._sections}
+
     def _save(self, connection, state, previous):
         from psycopg.types.json import Jsonb
 
-        metadata = {key: value for key, value in state.items() if key not in self._sections}
-        previous_metadata = {key: value for key, value in previous.items() if key not in self._sections}
+        metadata = self._metadata(state)
+        previous_metadata = self._metadata(previous)
         if metadata != previous_metadata:
             connection.execute(self._query("UPDATE {state} SET metadata = %s WHERE id = 1"), (Jsonb(metadata),))
         delete = self._query("DELETE FROM {records} WHERE section = %s AND record_key = %s")
@@ -66,8 +74,8 @@ class PostgresRecordStore:
             "ON CONFLICT (section, record_key) DO UPDATE SET data = EXCLUDED.data"
         )
         with connection.cursor() as cursor:
-            for section in self._sections:
-                current = state[section]
+            for section in (*self._sections, *self._optional_sections):
+                current = state.get(section, {})
                 old = previous.get(section, {})
                 cursor.executemany(delete, ((section, key) for key in old.keys() - current.keys()))
                 cursor.executemany(
@@ -80,7 +88,7 @@ class PostgresRecordStore:
         from psycopg.types.json import Jsonb
 
         self._check_state(state)
-        metadata = {key: value for key, value in state.items() if key not in self._sections}
+        metadata = self._metadata(state)
         with store_connection(self._dsn) as connection:
             inserted = connection.execute(
                 self._query("INSERT INTO {state} (id, metadata) VALUES (1, %s) ON CONFLICT DO NOTHING"),

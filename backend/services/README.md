@@ -147,6 +147,23 @@ imports can be repeated and target changes are preserved. The configured
 service environment needs psycopg. Keep the service directory for the
 remaining state and the existing single-host engine lock.
 
+### PostgreSQL tournament storage rehearsal
+
+The web application, worker and maintenance processes can share tournament
+state in PostgreSQL (CN-126). Apply Django migration `0006_tournament_store`,
+quiesce tournament writers and configure `BIO_TOURNAMENT_STORE_DSN` in the
+protected environments of all processes that access this state.
+
+```bash
+backend/.venvs/web/bin/python backend/webapp/manage.py import_tournaments \
+  /private/service-state/tournaments.json
+```
+
+Use `import_tournaments --empty` for a new empty development installation.
+The command preserves lifecycle and deadline history, including notices
+awaiting publication and earlier request receipts. It safely repeats an
+identical import and refuses to overwrite newer state.
+
 ### PostgreSQL email-alert receipt rehearsal
 
 The alerts role and Admin Operations can share the PostgreSQL receipt table
