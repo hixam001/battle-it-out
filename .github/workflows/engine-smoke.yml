@@ -113,7 +113,7 @@ jobs:
                   if data_dir.exists():
                       raise SystemExit("Worker preflight created a service data directory")
           PYTHON
-      - name: Verify real engine results and replays across Python versions
+      - name: Verify real engine live boards and replays across Python versions
         if: ${{ !inputs.full_python }}
         run: |
           read -ra runtimes <<< "$BIO_CI_PYTHON_VERSIONS"
@@ -121,8 +121,8 @@ jobs:
           for version in "${runtimes[@]}"; do
             launcher_python="backend/.venvs/py$version/bin/python"
             "$launcher_python" --version
-            "$launcher_python" backend/run_tests.py --integration --verbose \
-              backend.match_orchestrator.tests.test_replays || failed=1
+            "$launcher_python" backend/run_tests.py --integration --require-no-skips --verbose \
+              backend.live_view backend.match_orchestrator.tests.test_replays || failed=1
           done
           exit "$failed"
       - name: Run the complete backend integration suite

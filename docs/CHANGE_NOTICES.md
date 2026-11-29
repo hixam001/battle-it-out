@@ -1344,3 +1344,10 @@ Decisions from the owner that change or narrow what the requirement documents (P
 - **BIO-710:** The scoped match feed validates frame metadata before including
   a live board. It keeps match metadata available and drops malformed rows
   from otherwise readable boards. Older boards keep their existing schema.
+
+## CN-118 — Verify private live boards in routine engine smoke (2026-11-29)
+
+- **BIO-804 / BIO-710:** Routine GitHub engine smoke runs the native
+  live-board and replay integrations on each exact locked CPython patch.
+  A skipped case fails the job. The live fixture records the runtime family
+  and verifies the engine baseline.

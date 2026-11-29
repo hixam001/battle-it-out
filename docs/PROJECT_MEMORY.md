@@ -22,7 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-804 / CN-118 adds no-skip native live verification to routine engine smoke.
 - BIO-710 / CN-117 keeps scoped match metadata readable when live snapshots are damaged.
+  PR #125 merged into `main` at `dd15ac7` after its hosted checks passed.
 - BIO-802 / CN-116 rehearses a real worker drain and replacement across two queued rounds.
   PR #124 merged into `main` at `a483731` after its hosted checks passed.
 - BIO-710 / CN-115 shows engine-map cheese mines on the private live board.
@@ -662,7 +664,8 @@ with current code and the coverage matrix; nothing here is closed by intake.
    supplies an interim runbook and console guide with disposable restore and
    web signing-key rehearsal. CN-075–077 add CI for the frontend build,
    backend unit matrix, Django and browser tests. CN-078/082 add real-engine
-   replay smoke on all locked Python families. CN-090 adds on-demand full
+   replay smoke on all locked Python families. CN-118 includes private live
+   boards in the routine engine checks and rejects skips. CN-090 adds on-demand full
    engine integration for those families. No release dates before the
    benchmark.
 9. **Owner/legal and follow-up scope:** written Battlecode Java-engine license
@@ -2154,3 +2157,19 @@ exercise nonfinite and overflowing time values, malformed frame fields and
 several damaged rows alongside a valid one. All 91 requirement statuses,
 nine backlog categories and 42 Jira items remain. Production live acceptance
 and additional overlays stay open.
+
+PR #125 merged into `main` at `dd15ac7` after hosted verification.
+
+## CN-118 continuation evidence
+
+BIO-804 starts `BIO-804-verify-live-board-in-smoke` at `893b861` and
+incorporates `dd15ac7`. Routine smoke verifies native live boards
+and replays with zero skips per locked Python patch. The native check uses
+the selected family for sandboxed bots and verifies the recorded runtime.
+
+All 44 live and replay cases passed locally on each exact patch with JDK
+21. The six Bash workflow blocks parsed. The preceding full exact-patch
+run [46248556152](https://github.com/hixam001/battle-it-out/actions/runs/46248556152)
+passed 803 cases without skips on each of 3.12.16, 3.13.18, 3.14.10 and 3.15.2
+at `f27f3a8`. All 91 requirement statuses, nine backlog categories and 42
+Jira items remain. Target deployment and the supported OS matrix stay open.

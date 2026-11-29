@@ -54,4 +54,6 @@ The real integration test observes changing boards **before game completion**,
 checks no listener on port 6175, validates the numeric-only schema and private
 file mode, and compares round/result reason with a baseline original-engine
 run. The engine's own arbitrary coin-flip winner can vary and is not compared.
+Routine GitHub engine smoke and the complete integration matrix run the native
+fixture using each job's configured Python family (CN-118).
 This evidence is not a new independent sandbox review or a production load test.

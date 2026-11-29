@@ -382,10 +382,10 @@ on Ubuntu 24.04 for backend and workflow changes to `main` (CN-076).
 The **Web and browser tests** workflow runs Django and Chromium Playwright
 with disposable PostgreSQL 18.7, Django and Vite services (CN-077).
 The **Battlecode engine smoke test** uses bubblewrap and JDK 21 on Ubuntu
-26.04 (CN-078). It runs the replay integration module sequentially with each
-Python family in the execution lock (CN-082). The real fixture verifies
-the match's recorded Python family, replay access and archive purge with the
-completed bracket retained. **Full Battlecode engine integration** (CN-090)
+26.04 (CN-078). It runs private live-board and replay integration sequentially
+with each Python family in the execution lock and rejects skips (CN-082/118).
+The native fixtures verify the recorded Python family, private board updates,
+replay access and archive purge with the completed bracket retained. **Full Battlecode engine integration** (CN-090)
 runs `backend/run_tests.py --integration --require-no-skips` on a separate
 Ubuntu 26.04 runner per locked Python family. It can be dispatched from
 Actions and also runs on PRs modifying its own workflow. Games run in

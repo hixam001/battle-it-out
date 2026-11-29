@@ -274,6 +274,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Changed
 
+- **Hosted engine smoke (BIO-804, CN-118)** verifies private native live
+  boards and replay handling on each exact Python patch and rejects skips.
+
 - **Hosted Python patches (BIO-804, CN-113)** are pinned in the runtime lock
   and used by the backend unit and real-engine workflows.
 
