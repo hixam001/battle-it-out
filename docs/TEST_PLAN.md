@@ -274,6 +274,10 @@ The service pass collects the restored worker copy, verifies its bytes and
 digest, preserves the official match state and skips duplicate collection
 on the next pass.
 
+CN-114 verifies a disposable PostgreSQL custom dump and file archive before
+restoring and comparing both. Incomplete manifests, changed bytes and
+unreadable archives with a matching digest fail preflight.
+
 #### Implemented replay download subset (BIO-605 / CN-032)
 
 `backend.webapp.tests_replays` checks byte-identical streamed attachments,
@@ -458,7 +462,10 @@ two tournaments with distinct pinned map pools on one worker. It verifies
 sequential completions, tournament-specific match notices and live/replay
 artifacts, an idle redelivery check and an archive that preserves both
 official brackets and the other tournament's artifacts. The rehearsal uses
-fixture bots and disposable local state. Target capacity remains open.
+fixture bots and disposable local state. CN-116 sends SIGTERM after an
+unfinished native board is visible. The worker finishes that round and
+leaves the next round unclaimed. A new worker completes the queued round
+exactly once. Target-host supervision and capacity remain open.
 
 The BIO-409 worker preflight (CN-097) runs under the local service account.
 The success and missing-JAR cases verify JSON check results, exit status and
@@ -628,7 +635,8 @@ denial also checks that the previous text snapshot clears with the canvas.
 
 CN-112 opens a tile by keyboard at a narrow viewport. It reads a robot
 from the held snapshot, refreshes and finds the tile empty, then inspects
-a wall tile.
+a wall tile. CN-115 checks a tile containing both cheese and a mine. The
+native game also checks all four mine coordinates from the pinned map.
 
 ### Local deadline entry (BIO-708 / CN-103)
 

@@ -37,7 +37,11 @@ class LiveEngine(unittest.TestCase):
             self.assertGreater(len(set(active_rounds)),1,'observed actual board changes before game completion')
             self.assertTrue(saw_cheese_reserve, 'native round counters include cheese in the king field')
             board=json.loads(path.read_text());self.assertTrue(board['finished']);self.assertEqual(board['round'],result['round'])
-            self.assertEqual(set(board),{'width','height','round','updated_at','finished','robots','walls','dirt','cheese','teams'})
+            self.assertEqual(set(board), {'width', 'height', 'round', 'updated_at', 'finished', 'robots',
+                                          'walls', 'dirt', 'cheese', 'cheese_mines', 'teams'})
+            self.assertCountEqual(board['cheese_mines'], [
+                {'x': 10, 'y': 19}, {'x': 19, 'y': 10}, {'x': 16, 'y': 17}, {'x': 13, 'y': 12},
+            ])
             self.assertEqual(path.stat().st_mode & 0o777,0o600)
             for team in board['teams']:
                 kings = sum(robot['kind'] == 2 and robot['team'] == team['team'] for robot in board['robots'])

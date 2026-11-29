@@ -222,6 +222,7 @@ def safe_board(path):
         result['delayed'] = not data['finished'] and time.time() - data['updated_at'] > 5
         for key, fields, cap in (('robots', ('id', 'x', 'y', 'team', 'kind', 'health', 'cheese', 'dir'), 10000),
                                  ('walls', ('x', 'y'), 65536), ('dirt', ('x', 'y'), 65536), ('cheese', ('x', 'y'), 65536),
+                                 ('cheese_mines', ('x', 'y'), 65536),
                                  ('teams', ('team', 'cheese_transferred', 'cat_damage', 'alive_kings', 'alive_rats'), 2)):
             values = data.get(key, [])
             if not isinstance(values, list) or len(values) > cap:

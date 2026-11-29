@@ -1319,3 +1319,22 @@ Decisions from the owner that change or narrow what the requirement documents (P
 - **BIO-804:** The backend unit matrix and reusable real-engine workflow
   install CPython 3.12.16, 3.13.18, 3.14.10 and 3.15.2 from the execution
   lock. The launcher retains its existing per-family environment paths.
+
+## CN-114 — Verify staging backup inputs before restore (2026-11-29)
+
+- **BIO-803:** The operator preflight requires both named backup files in the
+  existing checksum manifest, verifies their bytes and checks readability with
+  PostgreSQL and tar tools. It connects to no database and prints no contents.
+
+## CN-115 — Show cheese mines on private live boards (2026-11-29)
+
+- **BIO-710 / BIO-708:** The transport reads cheese mine coordinates from the
+  engine match header. The scoped API shares numeric positions. The match
+  room outlines mine tiles and identifies them in the text snapshot.
+
+## CN-116 — Rehearse a live worker drain and restart (2026-11-29)
+
+- **BIO-802 / BIO-409:** The two-tournament service rehearsal sends SIGTERM
+  to a disposable worker during a native game, then starts a replacement.
+  The first worker completes its round. The second claims and completes
+  the remaining round. Existing notice, replay and archive checks apply.

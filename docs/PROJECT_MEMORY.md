@@ -22,7 +22,13 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-802 / CN-116 rehearses a real worker drain and replacement across two queued rounds.
+- BIO-710 / CN-115 shows engine-map cheese mines on the private live board.
+  PR #123 merged into `main` at `893b861` after its hosted checks passed.
+- BIO-803 / CN-114 verifies both captured backup artifacts before staging restore.
+  PR #122 merged into `main` at `133137f` after its hosted checks passed.
 - BIO-804 / CN-113 pins exact Python patches in the hosted backend checks.
+  PR #121 merged into `main` at `f27f3a8` after its hosted checks passed.
 - BIO-708 / CN-112 inspects live board tiles from the text snapshot.
   PR #120 merged into `main` at `dfd033d` after its hosted checks passed.
 - BIO-507 / CN-111 checks current registration closure under the write locks.
@@ -524,6 +530,7 @@ with current code and the coverage matrix; nothing here is closed by intake.
    operational failed-email alert receipt retention still needs policy.
    CN-083 exercises replacement across both expired leases with fixture games.
    CN-092 verifies two queued tournaments on one real worker and isolated archive.
+   CN-116 stops that worker during a real game and drains before replacement.
    CN-097 adds local preflight for the configured runtime, trial map and sandbox.
    CN-098 builds compatible live transport classes when the local compiler
    is newer than JDK 21.
@@ -616,7 +623,8 @@ with current code and the coverage matrix; nothing here is closed by intake.
    omit arbitrary text, check current scope per poll and are denied/purged after
    archive. Full viewer overlays/traps/animations and production reconnect/load
    evidence remain. CN-107 reports live king and cheese reserve values separately.
-   CN-108 uses the server clock for stale frame detection.
+   CN-108 uses the server clock for stale frame detection. CN-115 shows
+   engine-map cheese mines on the canvas and in the text snapshot.
    CN-095 serializes browser polls and clears the board on
    failure, with timeout and retry for a stalled read. CN-032 adds current-scope native replay downloads from the
    private vault. CN-046 exposes verified role-scoped structured attempt logs,
@@ -627,6 +635,7 @@ with current code and the coverage matrix; nothing here is closed by intake.
    backup retention and recovery objectives remain open.
    CN-102 verifies log access and pinned source parity at a restored root.
    CN-106 verifies restored replay collection from saved worker output.
+   CN-114 verifies both staging backup artifacts before restoration.
    CN-084 covers continued maintenance through a concurrent archive. CN-105
    verifies archive purge while the map catalogue is unavailable.
    Production retention of worker-side artifacts, raw native
@@ -2079,3 +2088,51 @@ blocks parsed. These versions also ran the preceding 798-case hosted
 full integration matrix. All 91 requirement statuses, nine backlog
 categories and 42 Jira items remain. Production runtime and OS approval
 and the worker image stay open.
+
+PR #121 merged into `main` at `f27f3a8` after hosted verification.
+
+## CN-114 continuation evidence
+
+BIO-803 starts `BIO-803-verify-restore-inputs` at `6f1ffe3` and incorporates
+`f27f3a8`. The staging verifier requires the two expected digests,
+recomputes them by streaming, and reads the PostgreSQL dump and archive.
+It opens no database connection and suppresses contents in diagnostics.
+
+All four verifier tests passed on each exact hosted runtime. A real
+disposable PostgreSQL 18.7 dump and tar archive passed before restore,
+and the restored data and private file matched the captured originals.
+A missing manifest row, changed bytes and a rehashed unreadable archive
+were refused. All 91 requirements, nine backlog categories and 42 Jira
+items remain. Target-host recovery and operational retention stay open.
+
+PR #122 merged into `main` at `133137f` after hosted verification.
+
+## CN-115 continuation evidence
+
+BIO-710 starts `BIO-710-show-cheese-mine-locations` at `dfd033d` and
+incorporates `133137f`. The transport reads mine positions from the
+pinned match header. The API exposes two numeric coordinates per mine and an
+empty list for older snapshots. The canvas and keyboard inspector distinguish
+a mine from cheese on the same tile.
+
+The native game observed the four mine coordinates from the pinned
+DefaultSmall map and matched the baseline result. The production build,
+158 Django cases and all 35 Chromium cases (53.6 seconds) passed.
+All 91 requirement statuses, nine backlog categories and 42 tracked Jira
+items remain. Other overlays and production live acceptance stay open.
+
+PR #123 merged into `main` at `893b861` after hosted verification.
+
+## CN-116 continuation evidence
+
+BIO-802 starts `BIO-802-rehearse-graceful-worker-restart` at `f27f3a8` and
+incorporates `893b861`. The local worker receives SIGTERM after
+publishing an unfinished native board. The active job finishes on its
+first delivery and the second round stays queued with zero claims. The
+replacement worker drains exactly one round, and subsequent archive
+preserves the other tournament's official results and artifacts.
+
+All 21 service cases passed with real engine integration and zero skips
+on Python 3.15.2 and JDK 21 in 68.992 seconds before reconciliation.
+All 91 statuses, nine backlog categories and 42 Jira items remain.
+Forced interruption, target-host supervision and capacity stay open.
