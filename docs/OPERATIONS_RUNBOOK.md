@@ -182,7 +182,9 @@ reviewed cutover.
    inbox and delivery history, and failed-email alert receipts against the
    source. Compare the Admin Operations response after restoring the same
    storage settings. Keep the older private JSON files in the backup for
-   the documented migration and recovery history (CN-125). Open a retained
+   the documented migration and recovery history (CN-125). With tournament
+   storage enabled, compare lifecycle records, deadline versions and pending
+   notice receipts after restore (CN-126). Open a retained
    attempt log at the restored root and compare its scoped response with the
    original. The reader uses the restored
    attempt directory and verifies the saved digest (CN-102). Compare

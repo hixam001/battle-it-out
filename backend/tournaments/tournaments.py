@@ -36,16 +36,21 @@ from __future__ import annotations
 import copy
 import hashlib
 import math
+import os
 import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
 from backend.match_orchestrator import replays as P
+from backend.match_orchestrator.postgres_store import PostgresRecordStore
 from backend.match_orchestrator.store import JsonFileStore
 from backend.submission_registry import registry as R
 
 SCHEMA = 1
+TOURNAMENT_DATABASE = "BIO_TOURNAMENT_STORE_DSN"
+TOURNAMENT_SECTIONS = ("tournaments", "idempotency")
+TOURNAMENT_OPTIONAL_SECTIONS = ("notice_receipts",)
 
 DRAFT, PENDING, REJECTED, APPROVED = "draft", "pending_approval", "rejected", "approved"
 OPEN, RUNNING, COMPLETED, ARCHIVED, DELETED = "registration_open", "running", "completed", "archived", "deleted"
@@ -102,12 +107,23 @@ class TournamentStore(JsonFileStore):
     _layout_ok = staticmethod(_state_ok)
 
 
+class PostgresTournamentStore(PostgresRecordStore):
+    def __init__(self, dsn: str):
+        super().__init__(
+            dsn, "webapp_tournamentstate", "webapp_tournamentstorerecord",
+            TOURNAMENT_SECTIONS, _state_ok, optional_sections=TOURNAMENT_OPTIONAL_SECTIONS,
+        )
+
+
 @dataclass
 class Tournaments:
-    store: TournamentStore
+    store: TournamentStore | PostgresTournamentStore
 
     @classmethod
     def at(cls, path: Path | str) -> "Tournaments":
+        dsn = os.environ.get(TOURNAMENT_DATABASE)
+        if dsn:
+            return cls(PostgresTournamentStore(dsn))
         return cls(TournamentStore(Path(path)))
 
 

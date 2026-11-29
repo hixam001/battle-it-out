@@ -1400,3 +1400,13 @@ Decisions from the owner that change or narrow what the requirement documents (P
   queue jobs and leases, notification state, alert receipts and file-backed
   brackets. The rehearsal compares Admin Operations and readiness at the
   new database and state root.
+
+## CN-126 — PostgreSQL tournament lifecycle
+
+- **BIO-403:** Tournament lifecycle data, deadline history, idempotency and
+  pending notice receipts can share an optional PostgreSQL store. Import an
+  existing private snapshot with migration `0006_tournament_store` before
+  switching processes to the same `BIO_TOURNAMENT_STORE_DSN`.
+- The default development configuration uses the existing file store.
+  Remaining legacy adapters, relational normalization and production
+  rollout stay open.

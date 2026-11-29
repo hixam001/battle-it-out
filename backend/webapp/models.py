@@ -6,6 +6,7 @@ from django.db.models import Q
 from django.db.models.fields.json import KeyTextTransform
 
 from backend.notifications.store import RECORD_SECTIONS, SCHEMA as NOTIFICATION_SCHEMA
+from backend.tournaments import tournaments as T
 from backend.work_queue import jobs as J
 
 class Identity(models.Model):
@@ -135,5 +136,39 @@ class WorkQueueRecord(models.Model):
             models.UniqueConstraint(
                 KeyTextTransform('key', 'data'), condition=Q(data__status__in=(J.QUEUED, J.RUNNING)),
                 name='one_live_work_queue_job_key',
+            ),
+        ]
+
+
+class TournamentState(models.Model):
+    id = models.SmallIntegerField(primary_key=True)
+    metadata = models.JSONField()
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(id=1), name='single_tournament_state'),
+            models.CheckConstraint(
+                condition=Q(metadata__has_keys=('schema', 'audit'), metadata__schema=T.SCHEMA),
+                name='tournament_state_schema',
+            ),
+        ]
+
+
+class TournamentStoreRecord(models.Model):
+    state = models.ForeignKey(TournamentState, on_delete=models.PROTECT, db_index=False)
+    section = models.CharField(max_length=16)
+    record_key = models.CharField(max_length=257)
+    data = models.JSONField()
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(section__in=(*T.TOURNAMENT_SECTIONS, *T.TOURNAMENT_OPTIONAL_SECTIONS)),
+                name='tournament_store_record_section',
+            ),
+            models.UniqueConstraint(fields=['section', 'record_key'], name='one_tournament_store_record'),
+            models.CheckConstraint(
+                condition=~Q(section='tournaments') | Q(data__has_key='status', data__status__in=T.STATUSES),
+                name='tournament_store_record_status',
             ),
         ]
