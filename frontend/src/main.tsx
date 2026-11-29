@@ -934,6 +934,40 @@ function Dashboard({ cup, role, unavailable }: { cup?: Cup; role: string; unavai
 }
 const robotKinds: Record<number, string> = { 1: "Rat", 2: "Rat king", 3: "Cat" };
 
+function BoardTileInspector({ board }: { board: Board }) {
+  const [tile, setTile] = useState<{ x: number; y: number } | null>(null);
+  const contents: string[] = [];
+  if (tile) {
+    const atTile = (cell: { x: number; y: number }) => cell.x === tile.x && cell.y === tile.y;
+    if (board.walls.some(atTile)) contents.push("wall");
+    if (board.dirt.some(atTile)) contents.push("dirt");
+    if (board.cheese?.some(atTile)) contents.push("cheese");
+    for (const robot of board.robots.filter(atTile)) {
+      contents.push(`${robotKinds[robot.kind] ?? "Robot"} ${robot.id}`);
+    }
+  }
+  return (
+    <form onSubmit={(event) => {
+      event.preventDefault();
+      const fields = new FormData(event.currentTarget);
+      setTile({ x: Number(fields.get("x")), y: Number(fields.get("y")) });
+    }}>
+      <div className="two-col">
+        <label>Column (x)
+          <input type="number" name="x" min={0} max={board.width - 1} defaultValue={0} required />
+        </label>
+        <label>Row (y)
+          <input type="number" name="y" min={0} max={board.height - 1} defaultValue={0} required />
+        </label>
+      </div>
+      <button className="small-button" type="submit">Inspect tile</button>
+      <p role="status" aria-label="Tile contents">
+        {tile && `Tile (${tile.x}, ${tile.y}) contains ${contents.length ? contents.join(", ") : "open ground"}.`}
+      </p>
+    </form>
+  );
+}
+
 function BoardTextView({ board, match }: { board: Board; match: Match }) {
   const [snapshot, setSnapshot] = useState<Board | null>(null);
   return (
@@ -956,6 +990,7 @@ function BoardTextView({ board, match }: { board: Board; match: Match }) {
             {snapshot.walls.length} wall tiles, {snapshot.dirt.length} dirt tiles
             and {snapshot.cheese?.length ?? 0} cheese tiles.
           </p>
+          <BoardTileInspector board={snapshot} />
           {snapshot.robots.length === 0 ? (
             <p>No robots on the board.</p>
           ) : (
