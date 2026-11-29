@@ -107,6 +107,7 @@ def check_worker(config: Config) -> dict:
         maps_ok = False
     checks = {
         "python_runtime": python_ok,
+        "engine_artifact": L.java_engine_matches(config.engine_jar, lock),
         "engine_catalogue": maps_ok,
         "sandbox": python_ok and sandbox_starts(py),
     }
@@ -202,9 +203,12 @@ class Runtime:
         return {"configured": True, "delivered": count, "email_alert_failures": failed}
 
     def worker(self):
-        py = L.resolve_python(self.config.python_version, None, L.load_lock())
-        if L.verify(L.DEFAULT_SCAFFOLD, py, L.load_lock()):
+        lock = L.load_lock()
+        py = L.resolve_python(self.config.python_version, None, lock)
+        if L.verify(L.DEFAULT_SCAFFOLD, py, lock):
             raise ConfigurationError("worker runtime verification failed; run launcher.py verify")
+        if not L.java_engine_matches(self.config.engine_jar, lock):
+            raise ConfigurationError("worker engine verification failed; run check-worker")
         # The alerts process owns delivery, including after a worker dies with a stored incident.
         return W.build_worker(self.config.data_dir, python_version=self.config.python_version, notify=True,
                               live_dir=self.config.data_dir / "live", engine_jar=self.config.engine_jar)
