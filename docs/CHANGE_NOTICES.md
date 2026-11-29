@@ -1357,3 +1357,10 @@ Decisions from the owner that change or narrow what the requirement documents (P
 - **BIO-708:** Landing, console and table text use higher contrast. The
   mobile sign-out action has a larger target, and keyboard users can
   focus and scroll the Operations incidents table.
+
+## CN-120 — Reconcile verified development backlog scopes (2026-11-29)
+
+- **BIO-EPIC-00 / BIO-102 / BIO-304:** The local tracker identifies the
+  verified clean Python setup and pinned-map round checks as implemented.
+  The plan records current local and hosted coverage and links the open
+  production gates to their active tasks.

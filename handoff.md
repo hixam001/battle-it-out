@@ -2188,3 +2188,16 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Updated the console CSS, Operations view, Playwright regressions, design,
   test plan, Jira, coverage, CN-119, changelog and memory. All nine backlog
   categories and 42 Jira items remain. Full accessibility acceptance is open.
+
+- PR #127 merged into `main` at `067118b` after its hosted checks passed.
+
+### 2026-11-29 — BIO-EPIC-00 Reconcile the verified backlog
+
+- Started `BIO-EPIC-00-reconcile-verified-backlog` at `dd15ac7` and
+  incorporated `067118b` after the accessibility verification merged.
+- Confirmed 17 verified local scopes and 42 open items among 59 proposed Jira
+  rows. Recorded BIO-102 and BIO-304 under implemented development scope.
+- Verified 36 real tournament and map integration cases with no skips and
+  cross-checked the hosted 803-case result per exact Python patch.
+- Updated the tracker, plan, coverage, CN-120 and memory. All nine backlog
+  categories remain. Production runtime and deployment stay under BIO-804.

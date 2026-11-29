@@ -10,7 +10,7 @@ PRD §10 and PROJECT_PLAN §6 define the tasks of BIO-EPIC-00 to BIO-EPIC-03 and
 ## How to read this
 
 - **Covers** lists requirement IDs (`SRD-nnn`, `BIO-REQ-nn`, `BIO-NFR-nn`) of `REQUIREMENTS_COVERAGE.md`, and the test cases of `TEST_PLAN.md`. A requirement is closed only when its row in the coverage matrix says so.
-- **State today** is taken from the repository on 2026-11-25, not from intentions:
+- **State today** records repository evidence. The table has 59 proposed keys, with 17 locally implemented scopes and 42 open items:
   - **Library done**: the rules exist as a tested library with JSON-file stores (`backend/...`, named by its change notice). What remains is the layer around it. It is not accepted by the owner or reviewed independently.
   - **Not started**: no code exists.
   - **Owner first**: an open decision (`DEC-nn`) must be answered before the task can be finished. Nothing is invented here; the default in force is named where one exists.
@@ -18,7 +18,7 @@ PRD §10 and PROJECT_PLAN §6 define the tasks of BIO-EPIC-00 to BIO-EPIC-03 and
 - Every task needs: tests that were run (unit, plus the integration or security tests named in `TEST_PLAN.md`), the coverage rows updated in the same pull request, and no claim without evidence (PRD §12).
 - What each existing library still lacks is listed in `REQUIREMENTS_COVERAGE.md` and the backlog in `handoff.md`; this file only orders it.
 
-## Work that belongs to earlier epics and is still open
+## Earlier epic work and verification
 
 These keep their original keys. They are listed because later epics wait for them; no new key is created.
 
@@ -27,10 +27,10 @@ These keep their original keys. They are listed because later epics wait for the
 | BIO-204 | Benchmark the limits on target hardware and publish the fixed numbers | Interim profile and repeatable local control command with runtime and usage evidence (CN-005/087) | Approved target hardware, representative bots and maps, and DEC-04 sign-off |
 | BIO-203 | Independent review of the sandbox (SR-06) | Self-review only | A reviewer outside the project |
 | BIO-303 | House bots and their bracket algorithm; the qualification cutoff draw (SRD-027) | Refused on purpose; no draw | Owner first: DEC-06, DEC-14 |
-| BIO-304 | Re-verify the pinned map pool before each round | Round-start and configured worker checks implemented (CN-080). Damaged map reads return catalogue errors and structured failed preflight (CN-104) | Engine JAR configured to match the launcher |
+| BIO-304 | Re-verify the pinned map pool before each round | **Implemented (CN-080/104/109):** round start and the configured worker check stored map pins. Damaged catalogues give structured failures, and the worker verifies the configured Java JAR digest. The real tournament and map cases passed with no skips | Production JAR configuration is tracked in BIO-804 |
 | BIO-306 | New random seed on a retry (TC-04); a real Admin alert channel | Seed is not controllable in the engine; alert is a function | Engine change or an accepted waiver; BIO-409 for the channel |
 | BIO-305 | Replay endpoint, object storage, player | Vault (CN-012) and private download (BIO-605 / CN-032); object storage and player open | BIO-408, DEC-10 |
-| BIO-102 | Python 3.13 and 3.15 never run on the development machine | Whole suite verified locally across 3.12 to 3.15 (CN-025). GitHub has a unit matrix, real-engine replay smoke and on-demand full integration on those families (CN-076/082/090) | DEC-03 and supported OS matrix under BIO-804 |
+| BIO-102 | Verify clean development setup on Python 3.13 and 3.15 | **Implemented (CN-025/113/118):** reproducible local launchers and exact hosted Python 3.12–3.15 checks. All 803 full integration cases passed without skips on each exact hosted patch | Production patch approval and supported OSes are tracked in BIO-804 and DEC-03 |
 
 ---
 
