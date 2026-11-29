@@ -36,6 +36,7 @@ class PostgreSQLNotificationStore(TransactionTestCase):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.file = Path(temporary.name) / 'notifications.json'
+        self.enterContext(self.settings(BIO_DATA_DIR=self.file.parent))
         self.alice = Actor('alice', 'participant')
         self.bob = Actor('bob', 'participant')
         self.admin = Actor('staff', 'admin')
