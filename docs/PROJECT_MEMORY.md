@@ -3,7 +3,7 @@ id: battle-it-out-project-memory
 type: project
 status: active
 created: 2026-11-26
-updated: 2026-11-28
+updated: 2026-11-29
 confidence: high
 source: Claude project memory and sessions, repository sources, and GitHub PR status
 tags:
@@ -22,7 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-803 / CN-134 restores all eight PostgreSQL stores and the private file archive.
 - BIO-804 / CN-133 verifies the native service lifecycle using all eight PostgreSQL stores in routine CI.
+  PR #141 merged into `main` at `71b995d` after its hosted checks passed.
 - BIO-403 / CN-132 stores matches, brackets, series and map pools in optional PostgreSQL storage.
   PR #140 merged into `main` at `4b7f8f2` after its hosted checks passed.
 - BIO-403 / CN-131 stores replay indexing and purge history in optional PostgreSQL storage.
@@ -693,7 +695,9 @@ configuration remain BIO-804 work.
    CN-106 verifies restored replay collection from saved worker output.
    CN-114 verifies both staging backup artifacts before restoration. CN-125
    verifies a restored queue, notification state and alert receipts against
-   the original Operations response and file-backed brackets.
+   the original Operations response and file-backed brackets. CN-134 repeats
+   the rehearsal with all eight PostgreSQL stores and verifies private
+   source, replay and attempt log access after restoring.
    CN-084 covers continued maintenance through a concurrent archive. CN-105
    verifies archive purge while the map catalogue is unavailable.
    Production retention of worker-side artifacts, raw native
@@ -2486,3 +2490,29 @@ new step body ran locally with disposable PostgreSQL, JDK 21 and
 CPython 3.15.2 (56.907 seconds, zero skips). All nine backlog categories,
 42 Jira items and 91 requirement rows remain. Production supervision,
 deployment and target capacity still need evidence.
+
+Hosted run [46284617629](https://github.com/hixam001/battle-it-out/actions/runs/46284617629)
+passed the PostgreSQL native worker lifecycle on Python 3.15.2 in 95.023
+seconds with zero skips.
+
+PR #141 merged into `main` at `71b995d` after its hosted checks passed.
+
+## CN-134 continuation evidence
+
+BIO-803 starts `BIO-803-rehearse-all-postgres-stores` at `03bfa80`
+and incorporates `71b995d`. The disposable rehearsals on the
+combined candidate and merged commit `4b7f8f2` seeded legacy state
+and imported all eight stores into one PostgreSQL database. All eight
+stores matched the original state. The custom dump
+and private archive passed the backup preflight. Restoration into a
+different database and root matched all eight stores, including 24
+failed-email receipts, with the old store copies outside the active
+fixture. Readiness, Admin Operations, verified download hashes and
+official attempt-log responses matched. Maintenance deleted a stale
+archived replay copied into that restored fixture.
+
+On `4b7f8f2`, all 35 browser cases passed against all eight enabled stores
+with the default JSON store copies outside the running fixture. The 42 open
+Jira items, nine backlog categories and 91 requirement rows remain.
+Target-host scheduling, retention, recovery objectives and production
+rollback approval stay open.
