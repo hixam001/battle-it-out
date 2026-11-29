@@ -481,7 +481,11 @@ defers until the match lease expires, records `worker_lost`, and retries
 using the pinned map and submissions. A second delivery writes no new
 results or advancements. Simulated game results keep the case independent
 of engine process timing. Target-host engine cleanup and throughput still
-need separate evidence.
+need separate evidence. CN-135 runs the same worker-loss case with
+real PostgreSQL queue and match tables. The replacement sees the live
+match claim when the queue claim expires, defers until both leases
+expire, and completes the round once. Another delivery changes no
+game or advancement.
 
 CN-123 imports a claimed job, reclaims its expired lease and rejects a
 completion from the old owner. Concurrent producers and a database constraint
