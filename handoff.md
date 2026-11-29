@@ -2373,3 +2373,18 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Updated the service and recovery runbooks, data model, coverage, Jira,
   test plan, CN-130, changelog and memory. All nine backlog categories
   and 42 Jira items remain. Production storage and rollout stay open.
+
+- PR #138 merged into `main` at `03bfa80` after its hosted checks passed.
+
+### 2026-11-29 — BIO-403 / BIO-606 PostgreSQL replay index
+
+- Started `BIO-403-migrate-replay-vault-index` at `efe157a` and incorporated
+  `03bfa80`. Migration `0009_replay_index_store`, its adapter and its
+  repeatable import preserve replay, archive, purge and incident state.
+- All 185 Django cases, system and migration checks passed. Coverage
+  includes restored archived files, concurrent writers and a retry
+  after process exit during registration. The native worker lifecycle
+  passed with seven PostgreSQL stores in 57.340 seconds.
+- Updated the runbooks, data model, test plan, coverage, Jira, CN-131,
+  changelog and memory. All nine backlog categories and 42 Jira items
+  remain. Production private storage, retention and rollout stay open.

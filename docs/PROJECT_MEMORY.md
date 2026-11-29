@@ -22,7 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-403 / CN-131 stores replay indexing and purge history in optional PostgreSQL storage.
 - BIO-403 / CN-130 stores submission versions, validation and pins in optional PostgreSQL storage.
+  PR #138 merged into `main` at `03bfa80` after its hosted checks passed.
 - BIO-606 / CN-129 preserves the first replay committed during concurrent collection.
   PR #137 merged into `main` at `5a8deac` after its hosted checks passed.
 - BIO-404 / CN-128 includes configured PostgreSQL service stores in web readiness.
@@ -674,6 +676,7 @@ configuration remain BIO-804 work.
    and CN-071 adds the match log screen with attempt selection.
    CN-054 adds the replay availability and download screen. CN-091 adds
    scoped navigation from existing result notices to the recorded game.
+   CN-131 migrates replay metadata and archive/purge markers.
    CN-129 verifies two staged copies cannot replace the first committed
    replay. CN-079 covers stale archived files in a disposable restore. Target-host
    backup retention and recovery objectives remain open.
@@ -2426,3 +2429,19 @@ with all six configured stores in PostgreSQL in 56.934 seconds.
 All 91 coverage rows, nine backlog categories and 42 Jira items remain.
 The replay vault index, match and bracket adapters and production private
 storage and rollout remain open.
+
+PR #138 merged into `main` at `03bfa80` after its hosted checks passed.
+
+## CN-131 continuation evidence
+
+BIO-403 starts `BIO-403-migrate-replay-vault-index` at `efe157a` and
+incorporates `03bfa80`. The optional index preserves replay metadata,
+archive markers, purge receipts and incident history. Private bytes
+continue to be verified from the vault, and the existing filesystem
+purge locks coordinate housekeeping.
+
+All 185 Django cases, system and migration checks passed. The native
+two-tournament worker drain, restart and archive passed with all seven
+configured stores in PostgreSQL (57.340 seconds). The 42 open
+Jira items, nine backlog categories and all 91 requirement rows remain.
+Match/bracket storage, production private storage and rollout remain open.

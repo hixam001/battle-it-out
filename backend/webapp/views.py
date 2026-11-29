@@ -40,7 +40,8 @@ from . import results as Results
 from .models import (
     AuditEvent, Dispute, DisputeEvent, EmailAlertReceipt, LoginAttempt,
     NotificationState, NotificationStoreRecord, Receipt, RegistrationState,
-    RegistrationStoreRecord, SubmissionRegistryState, SubmissionRegistryStoreRecord, TournamentState,
+    RegistrationStoreRecord, ReplayIndexRecord, ReplayIndexState, SubmissionRegistryState,
+    SubmissionRegistryStoreRecord, TournamentState,
     TournamentStoreRecord, WorkQueueRecord, WorkQueueState,
 )
 
@@ -64,6 +65,7 @@ def _configured_stores_ready():
         (T.TOURNAMENT_DATABASE, TournamentState, TournamentStoreRecord),
         (G.REGISTRATION_DATABASE, RegistrationState, RegistrationStoreRecord),
         (R.REGISTRY_DATABASE, SubmissionRegistryState, SubmissionRegistryStoreRecord),
+        (P.REPLAY_INDEX_DATABASE, ReplayIndexState, ReplayIndexRecord),
         (EMAIL_RECEIPTS_DATABASE, None, EmailAlertReceipt),
     )
     groups = {}

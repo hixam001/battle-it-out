@@ -1449,3 +1449,12 @@ Decisions from the owner that change or narrow what the requirement documents (P
 - Apply migration `0008_submission_registry_store`, import the private
   registry and configure `BIO_SUBMISSION_REGISTRY_DSN` consistently across
   web and services. Readiness checks this database when enabled.
+
+## CN-131 — PostgreSQL replay index
+
+- **BIO-403 / BIO-606:** Optional PostgreSQL replay indexing preserves
+  match artifact metadata, archived tournament markers and purge and
+  incident history. Apply migration `0009_replay_index_store`, import
+  the private index and share `BIO_REPLAY_INDEX_DSN` across services.
+- Keep the existing replay vault and its local purge lock directory.
+  Readiness checks the configured PostgreSQL index.

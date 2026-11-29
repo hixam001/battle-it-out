@@ -523,6 +523,12 @@ match replay. Identical copies return the same record. Different copies
 preserve the first committed digest and bytes, and the rejected copy leaves
 no staging file. Native replay download and archive cases still run.
 
+CN-131 imports a private replay index containing available and purged
+artifacts, verifies a scoped read, and removes a restored archived file.
+Concurrent collectors retain one record. A child exits after the replay
+file is replaced and before SQL commit. A replacement collects it
+successfully. Native lifecycle tests also use the PostgreSQL index.
+
 The archive maintenance outage case (BIO-606 / CN-105) removes the engine
 JAR after an interrupted purge of a completed tournament. The maintenance
 pass still clears the archived replay and live board, retains unrelated

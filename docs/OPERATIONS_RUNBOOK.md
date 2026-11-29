@@ -154,7 +154,9 @@ reviewed cutover.
    (CN-121/122/123). They also preserve tournament and registration state
    when those stores are configured (CN-126/127). With PostgreSQL registry
    storage (CN-130), capture its metadata and the private submission folders
-   together. Restore the same storage settings in staging.
+   together. With PostgreSQL replay indexing (CN-131), retain the private
+   vault artifacts and check archived replay markers and the purge history
+   in the restored index. Restore the same storage settings in staging.
    Keep backups and output restricted.
 
    ```bash

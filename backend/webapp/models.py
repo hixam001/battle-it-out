@@ -5,6 +5,7 @@ from django.db import models
 from django.db.models import Q
 from django.db.models.fields.json import KeyTextTransform
 
+from backend.match_orchestrator import replays as P
 from backend.notifications.store import RECORD_SECTIONS, SCHEMA as NOTIFICATION_SCHEMA
 from backend.registration import registration as G
 from backend.submission_registry import registry as R
@@ -225,4 +226,30 @@ class SubmissionRegistryStoreRecord(models.Model):
                 name='submission_registry_record_section',
             ),
             models.UniqueConstraint(fields=['section', 'record_key'], name='one_submission_registry_record'),
+        ]
+
+
+class ReplayIndexState(models.Model):
+    id = models.SmallIntegerField(primary_key=True)
+    metadata = LegacyJsonField()
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(id=1), name='single_replay_index_state'),
+        ]
+
+
+class ReplayIndexRecord(models.Model):
+    state = models.ForeignKey(ReplayIndexState, on_delete=models.PROTECT, db_index=False)
+    section = models.CharField(max_length=11)
+    record_key = models.CharField(max_length=128)
+    data = LegacyJsonField()
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(section__in=P.REPLAY_INDEX_SECTIONS),
+                name='replay_index_record_section',
+            ),
+            models.UniqueConstraint(fields=['section', 'record_key'], name='one_replay_index_record'),
         ]
