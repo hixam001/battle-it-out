@@ -580,6 +580,7 @@ test("the match room offers a stable board text snapshot by keyboard", async ({ 
     data.items[0].board = {
       width: 6, height: 9, round, updated_at: Date.now() / 1000, finished: false,
       walls: [{ x: 4, y: 1 }], dirt: [], cheese: [{ x: 5, y: 3 }],
+      cheese_mines: [{ x: 5, y: 3 }],
       teams: [{ team: 1, alive_kings: 1, alive_rats: 4, cheese_reserve: 2498, cheese_transferred: 12, cat_damage: 0 }],
       robots: round === 8 ? [
         { id: 17, x: 1, y: 5, team: 1, kind: 2, health: 80, cheese: 9, dir: 1 },
@@ -630,6 +631,10 @@ test("the match room offers a stable board text snapshot by keyboard", async ({ 
   await row.fill("1");
   await inspect.press("Enter");
   await expect(contents).toHaveText("Tile (4, 1) contains wall.");
+  await column.fill("5");
+  await row.fill("3");
+  await inspect.press("Enter");
+  await expect(contents).toHaveText("Tile (5, 3) contains cheese, cheese mine.");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.unrouteAll({ behavior: "wait" });
 });

@@ -22,7 +22,7 @@ public final class NetServer {
     private final Path destination;
     private final Map<Integer, int[]> robots = new TreeMap<>();
     private int width, height, round;
-    private boolean[] walls = new boolean[0], dirt = new boolean[0], cheese = new boolean[0];
+    private boolean[] walls = new boolean[0], dirt = new boolean[0], cheese = new boolean[0], cheeseMines = new boolean[0];
     private final int[][] teams = new int[2][4];
     private boolean finished, disabled;
     private long lastWrite;
@@ -48,6 +48,14 @@ public final class NetServer {
                     walls[i] = i < map.wallsLength() && map.walls(i);
                     dirt[i] = i < map.dirtLength() && map.dirt(i);
                     cheese[i] = i < map.cheeseLength() && map.cheese(i) > 0;
+                }
+                cheeseMines = new boolean[width * height];
+                VecTable mines = map.cheeseMines();
+                if (mines != null) {
+                    for (int i = 0; i < Math.min(mines.xsLength(), mines.ysLength()); i++) {
+                        int x = mines.xs(i), y = mines.ys(i);
+                        if (x >= 0 && x < width && y >= 0 && y < height) cheeseMines[y * width + x] = true;
+                    }
                 }
                 robots.clear(); round = 0; finished = false;
                 InitialBodyTable bodies = map.initialBodies();
@@ -123,6 +131,7 @@ public final class NetServer {
                 .append(",\"cheese\":").append(b[5]).append(",\"dir\":").append(b[6]).append('}');
         }
         out.append(']'); cells(out, "walls", walls); cells(out, "dirt", dirt); cells(out, "cheese", cheese);
+        cells(out, "cheese_mines", cheeseMines);
         out.append(",\"teams\":[");
         for (int i = 0; i < 2; i++) {
             if (i > 0) out.append(',');
