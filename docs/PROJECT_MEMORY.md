@@ -22,7 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-404 / CN-128 includes configured PostgreSQL service stores in web readiness.
 - BIO-403 / CN-127 migrates official roster and registration state to optional PostgreSQL storage.
+  PR #135 merged into `main` at `efe157a` after its hosted checks passed.
 - BIO-403 / CN-126 migrates tournament lifecycle and deadline state to optional PostgreSQL storage.
   PR #134 merged into `main` at `ad189e0` after its hosted checks passed.
 - BIO-803 / CN-125 rehearses recovery of the PostgreSQL queue, inbox and receipts.
@@ -541,7 +543,9 @@ configuration remain BIO-804 work.
    verified unavailable/recovery behavior. Worker and deployment monitoring
    remain open. CN-086 verifies model table visibility on the configured
    connection. CN-094 verifies the active append-only history guards on
-   the same connection. Legacy creator fallback remains outside these scoped
+   the same connection. CN-128 checks enabled PostgreSQL service stores and
+   required initialization without taking a writer lock. Legacy creator
+   fallback remains outside these scoped
    feature routes and must be replaced before the full role API is implemented.
    CN-042 reads current-role scoped audit across the existing stores. Permanent
    migration remains open. CN-048 and CN-050 add official series history and
@@ -2368,3 +2372,18 @@ optional stores in PostgreSQL in 57.341 seconds. All 91 requirement rows,
 nine backlog categories and 42 Jira items remain. Submissions, orchestration,
 brackets and the replay index still use the legacy stores. Production
 rollout, relational normalization and the public registration flow stay open.
+
+PR #135 merged into `main` at `efe157a` after its hosted checks passed.
+
+## CN-128 continuation evidence
+
+BIO-404 starts `BIO-404-probe-postgres-service-stores` at `ad189e0` and
+includes `efe157a`. The web readiness route uses the same configured
+PostgreSQL service connections, groups identical DSNs and checks schema
+access and initialization with read-only queries. Readiness responses
+redact dependency diagnostics and preserve liveness.
+
+All 179 Django cases, the system check and migration drift
+check passed. The 42 open Jira items, 91 coverage rows and all nine
+backlog categories remain. Worker and deployment monitoring, filesystem
+availability and production transport and capacity acceptance stay open.

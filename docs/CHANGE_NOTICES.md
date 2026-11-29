@@ -1421,3 +1421,13 @@ Decisions from the owner that change or narrow what the requirement documents (P
   `BIO_REGISTRATION_STORE_DSN` for web and services when enabling the store.
   Public claim and verification routes and full relational normalization
   remain open.
+
+## CN-128 — PostgreSQL service readiness
+
+- **BIO-404 / BIO-802:** Readiness includes the configured optional
+  queue, notification, tournament, roster and email-alert databases.
+  The probe checks table access and required initial state without
+  reading private payloads or locking service writes.
+- Failed dependencies use the same redacted readiness envelope.
+  Process liveness, worker checks and production monitoring stay scoped
+  to their existing operations.

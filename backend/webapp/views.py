@@ -17,7 +17,7 @@ from django.middleware.csrf import get_token
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from django.views.decorators.http import require_http_methods
-from psycopg import OperationalError, connect
+from psycopg import DatabaseError as PostgresError, connect, sql
 from rest_framework.decorators import api_view, permission_classes, parser_classes, renderer_classes
 from rest_framework.parsers import JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny
@@ -25,7 +25,10 @@ from rest_framework.exceptions import NotFound, PermissionDenied, UnsupportedMed
 from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
 from backend.match_orchestrator import replays as P
+from backend.match_orchestrator.postgres_store import store_connection
+from backend.match_orchestrator.store import StoreUnavailable
 from backend.registration import registration as G
+from backend.services.email_alert_receipts import POSTGRES_ENV as EMAIL_RECEIPTS_DATABASE
 from backend.submission_registry import registry as R
 from backend.submission_bundle import bundle as BU
 from backend.tournament_flow import flow as F
@@ -34,7 +37,12 @@ from backend.notifications import notifications as N
 from backend.tournaments import tournaments as T
 from . import domain as D
 from . import results as Results
-from .models import AuditEvent, Dispute, DisputeEvent, LoginAttempt, Receipt
+from .models import (
+    AuditEvent, Dispute, DisputeEvent, EmailAlertReceipt, LoginAttempt,
+    NotificationState, NotificationStoreRecord, Receipt, RegistrationState,
+    RegistrationStoreRecord, TournamentState,
+    TournamentStoreRecord, WorkQueueRecord, WorkQueueState,
+)
 
 
 def private(body, status=200):
@@ -49,9 +57,38 @@ def health(request):
     return JsonResponse({'status': 'ok'})
 
 
+def _configured_stores_ready():
+    stores = (
+        (J.QUEUE_DATABASE, WorkQueueState, WorkQueueRecord),
+        (N.NOTIFICATION_DATABASE, NotificationState, NotificationStoreRecord),
+        (T.TOURNAMENT_DATABASE, TournamentState, TournamentStoreRecord),
+        (G.REGISTRATION_DATABASE, RegistrationState, RegistrationStoreRecord),
+        (EMAIL_RECEIPTS_DATABASE, None, EmailAlertReceipt),
+    )
+    groups = {}
+    for env, state, records in stores:
+        dsn = os.environ.get(env)
+        if dsn:
+            groups.setdefault(dsn, []).append((state, records))
+
+    for dsn, group in groups.items():
+        with store_connection(dsn) as probe:
+            probe.execute('SET LOCAL statement_timeout = 2000')
+            for state, records in group:
+                # Check the table and read grant without reading private data.
+                probe.execute(sql.SQL('SELECT * FROM {} LIMIT 0').format(
+                    sql.Identifier(records._meta.db_table),
+                ))
+                if state and not probe.execute(sql.SQL(
+                    'SELECT EXISTS (SELECT metadata FROM {} WHERE id = 1)'
+                ).format(sql.Identifier(state._meta.db_table))).fetchone()[0]:
+                    return False
+    return True
+
+
 @require_http_methods(['GET', 'HEAD'])
 def readiness(request):
-    """Probe the application schema with the web service's credentials."""
+    """Check the application schema and configured PostgreSQL service stores."""
     params = connections['default'].get_connection_params()
     options = params.get('options') or ''
     params.update(connect_timeout=3, options=f'{options} -c statement_timeout=2000', autocommit=True)
@@ -76,7 +113,9 @@ def readiness(request):
             ''', (history_tables, tables))
             if not cursor.fetchone()[0]:
                 return JsonResponse({}, status=503)
-    except OperationalError:
+        if not _configured_stores_ready():
+            return JsonResponse({}, status=503)
+    except (PostgresError, StoreUnavailable):
         return JsonResponse({}, status=503)
     return JsonResponse({'status': 'ready'})
 

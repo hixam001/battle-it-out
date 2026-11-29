@@ -35,10 +35,12 @@ release, service account and config path before adopting them on a managed host.
    `unalerted_failed_emails` and email counts with the previous sample.
    HTTP `200` on health proves process liveness. HTTP `200` on readiness shows
    that the configured connection can reach PostgreSQL, see the Django
-   model tables and use the enabled append-only history triggers. A readiness
-   `503` leaves liveness available and carries a
-   request ID for correlation. Check the target database, applied migrations
-   and schema search path using the web process's configuration. Verify
+   model tables and use the enabled append-only history triggers. Each
+   enabled PostgreSQL service store must also have readable tables and
+   its required initial state (CN-128). A readiness `503` leaves liveness
+   available and carries a request ID for correlation. Check the target
+   connections, applied migrations, store imports and schema search path
+   using the web process's configuration. Verify
    that the audit and dispute event tables have their history triggers.
    `check-worker` reports Python runtime, engine artifact and trial map, and sandbox startup
    checks for the service account. The engine smoke test covers game startup.
