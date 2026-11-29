@@ -624,6 +624,10 @@ and carried cheese from a numeric board fixture. A later live frame leaves
 the snapshot stable until a keyboard refresh. The play test for access
 denial also checks that the previous text snapshot clears with the canvas.
 
+CN-112 opens a tile by keyboard at a narrow viewport. It reads a robot
+from the held snapshot, refreshes and finds the tile empty, then inspects
+a wall tile.
+
 ### Local deadline entry (BIO-708 / CN-103)
 
 Chromium uses `America/New_York` to submit a skipped spring clock time on

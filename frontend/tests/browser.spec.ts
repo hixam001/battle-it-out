@@ -610,11 +610,27 @@ test("the match room offers a stable board text snapshot by keyboard", async ({ 
   await expect(page.getByRole("img", { name: /^Match board at round 12/ })).toBeVisible();
   await expect(page.getByText("Snapshot of engine round 8.")).toBeVisible();
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: "Update snapshot" })).toBeFocused();
-  await page.keyboard.press("Enter");
+  const update = page.getByRole("button", { name: "Update snapshot" });
+  await expect(update).toBeFocused();
+  const column = page.getByRole("spinbutton", { name: "Column (x)" });
+  const row = page.getByRole("spinbutton", { name: "Row (y)" });
+  const inspect = page.getByRole("button", { name: "Inspect tile" });
+  const contents = page.getByRole("status", { name: "Tile contents" });
+  await column.fill("1");
+  await row.fill("5");
+  await inspect.press("Enter");
+  await expect(contents).toHaveText("Tile (1, 5) contains Rat king 17.");
+
+  await update.press("Enter");
   await expect(page.getByText("Snapshot of engine round 12.")).toBeVisible();
   await expect(page.getByText("No robots on the board.")).toBeVisible();
   await expect(table).toHaveCount(0);
+  await expect(contents).toHaveText("Tile (1, 5) contains open ground.");
+  await column.fill("4");
+  await row.fill("1");
+  await inspect.press("Enter");
+  await expect(contents).toHaveText("Tile (4, 1) contains wall.");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.unrouteAll({ behavior: "wait" });
 });
 

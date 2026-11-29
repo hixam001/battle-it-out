@@ -6,6 +6,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- **Live tile inspection (BIO-708, CN-112)** exposes terrain and robot
+  occupants by coordinate in the keyboard-accessible text snapshot.
+
 - **Live board text snapshot (BIO-708, CN-101)** provides a keyboard-accessible
   view of current robot positions, health and carried cheese.
 
