@@ -530,6 +530,15 @@ the absence of new service state. The success case starts the pinned Python
 inside the same sandbox used by the runner. Service regression coverage checks
 that the normal worker and maintenance paths still process tournaments.
 
+CN-134 seeds a disposable browser fixture in file mode and imports
+its eight stores into PostgreSQL. Capture the PostgreSQL custom dump and
+private state archive and verify both through the preflight. Restore into
+a separate database and root. Move the restored copies of the old store
+JSON outside the active fixture. Compare complete store state and readiness,
+Admin Operations, verified submission and replay downloads, and the official
+attempt log. An archived replay copied back into the restored vault
+remains inaccessible and housekeeping removes it.
+
 CN-129 synchronizes two real gzip copies just before committing the same
 match replay. Identical copies return the same record. Different copies
 preserve the first committed digest and bytes, and the rejected copy leaves

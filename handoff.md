@@ -2417,3 +2417,20 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Updated the test plan, coverage context, Jira, CN-133, changelog and memory.
   All nine backlog categories and 42 Jira items remain. Production monitoring,
   runtime approval and load acceptance stay open.
+
+- PR #141 merged into `main` at `71b995d` after its hosted checks passed.
+
+### 2026-11-29 — BIO-803 Restore all PostgreSQL service stores
+
+- Started `BIO-803-rehearse-all-postgres-stores` at `03bfa80` and included
+  `71b995d`. A disposable combined fixture imported legacy state into
+  all eight SQL stores. The preflight verified the PostgreSQL dump and
+  private state archive before restoration into a separate target.
+- The restored target matched the eight stores and 24 alert receipts,
+  readiness and Admin Operations, private download hashes and the official
+  log. A stale restored archived replay remained unavailable and was purged.
+- All 35 Chromium browser cases also passed on merged code with all eight
+  stores enabled and the old JSON copies outside the fixture.
+- Updated the runbook, coverage, test plan, Jira, CN-134 and memory. All
+  nine backlog categories and 42 Jira items remain. Production backup
+  retention, recovery objectives and target-host rehearsals remain open.

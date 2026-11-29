@@ -1476,3 +1476,13 @@ Decisions from the owner that change or narrow what the requirement documents (P
 - The pinned primary Python runs the worker drain, restart and isolated
   archive fixture. The step fails on skips. On-demand full integration
   continues using its existing per-family configuration.
+
+## CN-134 — Complete PostgreSQL staging restore rehearsal
+
+- **BIO-803:** The backup preflight and restore preserved all eight
+  PostgreSQL service stores and the shared private filesystem in a
+  disposable separate database and directory.
+- Verified readiness, Admin Operations, official bracket and attempt
+  state, the hashes of the scoped submission and replay downloads and
+  the official log. An archived replay copied back into the restored
+  fixture remained inaccessible and housekeeping removed it.

@@ -158,7 +158,10 @@ reviewed cutover.
    vault artifacts and check archived replay markers and the purge history
    in the restored index. With PostgreSQL match storage (CN-132),
    compare official match, attempt, series and bracket records alongside
-   the private files. Restore the same storage settings in staging.
+   the private files. Restore the same storage settings in staging. This
+   two-artifact rehearsal uses one database for all eight stores (CN-134). If configured stores use
+   separate databases, include each one in the same quiescent capture and
+   restore the corresponding database before starting its writers.
    Keep backups and output restricted.
 
    ```bash
@@ -193,7 +196,10 @@ reviewed cutover.
    storage settings. Keep the older private JSON files in the backup for
    the documented migration and recovery history (CN-125). With tournament
    storage enabled, compare lifecycle records, deadline versions and pending
-   notice receipts after restore (CN-126). Compare roster history,
+   notice receipts after restore (CN-126). With all PostgreSQL stores enabled,
+   verify readiness, the complete Admin Operations response, a scoped
+   submission and replay checksum, official bracket and attempt history,
+   and the restored official log (CN-134). Compare roster history,
    invitation status and verified membership when registration uses
    PostgreSQL (CN-127). Open a retained attempt log at the restored root and compare its scoped response with the
    original. The reader uses the restored
