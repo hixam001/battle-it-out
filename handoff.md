@@ -2079,3 +2079,18 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Updated the React view and regression, design, user guide, test plan,
   Jira, coverage, CN-112, changelog and memory. All nine backlog categories
   and 42 Jira items remain. Formal accessibility and play-by-play stay open.
+
+- PR #120 merged into `main` at `dfd033d` after both hosted checks passed.
+
+### 2026-11-29 — BIO-804 Exact Python patches in hosted backend checks
+
+- Started `BIO-804-pin-hosted-python-patches` at `8cad91b`, reconciled the
+  registration and live tile changes, and incorporated `dfd033d`.
+- The backend unit matrix, engine smoke and reusable full-engine workflow
+  install 3.12.16, 3.13.18, 3.14.10 and 3.15.2 from the execution lock.
+- Four isolated launcher installs reported the expected versions. All 20
+  runner cases passed per exact patch and all eight shell blocks parsed.
+- Updated the workflows, setup and test runner, regression tests, test
+  plan, Jira, coverage, CN-113, changelog and memory. All nine backlog
+  categories and 42 Jira items remain. The production patch policy, worker
+  image and supported OSes stay open.

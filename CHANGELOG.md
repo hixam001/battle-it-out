@@ -265,6 +265,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Changed
 
+- **Hosted Python patches (BIO-804, CN-113)** are pinned in the runtime lock
+  and used by the backend unit and real-engine workflows.
+
 - **Private submission downloads (BIO-408, CN-085)** stream the verified
   source or ZIP through the scoped download route with its exact length.
 

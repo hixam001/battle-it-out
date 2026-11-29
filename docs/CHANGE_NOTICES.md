@@ -1313,3 +1313,9 @@ Decisions from the owner that change or narrow what the requirement documents (P
 - **BIO-708 / BIO-710:** The live board text snapshot accepts row and
   column coordinates and reports the selected tile's terrain and robot
   occupants. The tile contents follow the snapshot selected by the reader.
+
+## CN-113 — Pin the hosted backend Python patches (2026-11-29)
+
+- **BIO-804:** The backend unit matrix and reusable real-engine workflow
+  install CPython 3.12.16, 3.13.18, 3.14.10 and 3.15.2 from the execution
+  lock. The launcher retains its existing per-family environment paths.

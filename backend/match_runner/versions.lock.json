@@ -2,6 +2,12 @@
   "_comment": "Pinned versions for the match launcher. Change only with a recorded version test (BIO-003, TC-01).",
   "primary_python": "3.15",
   "tested_python": ["3.12", "3.13", "3.14", "3.15"],
+  "ci_python": {
+    "3.12": "3.12.16",
+    "3.13": "3.13.18",
+    "3.14": "3.14.10",
+    "3.15": "3.15.2"
+  },
   "engine_version": "1.2.6",
   "java_engine": {
     "artifact_sha256": "ea722532f6d523241ff4f708078563de2a010a39d7d524c66ae1890ab85c04ec",
