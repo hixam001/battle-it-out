@@ -332,7 +332,7 @@ class PostgresReadiness(TestCase):
 
 class OptionalPostgresReadiness(TransactionTestCase):
     stores = ('BIO_WORK_QUEUE_DSN', 'BIO_NOTIFICATION_STORE_DSN', 'BIO_TOURNAMENT_STORE_DSN',
-              'BIO_REGISTRATION_STORE_DSN', 'BIO_EMAIL_ALERT_RECEIPTS_DSN')
+              'BIO_REGISTRATION_STORE_DSN', 'BIO_SUBMISSION_REGISTRY_DSN', 'BIO_EMAIL_ALERT_RECEIPTS_DSN')
 
     def postgres_dsn(self, **changes):
         config = connections['default'].settings_dict

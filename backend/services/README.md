@@ -182,6 +182,24 @@ overwrite changed PostgreSQL state. It preserves claim attempts, invitation
 hashes, pending and verified memberships, import receipts and audit.
 Keep these data subject to the existing private backup controls.
 
+### PostgreSQL submission registry rehearsal
+
+The web application and service processes can share submission metadata in
+PostgreSQL (CN-130). Apply migration `0008_submission_registry_store`,
+quiesce writers and configure `BIO_SUBMISSION_REGISTRY_DSN` in the protected
+environment of each process that uses the registry.
+
+```bash
+backend/.venvs/web/bin/python backend/webapp/manage.py import_submission_registry \
+  /private/service-state/registry.json
+```
+
+Keep the existing private `submissions/` directory with the database.
+The import copies metadata, including validation history and pinned versions.
+Validate source hashes and a scoped download before restarting. An identical
+import can be repeated, and the command refuses to replace changed target
+state. Use `import_submission_registry --empty` for a new installation.
+
 ### PostgreSQL email-alert receipt rehearsal
 
 The alerts role and Admin Operations can share the PostgreSQL receipt table

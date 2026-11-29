@@ -496,6 +496,12 @@ confirmation, concurrent roster imports and claim attempts, and an invitation
 that remains usable after a process exits before commit. The same native
 service rehearsal passes with PostgreSQL registration storage enabled.
 
+CN-130 imports an active version, validation and tournament pin, then
+verifies an identical upload retry and a scoped download from the restored
+metadata and private bytes. Concurrent retries keep one version. Exiting
+after the file write and before SQL commit leaves the upload path safe to
+reuse. The native rehearsal runs with PostgreSQL submission metadata.
+
 The real-service rehearsal (BIO-802 / CN-092) uploads four bots and queues
 two tournaments with distinct pinned map pools on one worker. It verifies
 sequential completions, tournament-specific match notices and live/replay

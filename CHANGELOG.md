@@ -6,6 +6,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- **PostgreSQL submission registry (BIO-403, CN-130)** preserves versions,
+  validation history, upload receipts, check claims and tournament pins.
+
 - **PostgreSQL readiness (BIO-404, CN-128)** checks each configured service
   database and reports unavailable or uninitialized stores.
 

@@ -1,0 +1,119 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+"""Check registry migration and crash recovery with private source files."""
+import io
+import os
+import subprocess
+import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from unittest import mock
+
+from django.core.management import call_command
+from django.core.management.base import CommandError
+from django.db import connection
+from django.test import TransactionTestCase
+from psycopg.conninfo import make_conninfo
+
+from backend.submission_check import trial as T
+from backend.submission_registry import registry as R
+
+
+CAPTAIN = R.Actor('captain', 'participant', frozenset({'alpha'}), frozenset({'alpha'}))
+SOURCE = b'def turn():\n    pass\n'
+REPLACEMENT = b'def turn():\n    x = 1\n'
+
+
+class PostgreSQLSubmissionRegistry(TransactionTestCase):
+    def setUp(self):
+        config = connection.settings_dict
+        self.dsn = make_conninfo(
+            dbname=config['NAME'], user=config['USER'], password=config['PASSWORD'],
+            host=config['HOST'], port=config['PORT'],
+        )
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.path = self.root / 'registry.json'
+        self.submissions = self.root / 'submissions'
+
+    def submit(self, registry, *, source=SOURCE, key='upload'):
+        return R.submit(registry, CAPTAIN, 'alpha', 'cup', 'bot.py', source,
+                        idempotency_key=key, deadline_at=2000, now=lambda: 1300)
+
+    def test_import_keeps_retry_key_versions_validation_and_pin(self):
+        with mock.patch.dict(os.environ, {R.REGISTRY_DATABASE: ''}):
+            legacy = R.Registry(self.submissions, self.path)
+        first = self.submit(legacy)
+        claim = R.claim_check(legacy, first['id'], now=lambda: 1400)
+        R.record_verdict(legacy, claim, {
+            'schema': T.SCHEMA, 'status': 'valid', 'sha256': claim.sha256, 'stage': 'trial',
+        }, now=lambda: 1500)
+        R.pin_tournament(legacy, 'cup', ['alpha'], deadline_at=2000, now=lambda: 2100)
+        snapshot = self.path.read_bytes()
+
+        with mock.patch.dict(os.environ, {R.REGISTRY_DATABASE: self.dsn}):
+            for expected in ('Initialized PostgreSQL submission metadata.', 'The snapshot is already imported.'):
+                output = io.StringIO()
+                call_command('import_submission_registry', self.path, stdout=output)
+                self.assertIn(expected, output.getvalue())
+            registry = R.Registry(self.submissions, self.path)
+            self.assertEqual(registry.store.snapshot(), legacy.store.snapshot())
+            self.assertEqual(self.submit(registry)['id'], first['id'])
+            self.assertTrue(R.active_submission(registry, CAPTAIN, 'alpha')['is_active'])
+            self.assertEqual(R.pinned_folder(registry, 'cup', 'alpha') / 'bot.py',
+                             R.download(registry, CAPTAIN, first['id']).path)
+            self.assertEqual(R.download(registry, CAPTAIN, first['id']).path.read_bytes(), SOURCE)
+            self.assertEqual(self.submit(registry, source=REPLACEMENT, key='new')['version'], 2)
+            with self.assertRaises(CommandError):
+                call_command('import_submission_registry', self.path)
+        self.assertEqual(self.path.read_bytes(), snapshot)
+
+    def test_concurrent_upload_retries_keep_one_immutable_version(self):
+        with mock.patch.dict(os.environ, {R.REGISTRY_DATABASE: self.dsn}):
+            call_command('import_submission_registry', '--empty', stdout=io.StringIO())
+            registry = R.Registry(self.submissions, self.path)
+            with ThreadPoolExecutor(max_workers=2) as threads:
+                retries = [threads.submit(self.submit, registry) for _ in range(2)]
+                self.assertEqual(retries[0].result(timeout=10), retries[1].result(timeout=10))
+            state = registry.store.snapshot()
+        self.assertEqual(set(state['submissions']), {'alpha-v1'})
+        self.assertEqual(len(state['audit']), 1)
+        self.assertEqual([folder.name for folder in self.submissions.iterdir()], ['alpha-v1'])
+
+    def test_exit_before_sql_commit_leaves_safe_reusable_upload_path(self):
+        child = '''
+import os
+import sys
+from contextlib import contextmanager
+from pathlib import Path
+
+import psycopg
+from backend.submission_registry import registry as R
+
+connect = psycopg.connect
+
+@contextmanager
+def exit_before_commit(*args, **kwargs):
+    with connect(*args, **kwargs) as connection:
+        yield connection
+        os._exit(73)
+
+psycopg.connect = exit_before_commit
+root = Path(sys.argv[1])
+registry = R.Registry(root / 'submissions', root / 'registry.json')
+captain = R.Actor('captain', 'participant', frozenset({'alpha'}), frozenset({'alpha'}))
+R.submit(registry, captain, 'alpha', 'cup', 'bot.py', sys.stdin.buffer.read(),
+         idempotency_key='upload', deadline_at=2000, now=lambda: 1300)
+'''
+        with mock.patch.dict(os.environ, {R.REGISTRY_DATABASE: self.dsn}):
+            call_command('import_submission_registry', '--empty', stdout=io.StringIO())
+            result = subprocess.run(
+                [sys.executable, '-c', child, str(self.root)], cwd=Path(__file__).resolve().parents[2],
+                input=SOURCE, capture_output=True, timeout=10,
+            )
+            self.assertEqual(result.returncode, 73, result.stderr)
+            registry = R.Registry(self.submissions, self.path)
+            self.assertEqual(registry.store.snapshot(), R._empty_state())
+            orphan = self.submissions / 'alpha-v1' / 'bot.py'
+            self.assertEqual(orphan.read_bytes(), SOURCE)
+            self.assertEqual(self.submit(registry, source=REPLACEMENT)['id'], 'alpha-v1')
+            self.assertEqual(R.download(registry, CAPTAIN, 'alpha-v1').path.read_bytes(), REPLACEMENT)

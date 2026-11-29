@@ -152,8 +152,9 @@ reviewed cutover.
    worker output present at capture. PostgreSQL modes keep work queue, notification
    state and email-alert handoff receipts in the application database dump
    (CN-121/122/123). They also preserve tournament and registration state
-   when those stores are configured (CN-126/127). Restore the same storage
-   settings in staging.
+   when those stores are configured (CN-126/127). With PostgreSQL registry
+   storage (CN-130), capture its metadata and the private submission folders
+   together. Restore the same storage settings in staging.
    Keep backups and output restricted.
 
    ```bash
