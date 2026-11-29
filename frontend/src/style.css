@@ -305,7 +305,7 @@ a {
 }
 .section-heading .eyebrow,
 .rules-section .eyebrow {
-  color: #6f60b1;
+  color: #6656a2;
 }
 h2 {
   font:
@@ -603,6 +603,7 @@ textarea {
   color: #b7b7ce;
   text-decoration: underline;
   font-size: 0.75rem;
+  min-height: 24px;
   padding: 0.5rem 0;
 }
 .workspace {
@@ -622,14 +623,14 @@ textarea {
 }
 .workspace-top > .eyebrow {
   font-size: 0.65rem;
-  color: #77748b;
+  color: var(--muted);
 }
 .cup-picker {
   display: flex;
   align-items: center;
   gap: 1rem;
   font-size: 0.75rem;
-  color: #707086;
+  color: var(--muted);
 }
 .cup-picker select {
   max-width: 230px;
@@ -654,7 +655,7 @@ textarea {
 }
 .deadline {
   font-size: 0.75rem;
-  color: #7b7c90;
+  color: var(--muted);
   line-height: 1.7;
   text-align: right;
 }
@@ -699,7 +700,7 @@ textarea {
     500 0.65rem "IBM Plex Mono",
     monospace;
   letter-spacing: 0.07em;
-  color: #85849d;
+  color: var(--muted);
   text-align: center;
 }
 .match-header b {
@@ -707,7 +708,7 @@ textarea {
   font:
     700 1.2rem "Barlow Condensed",
     sans-serif;
-  color: #acabba;
+  color: var(--muted);
   margin-top: 0.5rem;
 }
 .live-board {
@@ -1027,7 +1028,7 @@ table {
 }
 th {
   font-weight: 500;
-  color: #77788d;
+  color: var(--muted);
   font-size: 0.7rem;
 }
 th,

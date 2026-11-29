@@ -62,8 +62,8 @@ export function Operations() {
           <div><span>Dead jobs</span><strong>{data.dead_jobs.length}</strong></div>
         </div>
         <section className="panel">
-          <h2>Open incidents</h2>
-          {data.incidents.length ? <div className="table-wrap">
+          <h2 id="operations-incidents">Open incidents</h2>
+          {data.incidents.length ? <div className="table-wrap" role="region" aria-labelledby="operations-incidents" tabIndex={0}>
             <table aria-label="Open incidents">
               <thead><tr><th scope="col">Incident</th><th scope="col">Source</th><th scope="col">Reference</th>
                 <th scope="col">Attempts</th><th scope="col">Admin alert</th></tr></thead>
