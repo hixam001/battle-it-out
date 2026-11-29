@@ -22,7 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-802 / CN-116 rehearses a real worker drain and replacement across two queued rounds.
 - BIO-710 / CN-115 shows engine-map cheese mines on the private live board.
+  PR #123 merged into `main` at `893b861` after its hosted checks passed.
 - BIO-803 / CN-114 verifies both captured backup artifacts before staging restore.
   PR #122 merged into `main` at `133137f` after its hosted checks passed.
 - BIO-804 / CN-113 pins exact Python patches in the hosted backend checks.
@@ -528,6 +530,7 @@ with current code and the coverage matrix; nothing here is closed by intake.
    operational failed-email alert receipt retention still needs policy.
    CN-083 exercises replacement across both expired leases with fixture games.
    CN-092 verifies two queued tournaments on one real worker and isolated archive.
+   CN-116 stops that worker during a real game and drains before replacement.
    CN-097 adds local preflight for the configured runtime, trial map and sandbox.
    CN-098 builds compatible live transport classes when the local compiler
    is newer than JDK 21.
@@ -2117,3 +2120,19 @@ DefaultSmall map and matched the baseline result. The production build,
 158 Django cases and all 35 Chromium cases (53.6 seconds) passed.
 All 91 requirement statuses, nine backlog categories and 42 tracked Jira
 items remain. Other overlays and production live acceptance stay open.
+
+PR #123 merged into `main` at `893b861` after hosted verification.
+
+## CN-116 continuation evidence
+
+BIO-802 starts `BIO-802-rehearse-graceful-worker-restart` at `f27f3a8` and
+incorporates `893b861`. The local worker receives SIGTERM after
+publishing an unfinished native board. The active job finishes on its
+first delivery and the second round stays queued with zero claims. The
+replacement worker drains exactly one round, and subsequent archive
+preserves the other tournament's official results and artifacts.
+
+All 21 service cases passed with real engine integration and zero skips
+on Python 3.15.2 and JDK 21 in 68.992 seconds before reconciliation.
+All 91 statuses, nine backlog categories and 42 Jira items remain.
+Forced interruption, target-host supervision and capacity stay open.

@@ -1331,3 +1331,10 @@ Decisions from the owner that change or narrow what the requirement documents (P
 - **BIO-710 / BIO-708:** The transport reads cheese mine coordinates from the
   engine match header. The scoped API shares numeric positions. The match
   room outlines mine tiles and identifies them in the text snapshot.
+
+## CN-116 — Rehearse a live worker drain and restart (2026-11-29)
+
+- **BIO-802 / BIO-409:** The two-tournament service rehearsal sends SIGTERM
+  to a disposable worker during a native game, then starts a replacement.
+  The first worker completes its round. The second claims and completes
+  the remaining round. Existing notice, replay and archive checks apply.

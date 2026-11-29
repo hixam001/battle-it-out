@@ -462,7 +462,10 @@ two tournaments with distinct pinned map pools on one worker. It verifies
 sequential completions, tournament-specific match notices and live/replay
 artifacts, an idle redelivery check and an archive that preserves both
 official brackets and the other tournament's artifacts. The rehearsal uses
-fixture bots and disposable local state. Target capacity remains open.
+fixture bots and disposable local state. CN-116 sends SIGTERM after an
+unfinished native board is visible. The worker finishes that round and
+leaves the next round unclaimed. A new worker completes the queued round
+exactly once. Target-host supervision and capacity remain open.
 
 The BIO-409 worker preflight (CN-097) runs under the local service account.
 The success and missing-JAR cases verify JSON check results, exit status and
