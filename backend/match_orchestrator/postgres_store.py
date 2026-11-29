@@ -1,0 +1,102 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+"""PostgreSQL transactions for a state object with independent record sections."""
+from __future__ import annotations
+
+import copy
+from collections.abc import Callable
+from contextlib import contextmanager
+
+from backend.match_orchestrator.store import StoreError
+
+
+class PostgresRecordStore:
+    def __init__(self, dsn: str, state_table: str, record_table: str, sections: tuple[str, ...],
+                 validate: Callable[[object], bool]):
+        self._dsn = dsn
+        self._state_table = state_table
+        self._record_table = record_table
+        self._sections = sections
+        self._validate = validate
+
+    def _query(self, statement):
+        from psycopg import sql
+
+        return sql.SQL(statement).format(state=sql.Identifier(self._state_table), records=sql.Identifier(self._record_table))
+
+    def _connect(self):
+        from psycopg import connect
+
+        return connect(self._dsn, connect_timeout=3)
+
+    def _check_state(self, state):
+        if not self._validate(state):
+            raise StoreError("Unrecognized PostgreSQL state layout")
+
+    def _load_locked(self, connection):
+        # A single transaction lock keeps the state and record queries on the same version.
+        row = connection.execute(self._query("SELECT metadata FROM {state} WHERE id = 1 FOR UPDATE")).fetchone()
+        if row is None:
+            raise StoreError("Initialize the PostgreSQL store with an explicit import")
+        metadata, = row
+        if not isinstance(metadata, dict):
+            raise StoreError("Unrecognized PostgreSQL state layout")
+        state = {**metadata, **{section: {} for section in self._sections}}
+        records = connection.execute(self._query("SELECT section, record_key, data FROM {records}"))
+        for section, key, value in records:
+            state[section][key] = value
+        self._check_state(state)
+        return state
+
+    def _save(self, connection, state, previous):
+        from psycopg.types.json import Jsonb
+
+        metadata = {key: value for key, value in state.items() if key not in self._sections}
+        previous_metadata = {key: value for key, value in previous.items() if key not in self._sections}
+        if metadata != previous_metadata:
+            connection.execute(self._query("UPDATE {state} SET metadata = %s WHERE id = 1"), (Jsonb(metadata),))
+        delete = self._query("DELETE FROM {records} WHERE section = %s AND record_key = %s")
+        upsert = self._query(
+            "INSERT INTO {records} (state_id, section, record_key, data) VALUES (1, %s, %s, %s) "
+            "ON CONFLICT (section, record_key) DO UPDATE SET data = EXCLUDED.data"
+        )
+        with connection.cursor() as cursor:
+            for section in self._sections:
+                current = state[section]
+                old = previous.get(section, {})
+                cursor.executemany(delete, ((section, key) for key in old.keys() - current.keys()))
+                cursor.executemany(
+                    upsert,
+                    ((section, key, Jsonb(value)) for key, value in current.items() if key not in old or value != old[key]),
+                )
+
+    def initialize(self, state: dict) -> bool:
+        """Copy a legacy snapshot. Return false if the same state was already imported."""
+        from psycopg.types.json import Jsonb
+
+        self._check_state(state)
+        metadata = {key: value for key, value in state.items() if key not in self._sections}
+        with self._connect() as connection:
+            inserted = connection.execute(
+                self._query("INSERT INTO {state} (id, metadata) VALUES (1, %s) ON CONFLICT DO NOTHING"),
+                (Jsonb(metadata),),
+            ).rowcount
+            if not inserted:
+                if self._load_locked(connection) != state:
+                    raise StoreError("The PostgreSQL store already contains different state")
+                return False
+            self._save(connection, state, metadata)
+            return True
+
+    @contextmanager
+    def transaction(self):
+        with self._connect() as connection:
+            state = self._load_locked(connection)
+            previous = copy.deepcopy(state)
+            yield state
+            if state != previous:
+                self._check_state(state)
+                self._save(connection, state, previous)
+
+    def snapshot(self) -> dict:
+        with self._connect() as connection:
+            return self._load_locked(connection)

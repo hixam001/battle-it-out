@@ -3,8 +3,10 @@ import uuid
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
+from django.db.models.fields.json import KeyTextTransform
 
 from backend.notifications.store import RECORD_SECTIONS, SCHEMA as NOTIFICATION_SCHEMA
+from backend.work_queue import jobs as J
 
 class Identity(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
@@ -100,3 +102,38 @@ class EmailAlertReceipt(models.Model):
         constraints = [models.CheckConstraint(
             condition=Q(delivery_id__regex=r'^n-[0-9a-f]{24}$'), name='email_alert_receipt_delivery_id',
         )]
+
+
+class WorkQueueState(models.Model):
+    id = models.SmallIntegerField(primary_key=True)
+    metadata = models.JSONField()
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(id=1), name='single_work_queue_state'),
+            models.CheckConstraint(
+                condition=Q(metadata__has_keys=('schema', 'seq', 'incidents'), metadata__schema=J.SCHEMA),
+                name='work_queue_state_schema',
+            ),
+        ]
+
+
+class WorkQueueRecord(models.Model):
+    state = models.ForeignKey(WorkQueueState, on_delete=models.PROTECT, db_index=False)
+    section = models.CharField(max_length=4)
+    record_key = models.CharField(max_length=128)
+    data = models.JSONField()
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(section='jobs'), name='work_queue_record_section'),
+            models.UniqueConstraint(fields=['section', 'record_key'], name='one_work_queue_record'),
+            models.CheckConstraint(
+                condition=Q(data__has_keys=('key', 'status'), data__status__in=(J.QUEUED, J.RUNNING, J.DONE, J.DEAD)),
+                name='work_queue_record_status',
+            ),
+            models.UniqueConstraint(
+                KeyTextTransform('key', 'data'), condition=Q(data__status__in=(J.QUEUED, J.RUNNING)),
+                name='one_live_work_queue_job_key',
+            ),
+        ]

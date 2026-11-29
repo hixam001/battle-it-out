@@ -22,7 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-403 / CN-123 migrates work queue jobs, leases and incidents to optional PostgreSQL storage.
 - BIO-403 / CN-122 migrates private notification transactions to optional PostgreSQL storage.
+  PR #130 merged into `main` at `8877805` after its hosted checks passed.
 - BIO-403 / CN-121 adds PostgreSQL email-alert receipt storage and a repeatable import.
   PR #129 merged into `main` at `124ec84` after its hosted checks passed.
 - BIO-EPIC-00 / CN-120 reconciles the verified development and remaining Jira scopes.
@@ -545,6 +547,7 @@ configuration remain BIO-804 work.
    operational failed-email alert receipt retention still needs policy. CN-121
    adds optional PostgreSQL receipt storage and an idempotent import.
    CN-083 exercises replacement across both expired leases with fixture games.
+   CN-123 adds PostgreSQL queue persistence, legacy import and lease recovery.
    CN-092 verifies two queued tournaments on one real worker and isolated archive.
    CN-116 stops that worker during a real game and drains before replacement.
    CN-097 adds local preflight for the configured runtime, trial map and sandbox.
@@ -2261,3 +2264,24 @@ queue matrix ran 183 tests on each exact Python patch with two expected
 real-engine skips. All 91 requirement rows, nine backlog categories and
 42 open Jira items remain. Other legacy stores, further relational schema,
 production provider and rollout remain open.
+
+PR #130 merged into `main` at `8877805` after hosted verification.
+The first hosted run exposed browser fixture state created by a new HTTP
+test. The test was isolated and the final local 166 Django and all 35
+Chromium cases passed before the successful hosted rerun.
+
+## CN-123 continuation evidence
+
+BIO-403 starts `BIO-403-migrate-work-queue` at `124ec84` and incorporates
+`8877805`. A repeatable import preserves job identities, queues, claims and
+incidents. A row lock serializes domain transactions and a partial unique
+index rejects a second live job for a work key. The notifications backend
+uses the same transaction implementation.
+
+All 169 Django cases and the system and migration checks passed.
+The real worker, maintenance, restart and archive rehearsal passed in
+69.445 seconds with queue, notifications and alert receipt storage in
+PostgreSQL. The default backend suite ran 183 cases on each exact patch
+with two expected engine skips. All 91 requirement rows, nine backlog
+categories and 42 open Jira items remain. The remaining legacy stores and
+production database and capacity evidence remain open.

@@ -260,6 +260,11 @@ locked roster's member/captain role. A grant cannot create a team membership.
                                                        team.
   ----------------------------------------------------------------------------
 
+The optional CN-123 work queue uses a PostgreSQL state row and job records.
+The transaction preserves queue order, leases, incident history and job
+results. A partial unique index enforces one queued or running job per
+work key. Match and bracket storage follow their existing legacy format.
+
 ### 2.5 Notifications, audit, deletion, incidents
 
 The CN-122 PostgreSQL migration stores the existing notification, inbox,
