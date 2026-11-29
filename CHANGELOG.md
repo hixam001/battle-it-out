@@ -6,6 +6,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- **PostgreSQL replay index (BIO-403, CN-131)** preserves artifact metadata,
+  archive state and purge and incident history.
+
 - **PostgreSQL submission registry (BIO-403, CN-130)** preserves versions,
   validation history, upload receipts, check claims and tournament pins.
 

@@ -41,9 +41,12 @@ from pathlib import Path
 from typing import BinaryIO, Callable
 
 from . import orchestrator as O
+from .postgres_store import PostgresRecordStore
 from .store import JsonFileStore
 
 INDEX_SCHEMA = 1
+REPLAY_INDEX_DATABASE = "BIO_REPLAY_INDEX_DSN"
+REPLAY_INDEX_SECTIONS = ("replays", "tournaments")
 REPLAY_FORMAT = "bc26"                      # the engine's own format (DEC-10 recommendation, interim)
 GZIP_MAGIC = b"\x1f\x8b"
 # Not a product limit: only a ceiling so a broken worker cannot fill the disk. A real cap needs a benchmark.
@@ -116,10 +119,24 @@ def _index_ok(state) -> bool:
 
 
 class ReplayIndex(JsonFileStore):
-    """The replay index: same lock, atomic write and 'a damaged file is never an empty one' rules as the
-    match store, with its own layout. Replace with database tables later (DEC-11)."""
+    """The default private file index."""
     _empty = staticmethod(_empty_index)
     _layout_ok = staticmethod(_index_ok)
+
+    @classmethod
+    def at(cls, path: Path) -> ReplayIndex | PostgresReplayIndex:
+        dsn = os.environ.get(REPLAY_INDEX_DATABASE)
+        return PostgresReplayIndex(dsn, path) if dsn else cls(path)
+
+
+class PostgresReplayIndex(PostgresRecordStore):
+    def __init__(self, dsn: str, path: Path):
+        super().__init__(
+            dsn, "webapp_replayindexstate", "webapp_replayindexrecord",
+            REPLAY_INDEX_SECTIONS, _index_ok, json_columns=True,
+        )
+        # Maintenance uses this filename to locate the existing per-tournament purge lock.
+        self.path = Path(path)
 
 
 def _check_id(kind: str, value) -> str:
@@ -131,7 +148,7 @@ def _check_id(kind: str, value) -> str:
 class Vault:
     """Files under `root/<tournament>/<match>.bc26`, folders 0700, files 0600, plus the index."""
 
-    def __init__(self, root: Path, index: ReplayIndex, *, worker_matches: Path | None = None):
+    def __init__(self, root: Path, index: ReplayIndex | PostgresReplayIndex, *, worker_matches: Path | None = None):
         self.root = Path(root)
         self.index = index
         self.worker_matches = Path(worker_matches) if worker_matches is not None else None

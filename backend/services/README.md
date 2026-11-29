@@ -200,6 +200,25 @@ Validate source hashes and a scoped download before restarting. An identical
 import can be repeated, and the command refuses to replace changed target
 state. Use `import_submission_registry --empty` for a new installation.
 
+### PostgreSQL replay index rehearsal
+
+The web application, worker and housekeeping can share the replay index
+in PostgreSQL (CN-131). Apply migration `0009_replay_index_store`, stop
+index writers and use the same `BIO_REPLAY_INDEX_DSN` in their protected
+environments.
+
+```bash
+backend/.venvs/web/bin/python backend/webapp/manage.py import_replay_index \
+  /private/service-state/replays.json
+```
+
+Use `import_replay_index --empty` for a new installation. An identical
+import can be repeated, and changed target state is preserved. Keep the
+existing private replay folders and local lock directory in the service
+data root. The migration preserves archive markers and purge history.
+Housekeeping still removes a restored replay belonging to an archived
+tournament.
+
 ### PostgreSQL email-alert receipt rehearsal
 
 The alerts role and Admin Operations can share the PostgreSQL receipt table

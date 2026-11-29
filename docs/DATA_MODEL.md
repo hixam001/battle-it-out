@@ -277,6 +277,11 @@ serializes updates and retains upload receipts with escaped separators,
 audit and incidents. Existing private source folders remain authoritative
 for bytes and are verified against the recorded hashes.
 
+The optional CN-131 replay index stores match artifact records and
+tournament archive and purge state under a shared PostgreSQL transaction.
+Replay bytes and the per-tournament purge lock stay at the private
+service root. Incident history stays in the index state row.
+
 The optional CN-123 work queue uses a PostgreSQL state row and job records.
 The transaction preserves queue order, leases, incident history and job
 results. A partial unique index enforces one queued or running job per
