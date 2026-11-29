@@ -1440,3 +1440,12 @@ Decisions from the owner that change or narrow what the requirement documents (P
   recorded digest, bytes and timestamp intact.
 - The earlier archive refusal and cleanup still apply when the archive
   starts during a copy.
+
+## CN-130 — PostgreSQL submission registry
+
+- **BIO-403 / BIO-505:** Optional PostgreSQL storage preserves historical
+  versions, validation and claim state, upload receipts, team state, pins
+  and audit. Private source files continue to use the existing folders.
+- Apply migration `0008_submission_registry_store`, import the private
+  registry and configure `BIO_SUBMISSION_REGISTRY_DSN` consistently across
+  web and services. Readiness checks this database when enabled.

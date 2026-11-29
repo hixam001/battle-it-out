@@ -2355,3 +2355,21 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Updated test plan, coverage, Jira, CN-129, changelog and memory. All
   nine backlog categories and 42 Jira items remain. Production retention
   and recovery are open.
+
+- PR #137 merged into `main` at `5a8deac` after its hosted checks passed.
+
+### 2026-11-29 — BIO-403 / BIO-505 PostgreSQL submission registry
+
+- Started `BIO-403-migrate-submission-registry` at `ad189e0` and rebased
+  to `5a8deac`. The registry adapter, migration and import
+  preserve versions, validation, pins, idempotency and audit. Immutable
+  source files remain in the existing private folders.
+- All 182 Django cases passed. Existing upload receipts and
+  pinned files survive import and restart. Concurrent retries create
+  one version. A child exits after writing a file but before SQL commit,
+  and the retry safely reuses the uncommitted version's path.
+- System and migration checks passed. The real two-tournament worker
+  drain, restart and archive passed with six optional PostgreSQL stores.
+- Updated the service and recovery runbooks, data model, coverage, Jira,
+  test plan, CN-130, changelog and memory. All nine backlog categories
+  and 42 Jira items remain. Production storage and rollout stay open.

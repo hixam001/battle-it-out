@@ -41,11 +41,14 @@ from pathlib import Path
 from typing import Callable
 
 from backend.bot_validator import validator as V
+from backend.match_orchestrator.postgres_store import PostgresRecordStore
 from backend.match_orchestrator.store import JsonFileStore
 from backend.submission_check import trial as T
 from backend.submission_bundle import bundle as BU
 
 SCHEMA = 1
+REGISTRY_DATABASE = "BIO_SUBMISSION_REGISTRY_DSN"
+REGISTRY_SECTIONS = ("submissions", "teams", "pins")
 STORED_NAME = "bot.py"
 # Interim, not a product decision (the PRD gives no size): a bot file of this size is already very large.
 MAX_UPLOAD_BYTES = 256 * 1024
@@ -145,13 +148,23 @@ class RegistryStore(JsonFileStore):
     _layout_ok = staticmethod(_state_ok)
 
 
+class PostgresRegistryStore(PostgresRecordStore):
+    def __init__(self, dsn: str):
+        # The metadata contains string keys with an escaped NUL from older upload receipts.
+        super().__init__(
+            dsn, "webapp_submissionregistrystate", "webapp_submissionregistrystorerecord",
+            REGISTRY_SECTIONS, _state_ok, json_columns=True,
+        )
+
+
 class Registry:
     def __init__(self, root: Path, store_path: Path, *, max_bytes: int = MAX_UPLOAD_BYTES,
                  max_versions: int = MAX_VERSIONS_PER_TEAM):
         """`root` holds one folder per submission (`root/<submission id>/bot.py`), so it can be the
         `bots_dir` of the match runner as it is. Keep it outside the web root and private."""
         self.root = Path(root)
-        self.store = RegistryStore(store_path)
+        dsn = os.environ.get(REGISTRY_DATABASE)
+        self.store = PostgresRegistryStore(dsn) if dsn else RegistryStore(store_path)
         self.max_bytes = max_bytes
         self.max_versions = max_versions
         self.root.mkdir(mode=0o700, parents=True, exist_ok=True)

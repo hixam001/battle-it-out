@@ -7,6 +7,7 @@ from django.db.models.fields.json import KeyTextTransform
 
 from backend.notifications.store import RECORD_SECTIONS, SCHEMA as NOTIFICATION_SCHEMA
 from backend.registration import registration as G
+from backend.submission_registry import registry as R
 from backend.tournaments import tournaments as T
 from backend.work_queue import jobs as J
 
@@ -198,4 +199,30 @@ class RegistrationStoreRecord(models.Model):
             models.CheckConstraint(condition=Q(section__in=G.REGISTRATION_SECTIONS),
                                    name='registration_store_record_section'),
             models.UniqueConstraint(fields=['section', 'record_key'], name='one_registration_store_record'),
+        ]
+
+
+class SubmissionRegistryState(models.Model):
+    id = models.SmallIntegerField(primary_key=True)
+    metadata = LegacyJsonField()
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(id=1), name='single_submission_registry_state'),
+        ]
+
+
+class SubmissionRegistryStoreRecord(models.Model):
+    state = models.ForeignKey(SubmissionRegistryState, on_delete=models.PROTECT, db_index=False)
+    section = models.CharField(max_length=11)
+    record_key = models.CharField(max_length=64)
+    data = LegacyJsonField()
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(section__in=R.REGISTRY_SECTIONS),
+                name='submission_registry_record_section',
+            ),
+            models.UniqueConstraint(fields=['section', 'record_key'], name='one_submission_registry_record'),
         ]

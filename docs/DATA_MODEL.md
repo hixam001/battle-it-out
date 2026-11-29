@@ -271,6 +271,12 @@ stored as hashes. The separate relational roster schema remains planned.
                                                        team.
   ----------------------------------------------------------------------------
 
+The optional CN-130 submission registry stores version metadata, team
+state and immutable tournament pins as PostgreSQL records. Its state row
+serializes updates and retains upload receipts with escaped separators,
+audit and incidents. Existing private source folders remain authoritative
+for bytes and are verified against the recorded hashes.
+
 The optional CN-123 work queue uses a PostgreSQL state row and job records.
 The transaction preserves queue order, leases, incident history and job
 results. A partial unique index enforces one queued or running job per

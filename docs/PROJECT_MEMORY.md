@@ -22,7 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-403 / CN-130 stores submission versions, validation and pins in optional PostgreSQL storage.
 - BIO-606 / CN-129 preserves the first replay committed during concurrent collection.
+  PR #137 merged into `main` at `5a8deac` after its hosted checks passed.
 - BIO-404 / CN-128 includes configured PostgreSQL service stores in web readiness.
   PR #136 merged into `main` at `0ad947e` after its hosted checks passed.
 - BIO-403 / CN-127 migrates official roster and registration state to optional PostgreSQL storage.
@@ -540,6 +542,7 @@ configuration remain BIO-804 work.
    503 envelope for PostgreSQL operational failures in API views. CN-126
    migrates tournament state, idempotency and deadline notice receipts.
    CN-127 migrates roster, invitations, memberships and claim-attempt state.
+   CN-130 migrates submission metadata and retains private source files.
    CN-026's full administration
    proposal remains open. CN-051 adds a PostgreSQL readiness probe with
    verified unavailable/recovery behavior. Worker and deployment monitoring
@@ -2406,3 +2409,20 @@ All 44 cases passed with the native integration enabled on Python 3.15
 (11.908 seconds, zero skips). The 42 open Jira items, nine backlog
 categories and all 91 requirement rows remain. Replay indexing,
 target-host recovery and production retention stay open.
+
+PR #137 merged into `main` at `5a8deac` after its hosted checks passed.
+
+## CN-130 continuation evidence
+
+BIO-403 starts `BIO-403-migrate-submission-registry` at `ad189e0`
+and rebases onto `5a8deac`. PostgreSQL stores version
+metadata, leases, validation, team state, pins and audit. Existing
+upload receipt keys round-trip through PostgreSQL json. Source bytes
+continue to use private, hash-checked files.
+
+All 182 Django cases plus system and migration checks
+passed. A disposable native worker drain, restart and archive passed
+with all six configured stores in PostgreSQL in 56.934 seconds.
+All 91 coverage rows, nine backlog categories and 42 Jira items remain.
+The replay vault index, match and bracket adapters and production private
+storage and rollout remain open.
