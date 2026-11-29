@@ -22,7 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-EPIC-00 / CN-120 reconciles the verified development and remaining Jira scopes.
 - BIO-708 / CN-119 fixes automated contrast, mobile target and keyboard-scroll findings.
+  PR #127 merged into `main` at `067118b` after its hosted checks passed.
 - BIO-804 / CN-118 adds no-skip native live verification to routine engine smoke.
   PR #126 merged into `main` at `4671d85` after its hosted checks passed.
 - BIO-710 / CN-117 keeps scoped match metadata readable when live snapshots are damaged.
@@ -500,7 +502,10 @@ in temporary directories; existing user replays were preserved.
 ## Complete remaining backlog
 
 This list reconciles Claude's `project-unimplemented-backlog.md` after CN-025
-with current code and the coverage matrix; nothing here is closed by intake.
+with current code and the coverage matrix. The local Jira table has 59 keys,
+including 17 implemented scopes and 42 open items. BIO-102 and BIO-304
+are among the 17 implemented scopes. Production runtime approval and Java
+configuration remain BIO-804 work.
 
 1. **Backend foundation (epic 04):** full schema/migrations and replacement
    of legacy JSON stores; pagination/global idempotency/concurrency, remaining
@@ -2194,3 +2199,19 @@ Two targeted Chromium cases, the 38 scans, 158 Django cases and the
 production build passed before reconciliation. All 91 requirement statuses,
 nine backlog categories and 42 Jira items remain. Manual accessibility,
 screen-reader review and full flow acceptance stay open.
+
+PR #127 merged into `main` at `067118b` after hosted verification.
+
+## CN-120 continuation evidence
+
+BIO-EPIC-00 starts `BIO-EPIC-00-reconcile-verified-backlog` at `dd15ac7`
+and incorporates `067118b`. Reconciled all 59 proposed Jira rows and
+confirmed 17 implemented scopes and 42 open items across nine backlog
+categories. The updated tracker records BIO-102 and BIO-304 as verified
+development work, with production runtime and deployment tracked in BIO-804.
+
+All 36 pinned-map and real tournament integration cases passed on Python
+3.15.2 and JDK 21 with no skips. The exact hosted matrix recorded 803 cases
+without skips per runtime before this docs task. The requirement matrix
+retains 26 DONE, 56 PARTIAL and 9 TODO. The external Jira keys, production
+runtime approval, target host and independent review remain open.

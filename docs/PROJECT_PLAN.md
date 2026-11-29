@@ -101,7 +101,11 @@ flowchart LR
   E7 --> E8[EPIC-08<br/>QA + pilot + launch]
 ```
 
-### 6.1 Current status (as of 2026-11-25)
+### 6.1 Current status
+
+As of 2026-11-29, the local stack includes Django/DRF and PostgreSQL identity, audit and dispute features, the React console and landing page, and configured worker and maintenance commands. The libraries still use JSON stores for execution, registration, tournaments and notifications. The [coverage matrix](REQUIREMENTS_COVERAGE.md) records 26 done, 56 partial and 9 TODO requirements. The [local tracker](JIRA_BREAKDOWN.md) records 17 implemented scopes and 42 open items.
+
+#### Baseline on 2026-11-25
 
 **The execution foundation (BIO-EPIC-00 to BIO-EPIC-03) is built as tested libraries; the platform around it (BIO-EPIC-04 and later) is not.** The source of truth is [`REQUIREMENTS_COVERAGE.md`](REQUIREMENTS_COVERAGE.md): 17 requirements done, 50 partial, 19 not built, 5 deferred (of 91).
 
@@ -112,22 +116,22 @@ Built and tested (evidence: change notices CN-001 to CN-025, pull requests #1 to
 - Tournament lifecycle and deadline timer, roster, invitation codes and registration, notifications and their sources.
 - All of the above are **libraries with JSON-file stores**: no HTTP API, database, accounts, website, running services or worker image exist.
 
-Open work is tracked in `JIRA_BREAKDOWN.md` and `PROJECT_MEMORY.md`. The whole backend suite ran locally on Python 3.12, 3.13, 3.14 and 3.15 on 2026-11-25 (CN-025). CI covers the frontend build, backend unit matrix, Django and browser suites, and real-engine replay smoke (CN-075–078/082). CN-090 adds on-demand full engine integration on each locked Python family. Deployment and the supported OS matrix remain BIO-804 work.
+The full backend suite ran locally on Python 3.12, 3.13, 3.14 and 3.15 on 2026-11-25 (CN-025). The hosted matrix then passed 803 cases without skips on each exact patch (CN-113/118). CI covers the frontend build, backend unit matrix, Django/browser suites and real-engine live and replay smoke. Deployment and the supported OS matrix remain BIO-804 work.
 
 ### 6.2 Recommended next work (in order)
 
-The proposed tasks, their dependencies and the order they allow are in [`JIRA_BREAKDOWN.md`](JIRA_BREAKDOWN.md). In short: (1) the owner answers DEC-11 so that BIO-EPIC-04 can start, and the decisions that block the open parts of BIO-EPIC-02 and BIO-EPIC-03 (DEC-04, DEC-06, DEC-14); (2) stack-neutral work meanwhile (the API contract gap for users, roles and Organizer assignments, service wiring, licensing and runbook text); (3) the backend foundation, then the endpoints of BIO-EPIC-05 and BIO-EPIC-06, then the website, then the launch gate.
+The [local tracker](JIRA_BREAKDOWN.md) records the remaining work and dependencies. Legacy-store migration, public account and registration flows, lifecycle screens, and full usability and reliability evidence remain. The execution gate needs the target benchmark and independent review, plus the engine-seed, house-bot and qualification-draw decisions. Production launch depends on provider selection, target-host evidence and reviewed pilot and recovery plans.
 
 ## 7. Decisions needed before work can proceed
 
 | Needed before | Decision | Source |
 |---|---|---|
-| BIO-EPIC-01 | Exact Python 3.13 patch version and supported OS matrix | DEC-03 |
+| Production worker | Approved Python patch policy and supported OS matrix | DEC-03 |
 | BIO-EPIC-02 | Numeric time, memory and instruction limits (benchmark first); upload size cap (the import policy is decided: CN-004) | DEC-04, R3 |
 | BIO-EPIC-02/03 | Retry cap: 10 total attempts (recommended) or 10 retries after the first | DEC-05 |
 | BIO-EPIC-03 | House-bot bracket algorithm; qualification-draw inputs and randomness audit | DEC-06, DEC-14 |
 | BIO-EPIC-03 | Replay format and browser playback | DEC-10 |
-| BIO-EPIC-04 | Stack, hosting, email provider, object storage; auth/session model; pagination style | DEC-11 + API contract §9 |
+| Production hosting and remaining API policy | Hosting, email provider, object storage, session policy and pagination contract. Django/DRF, PostgreSQL and React/TypeScript are approved (CN-028) | DEC-11 + API contract §9 |
 | BIO-EPIC-05 | Invitation code granularity; who may upload (captain-only recommended); team size and captain rules; roster file format; upload size cap | DEC-01, DEC-02, DEC-12 |
 | BIO-EPIC-06 | Captain deleted with no successor; config-freeze deadline; account recovery and disputes; source retention | DEC-07, DEC-08, DEC-13 |
 | Before any code is published or served | **Open licensing items** (R5): Java engine confirmation, copyright holder, participant terms | new |
