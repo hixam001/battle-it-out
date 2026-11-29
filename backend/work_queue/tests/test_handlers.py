@@ -18,6 +18,7 @@ import unittest
 from pathlib import Path
 
 from backend.match_orchestrator import bracket as B, orchestrator as O
+from backend.match_orchestrator.match_store import match_store
 from backend.match_orchestrator.store import JsonFileStore
 from backend.match_orchestrator.tests.test_bracket import MAPS, lower_wins, teams
 from backend.match_orchestrator.tests.test_tiebreak import PLATFORM
@@ -47,7 +48,7 @@ def exit_during_game_attempt(data_dir, started_at):
     def exit_worker(_context):
         os._exit(73)
 
-    store = JsonFileStore(data_dir / "matches.json")
+    store = match_store(data_dir / "matches.json")
     queue = J.JobQueue(data_dir / "queue.json")
     now = Clock(started_at)
     handler = H.run_round_handler(store, exit_worker, now=now, lease_seconds=120)
@@ -186,7 +187,7 @@ class CheckJobs(Base):
 class RoundJobs(Base):
     def setUp(self):
         super().setUp()
-        self.store = JsonFileStore(self.dir / "matches.json")
+        self.store = match_store(self.dir / "matches.json")
         B.create_bracket(self.store, "b1", teams(4), MAPS, rng=random.Random(1))
         self.games = []
 

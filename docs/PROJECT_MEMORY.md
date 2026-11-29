@@ -22,7 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-802 / CN-135 verifies worker-loss recovery across PostgreSQL queue and match leases.
 - BIO-803 / CN-134 restores all eight PostgreSQL stores and the private file archive.
+  PR #142 merged into `main` at `4542580` after its docs-only verification.
 - BIO-804 / CN-133 verifies the native service lifecycle using all eight PostgreSQL stores in routine CI.
   PR #141 merged into `main` at `71b995d` after its hosted checks passed.
 - BIO-403 / CN-132 stores matches, brackets, series and map pools in optional PostgreSQL storage.
@@ -579,6 +581,8 @@ configuration remain BIO-804 work.
    operational failed-email alert receipt retention still needs policy. CN-121
    adds optional PostgreSQL receipt storage and an idempotent import.
    CN-083 exercises replacement across both expired leases with fixture games.
+   CN-135 verifies the same worker-loss case with PostgreSQL queue and match
+   records, including stale delivery and preserved pinned inputs.
    CN-123 adds PostgreSQL queue persistence, legacy import and lease recovery.
    CN-092 verifies two queued tournaments on one real worker and isolated archive.
    CN-116 stops that worker during a real game and drains before replacement.
@@ -2516,3 +2520,20 @@ with the default JSON store copies outside the running fixture. The 42 open
 Jira items, nine backlog categories and 91 requirement rows remain.
 Target-host scheduling, retention, recovery objectives and production
 rollback approval stay open.
+
+PR #142 merged into `main` at `4542580` after its docs-only verification.
+
+## CN-135 continuation evidence
+
+BIO-802 starts `BIO-802-verify-sql-worker-redelivery` at `582d195` and
+incorporates `4542580`. The existing simulated game crash
+runs against migrated queue and match stores in a test database.
+The replacement defers until the original match lease expires, then
+records worker loss, preserves pinned inputs and advances each winner
+once. A second queue delivery leaves the PostgreSQL match and bracket
+state identical.
+
+All 189 Django cases and system and migration checks passed. The 42 open
+Jira items, nine categories and all 91 requirement rows remain. Hard
+interruption with a native process on the target host and throughput
+acceptance require separate verification.

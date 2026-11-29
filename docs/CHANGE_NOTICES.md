@@ -1486,3 +1486,12 @@ Decisions from the owner that change or narrow what the requirement documents (P
   state, the hashes of the scoped submission and replay downloads and
   the official log. An archived replay copied back into the restored
   fixture remained inaccessible and housekeeping removed it.
+
+## CN-135 — PostgreSQL worker-loss regression
+
+- **BIO-802:** The existing worker-loss fixture now runs against
+  configured PostgreSQL queue and match storage in Django integration
+  checks, alongside its regular file-mode run in the backend matrix.
+- A subprocess exits after both claims have committed. Its replacement
+  waits for the match lease, records worker loss and completes the round.
+  Replaying the queue job changes no official result or advancement.

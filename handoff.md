@@ -2434,3 +2434,18 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Updated the runbook, coverage, test plan, Jira, CN-134 and memory. All
   nine backlog categories and 42 Jira items remain. Production backup
   retention, recovery objectives and target-host rehearsals remain open.
+
+- PR #142 merged into `main` at `4542580` after its docs-only verification.
+
+### 2026-11-29 — BIO-802 PostgreSQL worker-loss recovery
+
+- Started `BIO-802-verify-sql-worker-redelivery` at `582d195` and
+  incorporated `4542580`. The existing worker-loss fixture
+  runs in a disposable PostgreSQL-backed Django test as well as the
+  file-backed library matrix.
+- The replacement waits across both leases, keeps pinned inputs,
+  records worker loss, completes the round once and advances each
+  winner once. A repeat delivery leaves match state unchanged.
+- All 189 Django cases and system and migration checks passed.
+  Updated requirement coverage, reliability test plan, Jira, CN-135
+  and memory. All nine categories and 42 Jira items remain.
