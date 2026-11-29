@@ -17,6 +17,36 @@ class OrganizerAssignment(models.Model):
     class Meta:
         constraints = [models.UniqueConstraint(fields=['user', 'tournament_id'], condition=Q(active=True), name='one_live_assignment')]
 
+
+class NotificationState(models.Model):
+    id = models.SmallIntegerField(primary_key=True)
+    metadata = models.JSONField()
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(id=1), name='single_notification_state'),
+            models.CheckConstraint(
+                condition=Q(metadata__has_key='schema', metadata__schema=1), name='notification_state_schema',
+            ),
+        ]
+
+
+class NotificationStoreRecord(models.Model):
+    state = models.ForeignKey(NotificationState, on_delete=models.PROTECT, db_index=False)
+    section = models.CharField(max_length=16)
+    record_key = models.CharField(max_length=128)
+    data = models.JSONField()
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(section__in=('notifications', 'inbox', 'preferences', 'deliveries')),
+                name='notification_store_record_section',
+            ),
+            models.UniqueConstraint(fields=['section', 'record_key'], name='one_notification_store_record'),
+        ]
+
+
 class Dispute(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tournament_id = models.CharField(max_length=128)
