@@ -6,6 +6,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- **PostgreSQL worker preflight (BIO-409, CN-136)** checks the enabled
+  worker stores and their required initialization before service startup.
+
 - **Native PostgreSQL worker smoke (BIO-804, CN-133)** exercises all eight
   configured stores through a real worker drain, restart and archive.
 

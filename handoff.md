@@ -2449,3 +2449,18 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - All 189 Django cases and system and migration checks passed.
   Updated requirement coverage, reliability test plan, Jira, CN-135
   and memory. All nine categories and 42 Jira items remain.
+
+- PR #143 merged into `main` at `640c280` after its hosted checks passed.
+
+### 2026-11-29 — BIO-409 / BIO-802 Worker PostgreSQL preflight
+
+- Started `BIO-409-check-worker-postgres-dependencies` at `4b7f8f2` and
+  incorporated `640c280`. Worker and web now use the same
+  read-only PostgreSQL probe. The worker checks the stores used for jobs.
+- The real CLI distinguished uninitialized, ready and offline
+  PostgreSQL stores, recovered after reconnection and created no service
+  files. All 190 Django cases and schema checks passed. The four local
+  family runs passed 20 service unit cases each.
+- Updated API contract, service and recovery runbooks, test plan, coverage,
+  Jira, CN-136, changelog and memory. All nine backlog categories and
+  42 Jira items remain. Production monitoring and rollout stay open.

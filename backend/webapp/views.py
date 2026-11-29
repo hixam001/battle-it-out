@@ -10,6 +10,7 @@ import stat
 import time
 from datetime import UTC, datetime, timedelta
 from django.apps import apps
+from django.conf import settings
 from django.contrib.auth import authenticate, login, logout, get_user_model
 from django.db import connections, transaction
 from django.http import FileResponse, JsonResponse, HttpResponse
@@ -17,18 +18,17 @@ from django.middleware.csrf import get_token
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from django.views.decorators.http import require_http_methods
-from psycopg import DatabaseError as PostgresError, connect, sql
+from psycopg import DatabaseError as PostgresError, connect
 from rest_framework.decorators import api_view, permission_classes, parser_classes, renderer_classes
 from rest_framework.parsers import JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny
 from rest_framework.exceptions import NotFound, PermissionDenied, UnsupportedMediaType, ValidationError
 from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
-from backend.match_orchestrator import match_store as MS, replays as P
-from backend.match_orchestrator.postgres_store import store_connection
-from backend.match_orchestrator.store import StoreUnavailable
+from backend.match_orchestrator import replays as P
+from backend.match_orchestrator.postgres_store import postgres_targets_ready
 from backend.registration import registration as G
-from backend.services.email_alert_receipts import POSTGRES_ENV as EMAIL_RECEIPTS_DATABASE
+from backend.services.storage_readiness import service_postgres_targets
 from backend.submission_registry import registry as R
 from backend.submission_bundle import bundle as BU
 from backend.tournament_flow import flow as F
@@ -37,14 +37,7 @@ from backend.notifications import notifications as N
 from backend.tournaments import tournaments as T
 from . import domain as D
 from . import results as Results
-from .models import (
-    AuditEvent, Dispute, DisputeEvent, EmailAlertReceipt, LoginAttempt,
-    MatchOrchestrationRecord, MatchOrchestrationState, NotificationState,
-    NotificationStoreRecord, Receipt, RegistrationState, RegistrationStoreRecord,
-    ReplayIndexRecord, ReplayIndexState, SubmissionRegistryState,
-    SubmissionRegistryStoreRecord, TournamentState, TournamentStoreRecord,
-    WorkQueueRecord, WorkQueueState,
-)
+from .models import AuditEvent, Dispute, DisputeEvent, LoginAttempt, Receipt
 
 
 def private(body, status=200):
@@ -57,38 +50,6 @@ def private(body, status=200):
 def health(request):
     """Process liveness only: no accounts, database, legacy stores or engine work."""
     return JsonResponse({'status': 'ok'})
-
-
-def _configured_stores_ready():
-    stores = (
-        (J.QUEUE_DATABASE, WorkQueueState, WorkQueueRecord),
-        (N.NOTIFICATION_DATABASE, NotificationState, NotificationStoreRecord),
-        (T.TOURNAMENT_DATABASE, TournamentState, TournamentStoreRecord),
-        (G.REGISTRATION_DATABASE, RegistrationState, RegistrationStoreRecord),
-        (R.REGISTRY_DATABASE, SubmissionRegistryState, SubmissionRegistryStoreRecord),
-        (P.REPLAY_INDEX_DATABASE, ReplayIndexState, ReplayIndexRecord),
-        (MS.MATCH_DATABASE, MatchOrchestrationState, MatchOrchestrationRecord),
-        (EMAIL_RECEIPTS_DATABASE, None, EmailAlertReceipt),
-    )
-    groups = {}
-    for env, state, records in stores:
-        dsn = os.environ.get(env)
-        if dsn:
-            groups.setdefault(dsn, []).append((state, records))
-
-    for dsn, group in groups.items():
-        with store_connection(dsn) as probe:
-            probe.execute('SET LOCAL statement_timeout = 2000')
-            for state, records in group:
-                # Check the table and read grant without reading private data.
-                probe.execute(sql.SQL('SELECT * FROM {} LIMIT 0').format(
-                    sql.Identifier(records._meta.db_table),
-                ))
-                if state and not probe.execute(sql.SQL(
-                    'SELECT EXISTS (SELECT metadata FROM {} WHERE id = 1)'
-                ).format(sql.Identifier(state._meta.db_table))).fetchone()[0]:
-                    return False
-    return True
 
 
 @require_http_methods(['GET', 'HEAD'])
@@ -118,9 +79,10 @@ def readiness(request):
             ''', (history_tables, tables))
             if not cursor.fetchone()[0]:
                 return JsonResponse({}, status=503)
-        if not _configured_stores_ready():
-            return JsonResponse({}, status=503)
-    except (PostgresError, StoreUnavailable):
+    except PostgresError:
+        return JsonResponse({}, status=503)
+    targets = service_postgres_targets(settings.BIO_DATA_DIR, include_email_alerts=True)
+    if not postgres_targets_ready(targets):
         return JsonResponse({}, status=503)
     return JsonResponse({'status': 'ready'})
 

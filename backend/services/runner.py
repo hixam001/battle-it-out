@@ -19,10 +19,12 @@ from typing import Callable
 
 from backend.match_orchestrator import maps as M, orchestrator as O, replays as P
 from backend.match_orchestrator.match_store import match_store
+from backend.match_orchestrator.postgres_store import postgres_targets_ready
 from backend.match_runner import launcher as L, sandbox
 from backend.notifications import notifications as N, sources as NS
 from backend.registration import registration as G
 from backend.services.email_alert_receipts import email_alert_receipts
+from backend.services.storage_readiness import service_postgres_targets
 from backend.submission_check.trial import DEFAULT_MAP
 from backend.submission_registry import registry as R
 from backend.tournament_flow import flow as F
@@ -93,7 +95,7 @@ def sandbox_starts(py: Path) -> bool:
 
 
 def check_worker(config: Config) -> dict:
-    """Check local worker prerequisites without opening service stores."""
+    """Check local worker prerequisites without creating service state."""
     lock = L.load_lock()
     py = L.resolve_python(config.python_version, None, lock)
     try:
@@ -112,6 +114,9 @@ def check_worker(config: Config) -> dict:
         "engine_catalogue": maps_ok,
         "sandbox": python_ok and sandbox_starts(py),
     }
+    targets = service_postgres_targets(config.data_dir)
+    if targets:
+        checks["postgres_stores"] = postgres_targets_ready(targets)
     return {"ready": all(checks.values()), "checks": checks}
 
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 from collections.abc import Callable
 from contextlib import contextmanager
+from dataclasses import dataclass, field
 
 from backend.match_orchestrator.store import StoreError, StoreUnavailable
 
@@ -20,6 +21,40 @@ def store_connection(dsn: str):
         raise StoreUnavailable("The PostgreSQL store is unavailable") from None
 
 
+@dataclass(frozen=True)
+class PostgresReadinessTarget:
+    dsn: str = field(repr=False)
+    record_table: str
+    state_table: str | None = None
+
+
+def postgres_targets_ready(targets: list[PostgresReadinessTarget]) -> bool:
+    if not targets:
+        return True
+    try:
+        from psycopg import DatabaseError, sql
+    except ImportError:
+        return False
+
+    groups = {}
+    for target in targets:
+        groups.setdefault(target.dsn, []).append(target)
+    try:
+        for dsn, group in groups.items():
+            with store_connection(dsn) as probe:
+                probe.execute("SET LOCAL statement_timeout = 2000")
+                for target in group:
+                    # Resolve tables and read grants without reading private business data.
+                    probe.execute(sql.SQL("SELECT * FROM {} LIMIT 0").format(sql.Identifier(target.record_table)))
+                    if target.state_table and not probe.execute(sql.SQL(
+                        "SELECT EXISTS (SELECT metadata FROM {} WHERE id = 1)"
+                    ).format(sql.Identifier(target.state_table))).fetchone()[0]:
+                        return False
+    except (DatabaseError, StoreUnavailable):
+        return False
+    return True
+
+
 class PostgresRecordStore:
     def __init__(self, dsn: str, state_table: str, record_table: str, sections: tuple[str, ...],
                  validate: Callable[[object], bool], *, optional_sections: tuple[str, ...] = (),
@@ -31,6 +66,9 @@ class PostgresRecordStore:
         self._optional_sections = optional_sections
         self._validate = validate
         self._json_columns = json_columns
+
+    def readiness_target(self) -> PostgresReadinessTarget:
+        return PostgresReadinessTarget(self._dsn, self._record_table, self._state_table)
 
     def _json(self, value):
         from psycopg.types.json import Json, Jsonb

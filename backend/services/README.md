@@ -37,11 +37,14 @@ remains an incident for the next pass; it does not stop other tournaments.
 
 `check-worker` verifies the configured Python family and pinned packages,
 the engine JAR SHA-256, the default trial map and a minimal Python start
-in the sandbox. It prints JSON with `ready` and four checks. A missing
-or changed release file fails `engine_artifact`. A missing JAR or damaged
-map fails `engine_catalogue`. A failing check exits 2. The command uses
-no service stores or adapters. Use the existing engine smoke test to verify
-Gradle game startup and the full match path.
+in the sandbox. It prints JSON with `ready` and the check results.
+With PostgreSQL worker stores enabled, `postgres_stores` reports whether
+their required tables and initial state are readable (CN-136). Run the
+check in the configured service environment with psycopg installed.
+Failed checks exit 2. A missing or changed JAR fails `engine_artifact`,
+and a damaged map catalogue fails `engine_catalogue`. The preflight
+creates no service state. The engine smoke test also verifies Gradle game
+startup and the full match path.
 
 Copy [config.example.json](config.example.json) to an operator-owned location
 and set paths. Paths are absolute or relative to the **configuration file**.

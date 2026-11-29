@@ -1495,3 +1495,12 @@ Decisions from the owner that change or narrow what the requirement documents (P
 - A subprocess exits after both claims have committed. Its replacement
   waits for the match lease, records worker loss and completes the round.
   Replaying the queue job changes no official result or advancement.
+
+## CN-136 — Worker PostgreSQL dependency preflight
+
+- **BIO-409 / BIO-802:** `check-worker` reports the readability and
+  initialization of configured PostgreSQL stores used by the worker.
+  It shares the probe logic with web readiness.
+- Email-alert receipt storage is checked by web readiness for
+  Operations and belongs to the alert service. The worker preflight
+  checks only the stores it needs to run jobs.

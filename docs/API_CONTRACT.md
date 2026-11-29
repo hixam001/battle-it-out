@@ -91,7 +91,9 @@ probe statement timeout is 2 seconds. Readiness returns
 required table, initial state row or history trigger returns a redacted
 `503 SERVICE_UNAVAILABLE`.
 Both paths use private/no-store and a fresh request ID. HEAD returns no body.
-Worker, engine, JSON-store and deployment readiness remain separate.
+The worker's `check-worker` command shares the read-only PostgreSQL
+probe for its configured dependencies (CN-136). Engine, JSON-store and
+deployment acceptance remain separate.
 The implemented `/auth/login/` takes JSON `username`/`password` (CN-028) and now
 returns `415` for unsupported request media types. CSRF refusals use the same
 JSON envelope without exposing origin/configuration diagnostics.

@@ -22,7 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-409 / CN-136 checks the configured worker PostgreSQL stores during preflight.
 - BIO-802 / CN-135 verifies worker-loss recovery across PostgreSQL queue and match leases.
+  PR #143 merged into `main` at `640c280` after its hosted checks passed.
 - BIO-803 / CN-134 restores all eight PostgreSQL stores and the private file archive.
   PR #142 merged into `main` at `4542580` after its docs-only verification.
 - BIO-804 / CN-133 verifies the native service lifecycle using all eight PostgreSQL stores in routine CI.
@@ -587,6 +589,8 @@ configuration remain BIO-804 work.
    CN-092 verifies two queued tournaments on one real worker and isolated archive.
    CN-116 stops that worker during a real game and drains before replacement.
    CN-097 adds local preflight for the configured runtime, trial map and sandbox.
+   CN-136 reuses the web's read-only PostgreSQL probes for configured
+   worker dependencies.
    CN-098 builds compatible live transport classes when the local compiler
    is newer than JDK 21.
    CN-100 uses the same preflight on the locked hosted engine test matrix.
@@ -2537,3 +2541,26 @@ All 189 Django cases and system and migration checks passed. The 42 open
 Jira items, nine categories and all 91 requirement rows remain. Hard
 interruption with a native process on the target host and throughput
 acceptance require separate verification.
+
+PR #143 merged into `main` at `640c280` after its hosted checks passed.
+
+## CN-136 continuation evidence
+
+BIO-409 starts `BIO-409-check-worker-postgres-dependencies` at `4b7f8f2`
+and incorporates `640c280`. When worker PostgreSQL storage is
+configured, the operator command checks the actual table targets and
+required initial row using the same Boolean probe as web readiness.
+The worker excludes the alerts-only receipt store, and the web checks it.
+
+The real CLI returned exit 2 before initialization, 0 after import, 2
+on a missing worker socket, and 0 after restoring the connection in a
+disposable cluster. JDK 21 and the pinned Python sandbox checks passed.
+At merged baseline `4b7f8f2`, the file-backed full engine run
+[46284718341](https://github.com/hixam001/battle-it-out/actions/runs/46284718341)
+passed 808 cases with zero skips on each locked Python patch.
+
+All 190 Django cases and system and migration checks passed. Each local
+Python family also passed 20 service units with the native case tested
+separately. All 42 open Jira items, 91 requirement rows and nine backlog
+categories remain. Target deployment, supervision and alert delivery
+still require their production decisions and acceptance.
