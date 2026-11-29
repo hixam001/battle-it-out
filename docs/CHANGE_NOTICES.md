@@ -1458,3 +1458,12 @@ Decisions from the owner that change or narrow what the requirement documents (P
   the private index and share `BIO_REPLAY_INDEX_DSN` across services.
 - Keep the existing replay vault and its local purge lock directory.
   Readiness checks the configured PostgreSQL index.
+
+## CN-132 — PostgreSQL match orchestration
+
+- **BIO-403 / BIO-802:** Apply migration `0010_match_orchestration_store`
+  and use `BIO_MATCH_STORE_DSN` to share match attempts and leases,
+  brackets, tie-break series, immutable map pools and incidents across
+  the web and worker. Existing match history imports intact.
+- Private attempt logs and replay bytes still follow the service root.
+  Readiness checks the enabled database. PostgreSQL use remains opt-in.

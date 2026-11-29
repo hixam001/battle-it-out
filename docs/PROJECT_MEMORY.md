@@ -22,7 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-403 / CN-132 stores matches, brackets, series and map pools in optional PostgreSQL storage.
 - BIO-403 / CN-131 stores replay indexing and purge history in optional PostgreSQL storage.
+  PR #139 merged into `main` at `582d195` after its hosted checks passed.
 - BIO-403 / CN-130 stores submission versions, validation and pins in optional PostgreSQL storage.
   PR #138 merged into `main` at `03bfa80` after its hosted checks passed.
 - BIO-606 / CN-129 preserves the first replay committed during concurrent collection.
@@ -545,6 +547,9 @@ configuration remain BIO-804 work.
    migrates tournament state, idempotency and deadline notice receipts.
    CN-127 migrates roster, invitations, memberships and claim-attempt state.
    CN-130 migrates submission metadata and retains private source files.
+   CN-132 brings the eight migrated stores together with PostgreSQL match,
+   bracket and series state. Production cutover and full relational
+   normalization remain open.
    CN-026's full administration
    proposal remains open. CN-051 adds a PostgreSQL readiness probe with
    verified unavailable/recovery behavior. Worker and deployment monitoring
@@ -2445,3 +2450,19 @@ two-tournament worker drain, restart and archive passed with all seven
 configured stores in PostgreSQL (57.340 seconds). The 42 open
 Jira items, nine backlog categories and all 91 requirement rows remain.
 Match/bracket storage, production private storage and rollout remain open.
+
+PR #139 merged into `main` at `582d195` after its hosted checks passed.
+
+## CN-132 continuation evidence
+
+BIO-403 starts `BIO-403-migrate-match-orchestration` at `0ad947e` and
+incorporates `582d195`. Persist matches, attempt leases, map pools,
+brackets, series and incident history under the existing shared transaction
+contract. The main worker, standalone worker and web runtime use the same
+configured adapter. Readiness verifies the enabled connection and import.
+
+All 188 Django cases, system and migration checks passed. The two
+tournament native worker drain, replacement and archive passed using all
+eight PostgreSQL stores (58.064 seconds). All 42 open Jira items,
+nine categories and 91 requirement rows remain. Full relational normalization,
+database-wide library parity and production cutover still require work.

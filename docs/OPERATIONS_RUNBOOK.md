@@ -156,7 +156,9 @@ reviewed cutover.
    storage (CN-130), capture its metadata and the private submission folders
    together. With PostgreSQL replay indexing (CN-131), retain the private
    vault artifacts and check archived replay markers and the purge history
-   in the restored index. Restore the same storage settings in staging.
+   in the restored index. With PostgreSQL match storage (CN-132),
+   compare official match, attempt, series and bracket records alongside
+   the private files. Restore the same storage settings in staging.
    Keep backups and output restricted.
 
    ```bash

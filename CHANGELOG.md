@@ -6,6 +6,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- **PostgreSQL match orchestration (BIO-403, CN-132)** preserves match
+  attempts, leases, brackets, tie-break series and engine map pools.
+
 - **PostgreSQL replay index (BIO-403, CN-131)** preserves artifact metadata,
   archive state and purge and incident history.
 

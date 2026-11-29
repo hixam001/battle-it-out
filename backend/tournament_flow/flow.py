@@ -29,6 +29,7 @@ from backend.match_orchestrator import bracket as B
 from backend.match_orchestrator import maps as M
 from backend.match_orchestrator import orchestrator as O
 from backend.match_orchestrator import replays as P
+from backend.match_orchestrator.match_store import PostgresMatchStore
 from backend.match_orchestrator.store import JsonFileStore
 from backend.submission_registry import registry as R
 from backend.work_queue import jobs as J
@@ -41,7 +42,7 @@ class FlowError(Exception):
 @dataclass
 class Flow:
     registry: R.Registry
-    store: JsonFileStore            # the orchestrator store: matches, brackets, map pools
+    store: JsonFileStore | PostgresMatchStore
     queue: J.JobQueue
 
 

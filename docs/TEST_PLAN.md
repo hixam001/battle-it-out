@@ -502,6 +502,13 @@ metadata and private bytes. Concurrent retries keep one version. Exiting
 after the file write and before SQL commit leaves the upload path safe to
 reuse. The native rehearsal runs with PostgreSQL submission metadata.
 
+CN-132 round-trips a legacy match with an active attempt, a bracket,
+a series and a pinned map pool. The original lease blocks an early
+replacement. An expired claim is replaced exactly once and the stale
+completion is ignored. Concurrent claims and process exit before the
+first attempt commits leave one current owner. The native worker drain,
+restart and archive test also runs with all eight PostgreSQL stores.
+
 The real-service rehearsal (BIO-802 / CN-092) uploads four bots and queues
 two tournaments with distinct pinned map pools on one worker. It verifies
 sequential completions, tournament-specific match notices and live/replay

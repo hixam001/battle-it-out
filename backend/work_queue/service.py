@@ -25,6 +25,7 @@ import threading
 from pathlib import Path
 
 from backend.match_orchestrator import maps as M, orchestrator as O
+from backend.match_orchestrator.match_store import PostgresMatchStore, match_store
 from backend.match_orchestrator.store import JsonFileStore
 from backend.match_runner import launcher as L
 from backend.notifications import notifications as N
@@ -39,7 +40,7 @@ from . import jobs as J
 from .worker import Worker
 
 
-def notification_hooks(data_dir: Path, reg: R.Registry, store: JsonFileStore):
+def notification_hooks(data_dir: Path, reg: R.Registry, store: JsonFileStore | PostgresMatchStore):
     """`(on_decided, on_round)` for the two handlers: tell the team how a check ended and how a round's games
     ended. They read the roster in `registration.json` (which needs `tournaments.json`) and write
     `notifications.json`, all under `data_dir`. Every call is idempotent (CN-023), so a retried job is safe."""
@@ -59,7 +60,7 @@ def build_worker(data_dir: Path, *, python_version: str | None = None, python: P
     data_dir = Path(data_dir)
     queue = J.JobQueue(data_dir / "queue.json", max_attempts=max_attempts)
     reg = R.Registry(data_dir / "submissions", data_dir / "registry.json")
-    store = JsonFileStore(data_dir / "matches.json")
+    store = match_store(data_dir / "matches.json")
     if play is None or run_fn is None:
         py = L.resolve_python(python_version, python, L.load_lock())
         lock_path = data_dir / "host.lock"

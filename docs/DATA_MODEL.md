@@ -277,6 +277,11 @@ serializes updates and retains upload receipts with escaped separators,
 audit and incidents. Existing private source folders remain authoritative
 for bytes and are verified against the recorded hashes.
 
+The optional CN-132 match store holds matches, brackets, tie-break series
+and map pools in PostgreSQL. The state row serializes claims and result
+writes and preserves incident history. Empty installations and snapshots
+from before an optional record type existed keep their original layout.
+
 The optional CN-131 replay index stores match artifact records and
 tournament archive and purge state under a shared PostgreSQL transaction.
 Replay bytes and the per-tournament purge lock stay at the private
