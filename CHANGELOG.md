@@ -205,6 +205,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Fixed
 
+- **Console accessibility (BIO-708, CN-119)** improves text contrast,
+  enlarges the mobile sign-out target and makes incidents scrollable by keyboard.
+
 - **Damaged live snapshots (BIO-710, CN-117)** leave the scoped match feed
   readable while invalid frames or rows are omitted.
 

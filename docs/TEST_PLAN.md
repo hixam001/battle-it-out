@@ -618,12 +618,18 @@ requests a missing attempt and returns to the latest log. Disposable data
 shows own-team output to a participant, both sides to an assigned Organizer,
 and allowlisted diagnostics to an Admin.
 
-### Console navigation accessibility (BIO-708 / CN-072)
+### Console navigation accessibility (BIO-708 / CN-072/119)
 
 The browser opens a nested Admin screen on a narrow viewport and verifies
 that its current navigation section is fully visible without scrolling the
 page. Keyboard activation moves focus to the main content. A short desktop
 viewport keeps the current section and Sign out visible after resizing.
+
+CN-119 uses axe-core 4.14.1 with WCAG 2.0–2.2 A/AA tags on 19 screens at
+390 and 1280 pixels. All 38 states have zero automated violations after
+the fixes. Axe flags contrast checks on 36 states for manual review. The
+browser tests check horizontal keyboard scrolling in Operations and the
+24-pixel minimum mobile sign-out target.
 
 ### Live board text snapshot (BIO-708 / CN-101)
 

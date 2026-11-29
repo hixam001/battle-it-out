@@ -1351,3 +1351,9 @@ Decisions from the owner that change or narrow what the requirement documents (P
   live-board and replay integrations on each exact locked CPython patch.
   A skipped case fails the job. The live fixture records the runtime family
   and verifies the engine baseline.
+
+## CN-119 — Fix console accessibility findings (2026-11-29)
+
+- **BIO-708:** Landing, console and table text use higher contrast. The
+  mobile sign-out action has a larger target, and keyboard users can
+  focus and scroll the Operations incidents table.

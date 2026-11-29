@@ -218,6 +218,11 @@ test("Admin sees paused-match incidents, dead jobs and recent audit", async ({
   });
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const incidents = page.getByRole("region", { name: "Open incidents" });
+  await incidents.focus();
+  await expect(incidents).toBeFocused();
+  await incidents.press("ArrowRight");
+  await expect.poll(() => incidents.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
   await page.screenshot({ path: test.info().outputPath("operations-mobile.png"), fullPage: true });
 });
 
@@ -407,6 +412,10 @@ test("console navigation reveals the current section and moves keyboard focus to
   const manage = nav.getByRole("link", { name: "Manage tournaments", exact: true });
   await expect(manage).toHaveAttribute("aria-current", "location");
   await expect(manage).toBeInViewport({ ratio: 1 });
+  const signOut = page.getByRole("button", { name: "Sign out", exact: true });
+  const target = await signOut.boundingBox();
+  expect(target?.height).toBeGreaterThanOrEqual(24);
+  expect(target?.width).toBeGreaterThanOrEqual(24);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   await page.screenshot({ path: test.info().outputPath("console-navigation-mobile.png"), fullPage: true });
 

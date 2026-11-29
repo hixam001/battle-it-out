@@ -22,7 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-708 / CN-119 fixes automated contrast, mobile target and keyboard-scroll findings.
 - BIO-804 / CN-118 adds no-skip native live verification to routine engine smoke.
+  PR #126 merged into `main` at `4671d85` after its hosted checks passed.
 - BIO-710 / CN-117 keeps scoped match metadata readable when live snapshots are damaged.
   PR #125 merged into `main` at `dd15ac7` after its hosted checks passed.
 - BIO-802 / CN-116 rehearses a real worker drain and replacement across two queued rounds.
@@ -656,6 +658,8 @@ with current code and the coverage matrix; nothing here is closed by intake.
    CN-101 adds an on-demand live board text snapshot with stable robot rows.
    CN-112 adds keyboard inspection of terrain and occupants at a coordinate.
    CN-103 adds browser checks for staff deadline entry across a clock change.
+   CN-119 fixes automated contrast, target size and incident table focus.
+   Manual accessibility checks remain open.
    Branding,
    usability, formal accessibility/nonvisual play-by-play and full FLOW-01–08
    acceptance remain; production capacity/outage/concurrency/multi-host tests,
@@ -2173,3 +2177,20 @@ run [46248556152](https://github.com/hixam001/battle-it-out/actions/runs/4624855
 passed 803 cases without skips on each of 3.12.16, 3.13.18, 3.14.10 and 3.15.2
 at `f27f3a8`. All 91 requirement statuses, nine backlog categories and 42
 Jira items remain. Target deployment and the supported OS matrix stay open.
+
+PR #126 merged into `main` at `4671d85` after hosted verification.
+
+## CN-119 continuation evidence
+
+BIO-708 starts `BIO-708-address-accessibility-findings` at `893b861` and
+incorporates `4671d85`. The fixes raise the contrast of visible labels,
+deadlines, match information and headers. The mobile Sign out target is at
+least 24 CSS pixels tall, and the incidents region has keyboard scrolling.
+
+Axe-core 4.14.1 scanned 19 public, participant, Organizer and Admin routes at
+390 and 1280 pixels. Automated violations declined from 36 affected states
+to zero. A further 36 screen states have contrast checks for manual review.
+Two targeted Chromium cases, the 38 scans, 158 Django cases and the
+production build passed before reconciliation. All 91 requirement statuses,
+nine backlog categories and 42 Jira items remain. Manual accessibility,
+screen-reader review and full flow acceptance stay open.

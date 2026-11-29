@@ -2171,3 +2171,20 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Updated the engine workflow, native test, plan, coverage, Jira, live
   guide, CN-118, changelog and memory. All nine backlog categories and 42
   Jira items remain. Target deployment and supported OSes stay open.
+
+- PR #126 merged into `main` at `4671d85` after its hosted checks passed.
+
+### 2026-11-29 — BIO-708 Automated accessibility findings
+
+- Started `BIO-708-address-accessibility-findings` at `893b861` and
+  incorporated `4671d85` after the preceding backlog changes merged.
+- Raised contrast in the landing and console, made the mobile Sign out
+  target at least 24 CSS pixels tall and made the Open incidents region
+  focusable and horizontally scrollable by keyboard.
+- Scanned 38 role/viewport states with axe-core 4.14.1. The 36 affected
+  states now return no automated violations. The tool flags contrast for
+  manual review. The production build, two Playwright regressions and 158
+  Django cases passed before reconciliation.
+- Updated the console CSS, Operations view, Playwright regressions, design,
+  test plan, Jira, coverage, CN-119, changelog and memory. All nine backlog
+  categories and 42 Jira items remain. Full accessibility acceptance is open.

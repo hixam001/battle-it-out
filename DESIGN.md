@@ -24,7 +24,10 @@ play-by-play remains open.
 
 Typography uses DM Sans, Barlow Condensed and IBM Plex Mono from Google Fonts,
 with local system fallbacks. Controls have labels, visible focus states and
-keyboard access; errors/statuses use live regions. Source/protocol details do
+keyboard access; errors/statuses use live regions. Console labels use the
+muted-text token for sufficient contrast, the mobile sign-out target has a
+24-pixel minimum height, and the Operations incidents table has a keyboard
+focus target (CN-119). Source/protocol details do
 not appear in public workflows except upload constraints that affect participant
 choices. The initial UI is browser-tested, not a formal accessibility audit.
 
