@@ -1319,3 +1319,9 @@ Decisions from the owner that change or narrow what the requirement documents (P
 - **BIO-804:** The backend unit matrix and reusable real-engine workflow
   install CPython 3.12.16, 3.13.18, 3.14.10 and 3.15.2 from the execution
   lock. The launcher retains its existing per-family environment paths.
+
+## CN-114 — Verify staging backup inputs before restore (2026-11-29)
+
+- **BIO-803:** The operator preflight requires both named backup files in the
+  existing checksum manifest, verifies their bytes and checks readability with
+  PostgreSQL and tar tools. It connects to no database and prints no contents.

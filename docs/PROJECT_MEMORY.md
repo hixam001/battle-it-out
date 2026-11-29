@@ -22,7 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-803 / CN-114 verifies both captured backup artifacts before staging restore.
 - BIO-804 / CN-113 pins exact Python patches in the hosted backend checks.
+  PR #121 merged into `main` at `f27f3a8` after its hosted checks passed.
 - BIO-708 / CN-112 inspects live board tiles from the text snapshot.
   PR #120 merged into `main` at `dfd033d` after its hosted checks passed.
 - BIO-507 / CN-111 checks current registration closure under the write locks.
@@ -627,6 +629,7 @@ with current code and the coverage matrix; nothing here is closed by intake.
    backup retention and recovery objectives remain open.
    CN-102 verifies log access and pinned source parity at a restored root.
    CN-106 verifies restored replay collection from saved worker output.
+   CN-114 verifies both staging backup artifacts before restoration.
    CN-084 covers continued maintenance through a concurrent archive. CN-105
    verifies archive purge while the map catalogue is unavailable.
    Production retention of worker-side artifacts, raw native
@@ -2079,3 +2082,19 @@ blocks parsed. These versions also ran the preceding 798-case hosted
 full integration matrix. All 91 requirement statuses, nine backlog
 categories and 42 Jira items remain. Production runtime and OS approval
 and the worker image stay open.
+
+PR #121 merged into `main` at `f27f3a8` after hosted verification.
+
+## CN-114 continuation evidence
+
+BIO-803 starts `BIO-803-verify-restore-inputs` at `6f1ffe3` and incorporates
+`f27f3a8`. The staging verifier requires the two expected digests,
+recomputes them by streaming, and reads the PostgreSQL dump and archive.
+It opens no database connection and suppresses contents in diagnostics.
+
+All four verifier tests passed on each exact hosted runtime. A real
+disposable PostgreSQL 18.7 dump and tar archive passed before restore,
+and the restored data and private file matched the captured originals.
+A missing manifest row, changed bytes and a rehashed unreadable archive
+were refused. All 91 requirements, nine backlog categories and 42 Jira
+items remain. Target-host recovery and operational retention stay open.

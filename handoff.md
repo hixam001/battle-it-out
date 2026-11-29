@@ -2094,3 +2094,18 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   plan, Jira, coverage, CN-113, changelog and memory. All nine backlog
   categories and 42 Jira items remain. The production patch policy, worker
   image and supported OSes stay open.
+
+- PR #121 merged into `main` at `f27f3a8` after its hosted checks passed.
+
+### 2026-11-29 — BIO-803 Staging backup preflight
+
+- Started `BIO-803-verify-restore-inputs` at `6f1ffe3` and incorporated
+  `f27f3a8` after the Python pin merged.
+- A read-only operator command checks both artifact digests and readability
+  before staging restoration. It prints neither dump nor archive contents.
+- The four verifier cases passed on each exact Python patch. A disposable
+  PostgreSQL 18.7 and private-file restore matched both source artifacts.
+  Incomplete manifests and damaged or unreadable artifacts were refused.
+- Updated the verifier, tests, runbook, Jira, coverage, CN-114, changelog
+  and memory. All nine backlog categories and 42 Jira items remain.
+  Target-host scheduling, retention and recovery objectives stay open.
