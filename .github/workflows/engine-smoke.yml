@@ -30,6 +30,20 @@ jobs:
     name: ${{ inputs.full_python && 'engine-full' || 'engine-smoke' }}
     runs-on: ubuntu-26.04
     timeout-minutes: ${{ inputs.full_python && 20 || 15 }}
+    services:
+      postgres:
+        image: ${{ !inputs.full_python && 'postgres:18.7-trixie' || '' }}
+        env:
+          POSTGRES_USER: bio_ci
+          POSTGRES_PASSWORD: disposable-fixture-password
+          POSTGRES_DB: bio_qa_engine
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U bio_ci -d bio_qa_engine"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
     env:
       UV_MANAGED_PYTHON: '1'
     steps:
@@ -125,6 +139,46 @@ jobs:
               backend.live_view backend.match_orchestrator.tests.test_replays || failed=1
           done
           exit "$failed"
+      - name: Rehearse the native worker with PostgreSQL service storage
+        if: ${{ !inputs.full_python }}
+        env:
+          BIO_WEB_DEBUG: '1'
+          BIO_PGHOST: 127.0.0.1
+          BIO_PGPORT: ${{ job.services.postgres.ports[5432] }}
+          BIO_PGDATABASE: bio_qa_engine
+          BIO_PGUSER: bio_ci
+          BIO_PGPASSWORD: disposable-fixture-password
+        run: |
+          umask 077
+          fixture_dir=$(mktemp -d "$RUNNER_TEMP/bio-engine-postgres.XXXXXX")
+          uv venv --python "$BIO_CI_LAUNCHER_PYTHON" "$fixture_dir/venv"
+          python="$fixture_dir/venv/bin/python"
+          uv pip install --python "$python" -r backend/webapp/requirements.lock.txt
+
+          BIO_WEB_SECRET_KEY=$("$python" -c 'import secrets; print(secrets.token_urlsafe(48))')
+          echo "::add-mask::$BIO_WEB_SECRET_KEY"
+          export BIO_WEB_SECRET_KEY BIO_DATA_DIR="$fixture_dir/state"
+          dsn="host=$BIO_PGHOST port=$BIO_PGPORT dbname=$BIO_PGDATABASE user=$BIO_PGUSER password=$BIO_PGPASSWORD"
+          export BIO_EMAIL_ALERT_RECEIPTS_DSN="$dsn" BIO_NOTIFICATION_STORE_DSN="$dsn" BIO_WORK_QUEUE_DSN="$dsn"
+          export BIO_TOURNAMENT_STORE_DSN="$dsn" BIO_REGISTRATION_STORE_DSN="$dsn" BIO_SUBMISSION_REGISTRY_DSN="$dsn"
+          export BIO_REPLAY_INDEX_DSN="$dsn" BIO_MATCH_STORE_DSN="$dsn"
+          manage=backend/webapp/manage.py
+          "$python" "$manage" migrate --noinput
+          for command in import_work_queue import_notifications import_tournaments import_registration \
+                         import_submission_registry import_replay_index import_match_store; do
+            "$python" "$manage" "$command" --empty
+          done
+          "$python" --version
+          BIO_INTEGRATION=1 "$python" - <<'PYTHON'
+          import unittest
+
+          from backend.services.tests.test_runner import RealServiceLifecycle
+
+          suite = unittest.defaultTestLoader.loadTestsFromTestCase(RealServiceLifecycle)
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          if not result.testsRun or result.skipped or not result.wasSuccessful():
+              raise SystemExit(1)
+          PYTHON
       - name: Run the complete backend integration suite
         if: ${{ inputs.full_python }}
         env:
