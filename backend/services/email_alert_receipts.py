@@ -7,10 +7,11 @@ import os
 import re
 from pathlib import Path
 
-from backend.match_orchestrator.postgres_store import store_connection
+from backend.match_orchestrator.postgres_store import PostgresReadinessTarget, store_connection
 from backend.match_orchestrator.store import JsonFileStore, StoreError
 
 POSTGRES_ENV = "BIO_EMAIL_ALERT_RECEIPTS_DSN"
+RECEIPT_TABLE = "webapp_emailalertreceipt"
 
 
 class FileEmailAlertReceipts(JsonFileStore):
@@ -30,10 +31,13 @@ class PostgresEmailAlertReceipts:
     def __init__(self, dsn: str):
         self._dsn = dsn
 
+    def readiness_target(self) -> PostgresReadinessTarget:
+        return PostgresReadinessTarget(self._dsn, RECEIPT_TABLE)
+
     def delivered(self) -> set[str]:
         with store_connection(self._dsn) as connection:
             return {delivery_id for delivery_id, in connection.execute(
-                "SELECT delivery_id FROM webapp_emailalertreceipt"
+                f"SELECT delivery_id FROM {RECEIPT_TABLE}"
             )}
 
     def record(self, delivery_id: str, received_at: float) -> None:
@@ -53,7 +57,7 @@ class PostgresEmailAlertReceipts:
                 raise StoreError("Invalid email alert receipt timestamp")
         with store_connection(self._dsn) as connection, connection.cursor() as cursor:
             cursor.executemany(
-                "INSERT INTO webapp_emailalertreceipt (delivery_id, received_at) VALUES (%s, %s) "
+                f"INSERT INTO {RECEIPT_TABLE} (delivery_id, received_at) VALUES (%s, %s) "
                 "ON CONFLICT (delivery_id) DO NOTHING",
                 receipts.items(),
             )

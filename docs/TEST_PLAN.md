@@ -533,6 +533,9 @@ The success and missing-JAR cases verify JSON check results, exit status and
 the absence of new service state. The success case starts the pinned Python
 inside the same sandbox used by the runner. Service regression coverage checks
 that the normal worker and maintenance paths still process tournaments.
+CN-136 tests real PostgreSQL worker checks before and after initialization,
+when a worker connection is unreachable, and after recovery. The check
+emits status only and leaves the configured service directory absent.
 
 CN-134 seeds a disposable browser fixture in file mode and imports
 its eight stores into PostgreSQL. Capture the PostgreSQL custom dump and

@@ -2,6 +2,7 @@
 """Response-boundary regressions; all fixtures are test-only URLs."""
 import json
 import os
+from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
@@ -16,6 +17,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.exceptions import Throttled, ValidationError
 from rest_framework.permissions import AllowAny
 
+from backend.services import runner as worker
 from backend.submission_bundle import bundle as BU
 from backend.submission_registry import registry as R
 from .models import WorkQueueState
@@ -375,3 +377,31 @@ class OptionalPostgresReadiness(TransactionTestCase):
                 with transaction.atomic():
                     WorkQueueState.objects.select_for_update().get(id=1)
                     self.assertEqual(self.client.get('/api/v1/ready/').status_code, 200)
+
+    def test_worker_probe_reports_only_required_postgres_dependencies_without_creating_state(self):
+        dsn = self.postgres_dsn()
+        with TemporaryDirectory() as private_dir:
+            root = Path(private_dir)
+            config = worker.Config(root / 'state', root / 'engine.jar', '3.15')
+            bad_dsn = self.postgres_dsn(host=private_dir)
+            engine_checks = patch.multiple(
+                worker.L, load_lock=lambda: {},
+                resolve_python=lambda *_: Path('fixture-python'),
+                verify=lambda *_: [],
+                interpreter_version=lambda *_: '3.15.2',
+                java_engine_matches=lambda *_: True,
+            )
+            with engine_checks, patch.object(worker.M, 'load_engine_maps', return_value={worker.DEFAULT_MAP: 'fixture'}), \
+                    patch.object(worker, 'sandbox_starts', return_value=True), \
+                    patch.dict(os.environ, {'BIO_WORK_QUEUE_DSN': dsn, 'BIO_EMAIL_ALERT_RECEIPTS_DSN': bad_dsn}):
+                report = worker.check_worker(config)
+                self.assertFalse(report['ready'])
+                self.assertFalse(report['checks']['postgres_stores'])
+                WorkQueueState.objects.create(id=1, metadata={'schema': 1, 'seq': 0, 'incidents': []})
+                self.assertTrue(worker.check_worker(config)['ready'])
+                with patch.dict(os.environ, {'BIO_WORK_QUEUE_DSN': bad_dsn}):
+                    report = worker.check_worker(config)
+                    self.assertFalse(report['ready'])
+                    self.assertFalse(report['checks']['postgres_stores'])
+                    self.assertNotIn(private_dir, json.dumps(report))
+            self.assertFalse(config.data_dir.exists())
