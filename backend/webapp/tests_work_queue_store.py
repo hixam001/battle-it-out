@@ -9,6 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest import mock
 
+from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.db import IntegrityError, connection, transaction
@@ -31,6 +32,24 @@ class PostgreSQLWorkQueue(TransactionTestCase):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.path = Path(temporary.name) / 'queue.json'
+
+    def test_operations_recovers_after_postgres_queue_disconnect(self):
+        self.enterContext(self.settings(BIO_DATA_DIR=self.path.parent))
+        call_command('import_work_queue', '--empty', stdout=io.StringIO())
+        J.enqueue_check(J.JobQueue(self.path), 'bot-v1')
+        admin = get_user_model().objects.create_superuser('ops')
+        self.client.force_login(admin)
+        url = '/api/v1/admin/operations/'
+        unavailable = make_conninfo(os.environ[J.QUEUE_DATABASE], host=str(self.path.parent / 'unavailable'))
+        with mock.patch.dict(os.environ, {J.QUEUE_DATABASE: unavailable}):
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 503)
+            self.assertEqual(response.json()['error']['code'], 'SERVICE_UNAVAILABLE')
+            self.assertEqual(response['Cache-Control'], 'private, no-store')
+            self.assertNotIn(b'unavailable/.s.PGSQL', response.content)
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()['status']['queue']['queued'], 1)
 
     def test_import_preserves_expired_claim_and_rejects_old_completion(self):
         with mock.patch.dict(os.environ, {J.QUEUE_DATABASE: ''}):

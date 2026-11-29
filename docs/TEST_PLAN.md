@@ -289,6 +289,10 @@ email. It uses authenticated HTTP and the retry worker against PostgreSQL,
 checks concurrent same-key publication, and exits a subprocess before its
 transaction commits. The retry creates exactly one complete notification.
 
+CN-124 directs the PostgreSQL notification store to an unavailable local
+socket. The API returns a redacted 503 and correlates it with a request ID.
+After restoring the connection, the same preference update succeeds.
+
 #### Implemented replay download subset (BIO-605 / CN-032)
 
 `backend.webapp.tests_replays` checks byte-identical streamed attachments,

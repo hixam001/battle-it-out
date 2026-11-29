@@ -26,6 +26,10 @@ class StoreError(Exception):
     """The store file is unreadable, damaged or from an unknown schema."""
 
 
+class StoreUnavailable(StoreError):
+    """The backing store could not complete an operation."""
+
+
 def empty_state() -> dict:
     return {"schema": SCHEMA, "matches": {}, "incidents": []}
 

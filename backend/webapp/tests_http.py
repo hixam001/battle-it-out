@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from django.core.exceptions import PermissionDenied as DjangoPermissionDenied
-from django.db import DatabaseError, connections
+from django.db import DatabaseError, OperationalError, connections
 from django.http import Http404, JsonResponse
 from django.test import Client, SimpleTestCase, TestCase, override_settings
 from django.urls import path
@@ -43,6 +43,7 @@ def raised_error(request, kind):
         'registry-unavailable': R.Unavailable('private fixture path'),
         'bug': ValueError('fixture secret database password and path'),
         'database': DatabaseError('fixture private SQL'),
+        'database-unavailable': OperationalError('fixture private SQL'),
     }
     if kind == 'parse':
         return JsonResponse({'parsed': request.data})
@@ -148,12 +149,14 @@ class HTTPContract(SimpleTestCase):
             ('registry-missing', 404, 'NOT_FOUND'), ('registry-forbidden', 403, 'FORBIDDEN'),
             ('registry-conflict', 409, 'STATE_CONFLICT'), ('registry-large', 413, 'FILE_TOO_LARGE'),
             ('registry-unavailable', 503, 'SERVICE_UNAVAILABLE'),
+            ('database-unavailable', 503, 'SERVICE_UNAVAILABLE'),
         ):
             with self.subTest(kind=kind):
                 response = self.client.get(f'/api/v1/_raised/{kind}/')
                 self.assert_error(response, status, code)
                 self.assertNotIn(b'private fixture path', response.content)
                 self.assertNotIn(b'private staff diagnostic', response.content)
+                self.assertNotIn(b'private SQL', response.content)
 
     def test_validation_keeps_actionable_text_and_field_structure(self):
         for kind, message in (

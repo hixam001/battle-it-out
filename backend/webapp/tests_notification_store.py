@@ -16,7 +16,7 @@ from django.db import connection
 from django.test import TransactionTestCase
 from psycopg.conninfo import make_conninfo
 
-from backend.match_orchestrator.store import StoreError
+from backend.match_orchestrator.store import StoreError, StoreUnavailable
 from backend.notifications import notifications as N
 from backend.notifications.store import NOTIFICATION_DATABASE, NotificationStore, PostgresNotificationStore
 from backend.submission_registry.registry import Actor
@@ -44,6 +44,11 @@ class PostgreSQLNotificationStore(TransactionTestCase):
     def notify(self, center, key, users=('alice',)):
         return N.notify(center, 'team_excluded', 'cup', users, {'team': 'ta'}, event_key=key)
 
+    def sign_in_alice(self):
+        account = get_user_model().objects.create_user('alice')
+        Identity.objects.create(user=account, role='participant', roster_user_id=self.alice.user_id)
+        self.client.force_login(account)
+
     def test_import_preserves_inbox_preferences_and_pending_deliveries(self):
         file = N.Notifications(NotificationStore(self.file))
         N.update_preferences(file, self.bob, {'email_enabled': False})
@@ -63,9 +68,7 @@ class PostgreSQLNotificationStore(TransactionTestCase):
         self.assertFalse(N.get_preferences(center, self.bob)['email_enabled'])
         self.assertTrue(N.list_notifications(center, self.alice)['items'][0]['read'])
         self.assertFalse(N.list_notifications(center, self.bob)['items'][0]['read'])
-        account = get_user_model().objects.create_user('alice')
-        Identity.objects.create(user=account, role='participant', roster_user_id=self.alice.user_id)
-        self.client.force_login(account)
+        self.sign_in_alice()
         response = self.client.get('/api/v1/notifications/')
         self.assertEqual(response.status_code, 200)
         self.assertEqual([item['id'] for item in response.json()['items']], [notification])
@@ -79,6 +82,31 @@ class PostgreSQLNotificationStore(TransactionTestCase):
         with self.assertRaises(CommandError):
             call_command('import_notifications', self.file)
         self.assertEqual(self.file.read_bytes(), original)
+
+    def test_unavailable_postgres_store_returns_redacted_503_and_recovers(self):
+        call_command('import_notifications', '--empty', stdout=io.StringIO())
+        self.sign_in_alice()
+        url = '/api/v1/me/notification-preferences/'
+        unavailable = make_conninfo(self.dsn, host=str(self.file.parent / 'unavailable'))
+        with mock.patch.dict(os.environ, {NOTIFICATION_DATABASE: unavailable}):
+            with self.assertRaisesRegex(StoreUnavailable, '^The PostgreSQL store is unavailable$'):
+                N.Notifications.at(self.file).store.snapshot()
+            for response in (
+                self.client.get(url),
+                self.client.patch(url, {'email_enabled': False}, content_type='application/json'),
+            ):
+                self.assertEqual(response.status_code, 503)
+                self.assertEqual(response['Cache-Control'], 'private, no-store')
+                self.assertEqual(response.json(), {'error': {
+                    'code': 'SERVICE_UNAVAILABLE',
+                    'message': 'The service is temporarily unavailable. Try again later.',
+                    'details': {},
+                    'request_id': response['X-Request-ID'],
+                }})
+        self.assertTrue(self.client.get(url).json()['email_enabled'])
+        response = self.client.patch(url, {'email_enabled': False}, content_type='application/json')
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(self.client.get(url).json()['email_enabled'])
 
     def test_concurrent_publication_deduplicates_and_preserves_both_events(self):
         call_command('import_notifications', '--empty', stdout=io.StringIO())

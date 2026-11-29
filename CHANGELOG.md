@@ -215,6 +215,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Fixed
 
+- **PostgreSQL outages (BIO-404, CN-124)** return a redacted, retryable
+  503 response from the feature API.
+
 - **Console accessibility (BIO-708, CN-119)** improves text contrast,
   enlarges the mobile sign-out target and makes incidents scrollable by keyboard.
 

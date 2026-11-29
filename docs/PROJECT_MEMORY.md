@@ -22,7 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-404 / CN-124 returns redacted 503s when an API store is unavailable.
 - BIO-403 / CN-123 migrates work queue jobs, leases and incidents to optional PostgreSQL storage.
+  PR #131 merged into `main` at `09239f3` after its hosted checks passed.
 - BIO-403 / CN-122 migrates private notification transactions to optional PostgreSQL storage.
   PR #130 merged into `main` at `8877805` after its hosted checks passed.
 - BIO-403 / CN-121 adds PostgreSQL email-alert receipt storage and a repeatable import.
@@ -524,7 +526,8 @@ configuration remain BIO-804 work.
    The feature session/scope adapter, operator roster linking, explicit Organizer
    assignments and feature audit tables now exist. CN-096 adds the read-only
    own-account profile. CN-029 supplies shared HTTP
-   errors/request IDs and process liveness. CN-026's full administration
+   errors/request IDs and process liveness. CN-124 uses the shared redacted
+   503 envelope for PostgreSQL operational failures in API views. CN-026's full administration
    proposal remains open. CN-051 adds a PostgreSQL readiness probe with
    verified unavailable/recovery behavior. Worker and deployment monitoring
    remain open. CN-086 verifies model table visibility on the configured
@@ -2285,3 +2288,23 @@ PostgreSQL. The default backend suite ran 183 cases on each exact patch
 with two expected engine skips. All 91 requirement rows, nine backlog
 categories and 42 open Jira items remain. The remaining legacy stores and
 production database and capacity evidence remain open.
+
+PR #131 merged into `main` at `09239f3` after hosted verification.
+
+## CN-124 continuation evidence
+
+BIO-404 starts `BIO-404-report-postgres-store-outages` at `8877805` and
+incorporates `09239f3`. The shared API boundary returns the redacted
+503 envelope for PostgreSQL operational failures. The scoped inbox and
+Operations tests use unavailable local connections and verify recovery.
+
+All 171 Django tests passed, with system and model migration
+checks. The tests verify that a failed preference update can retry against
+the restored connection and preserve the existing generic 500 behavior
+for unexpected errors. All 91 requirement rows, nine backlog categories
+and 42 open Jira items remain. Target-host outage testing remains open.
+
+The PostgreSQL adapters also normalize operational failures before service
+callers can record driver diagnostics. The hosted full integration run
+[46252722039](https://github.com/hixam001/battle-it-out/actions/runs/46252722039)
+passed all 807 cases without skips on each exact Python patch at `09239f3`.

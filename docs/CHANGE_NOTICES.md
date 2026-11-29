@@ -1387,3 +1387,9 @@ Decisions from the owner that change or narrow what the requirement documents (P
   The importer verifies equivalent snapshots and refuses to overwrite a
   queue that has changed. Queue and notification stores use the same
   PostgreSQL transaction logic.
+
+## CN-124 — Report unavailable PostgreSQL stores in the API (2026-11-29)
+
+- **BIO-404 / BIO-802:** PostgreSQL operational failures in the feature API
+  use the shared redacted 503 response with a request ID. A local outage
+  test exercises failure and retry for the migrated notification store.
