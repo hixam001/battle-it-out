@@ -1393,3 +1393,10 @@ Decisions from the owner that change or narrow what the requirement documents (P
 - **BIO-404 / BIO-802:** PostgreSQL operational failures in the feature API
   use the shared redacted 503 response with a request ID. A local outage
   test exercises failure and retry for the migrated notification store.
+
+## CN-125 — Rehearse backup recovery with the PostgreSQL service stores (2026-11-29)
+
+- **BIO-803:** A disposable PostgreSQL dump and private state archive restore
+  queue jobs and leases, notification state, alert receipts and file-backed
+  brackets. The rehearsal compares Admin Operations and readiness at the
+  new database and state root.

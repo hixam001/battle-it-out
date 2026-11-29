@@ -293,6 +293,12 @@ CN-124 directs the PostgreSQL notification store to an unavailable local
 socket. The API returns a redacted 503 and correlates it with a request ID.
 After restoring the connection, the same preference update succeeds.
 
+CN-125 dumps a disposable database with migrated queue, notification and
+email-alert receipt stores. It restores into a new database and state
+root. It compares all three stores, the existing brackets, readiness and
+the Admin Operations response. The legacy file copies stay outside the
+restored fixture's active state to verify the SQL configuration.
+
 #### Implemented replay download subset (BIO-605 / CN-032)
 
 `backend.webapp.tests_replays` checks byte-identical streamed attachments,
