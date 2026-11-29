@@ -22,7 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-607 / CN-110 checks email consent and outbound attempt identity at handoff.
 - BIO-804 / CN-109 records and verifies the published Java engine JAR digest.
+  PR #117 merged into `main` at `8cad91b` after hosted checks passed.
 - BIO-710 / CN-108 computes live board delay on the server.
   PR #116 merged into `main` at `e2471d7` after all four hosted checks passed.
 - BIO-710 / CN-107 decodes live king and cheese reserve counters.
@@ -598,7 +600,8 @@ with current code and the coverage matrix; nothing here is closed by intake.
    final pagination contract remain open. CN-069 adds the linked participant
    account settings route for the same email preference. CN-088 adds a
    read-only dashboard feed for the current creating Organizer. CN-089 adds
-   current tournament and team dispute notices from committed events.
+   current tournament and team dispute notices from committed events. CN-110
+   checks email preference at handoff and settles only the active attempt.
 7. **Replays/logs/privacy:** object storage,
    short-lived URLs, full browser replay player (DEC-10), deployed purge schedule,
    backups/restore, indicator-text exposure review, durable log retention and
@@ -1999,3 +2002,23 @@ preflight passed on each locked Python family. All 37 launcher, service
 and live integration tests passed with no skips on Python 3.15.2 and JDK 21
 in 100.230 seconds. All 91 requirement statuses, nine backlog categories
 and 42 Jira items remain. A worker image and production deployment remain open.
+
+The [full hosted integration](https://github.com/hixam001/battle-it-out/actions/runs/46233171010)
+passed all 798 tests with zero skips on Python 3.12.16, 3.13.18, 3.14.10
+and 3.15.2. PR #117 merged into `main` at `8cad91b` after the full
+workflow and all three routine checks passed.
+
+## CN-110 continuation evidence
+
+BIO-607 starts `BIO-607-recheck-email-delivery-claim` at `3955821` and
+incorporates `8cad91b` before publication. The sender verifies the
+preference and active lease after looking up the recipient address.
+An older provider receipt cannot settle a replacement attempt. Provider
+I/O stays outside the notification lock and uses the original event key.
+
+The opt-out and late receipt regressions both failed before the fix. The
+notification, service and scheduler matrix passed 151 tests with one expected
+engine skip on each of the four local Python families. All 158 Django cases
+and two focused Chromium flows passed.
+All 91 requirement statuses, nine backlog categories and 42 Jira items
+remain. Real provider and target outage acceptance remain open.

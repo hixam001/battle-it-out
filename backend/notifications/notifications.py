@@ -488,7 +488,8 @@ def deliver_emails(center: Notifications, send: Callable[[dict], str | None],
 
     The provider is never called while the store is locked. An email is claimed with a lease first: a crash
     between sending and recording makes it due again after `lease` seconds, so the delivery is at-least-once and
-    the provider can drop a repeated `idempotency_key`. The preference is read again at send time. A provider
+    the provider can drop a repeated `idempotency_key`. The preference and lease are checked again before
+    provider handoff, and a receipt settles only the attempt that made that call. A provider
     `Permanent` failure, or no usable address, ends the delivery at once; any other exception is retried after
     `backoff(attempts)` until `max_attempts`. The dashboard notification is never touched.
     Returns `{"sent", "retry", "skipped", "failed": [notification ids that gave up now]}`."""
@@ -516,12 +517,27 @@ def deliver_emails(center: Notifications, send: Callable[[dict], str | None],
                 d.update({"status": "sending", "attempts": d["attempts"] + 1, "next_at": t + lease, "updated_at": t})
                 jobs.append((d["id"], d["recipient"], n["title"], n["body"], d["attempts"]))
     for did, user, title, body, attempt in jobs:
-        outcome = _attempt(send, address_of, did, user, title, body)
+        kind, detail = _delivery_address(address_of, user)
         with center.store.transaction() as state:
-            d, n = state["deliveries"].get(did), state["notifications"].get(did)
-            if d is None or n is None or d["status"] != "sending":
+            claim = _claimed_delivery(state, did, attempt)
+            if claim is None:
                 continue
-            kind, detail, t = outcome[0], outcome[1], now()
+            d, n = claim
+            t = now()
+            if not _email_on(state, user):
+                _finish(state, d, n, "skipped", EMAIL_DISABLED, t)
+                report["skipped"] += 1
+                continue
+            if d["next_at"] <= t:
+                continue
+        if kind == "address":
+            kind, detail = _send_email(send, did, detail, title, body)
+        with center.store.transaction() as state:
+            claim = _claimed_delivery(state, did, attempt)
+            if claim is None:
+                continue
+            d, n = claim
+            t = now()
             if kind == "sent":
                 d["provider_message_id"] = detail
                 _finish(state, d, n, "sent", EMAIL_SENT, t)
@@ -538,7 +554,15 @@ def deliver_emails(center: Notifications, send: Callable[[dict], str | None],
     return report
 
 
-def _attempt(send, address_of, did: str, user: str, title: str, body: str) -> tuple[str, str | None]:
+def _claimed_delivery(state, did, attempt):
+    delivery = state["deliveries"].get(did)
+    notice = state["notifications"].get(did)
+    if delivery is None or notice is None or delivery["status"] != "sending" or delivery["attempts"] != attempt:
+        return None
+    return delivery, notice
+
+
+def _delivery_address(address_of, user: str) -> tuple[str, str]:
     try:
         address = address_of(user)
     except Exception as e:
@@ -546,9 +570,12 @@ def _attempt(send, address_of, did: str, user: str, title: str, body: str) -> tu
     if address is None:
         return "no_address", "no email address for this account"
     try:
-        address = G.normalize_email(address)
+        return "address", G.normalize_email(address)
     except G.Invalid:
         return "no_address", "the email address is not valid"
+
+
+def _send_email(send, did: str, address: str, title: str, body: str) -> tuple[str, str | None]:
     try:
         mid = send({"to": address, "subject": title, "text": body, "idempotency_key": did})
     except Permanent as e:

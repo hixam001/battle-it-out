@@ -1292,3 +1292,11 @@ Decisions from the owner that change or narrow what the requirement documents (P
   launcher game.
 - Project checks use the published bytes and a disposable digest refusal.
   The pinned engine version and game rules continue to apply.
+
+## CN-110 — Recheck email delivery claims (2026-11-29)
+
+- **BIO-607:** The email sender verifies the current preference and
+  reservation after resolving the recipient address. An opt-out before
+  handoff records a skipped email and retains the dashboard copy.
+- A provider receipt applies only to the attempt that called the provider.
+  The provider receives the same idempotency key after lease recovery.

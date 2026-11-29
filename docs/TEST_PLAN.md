@@ -254,6 +254,11 @@ preference. - Email delivery follows preference and retries failures. -
 Backup/restore procedure recovers critical state without corrupting
 match references.
 
+CN-110 changes an account preference during address lookup and checks that
+the provider receives no call. A second case holds both worker attempts
+across a lease expiry and verifies the earlier receipt cannot settle the
+replacement attempt.
+
 CN-102 restores a PostgreSQL dump and private service tree to a new root.
 Compare the authorized match log, match result, bracket, pinned submission
 history and download digest, and account scope before and after restore.

@@ -2027,3 +2027,19 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   checks, tests, backend and operations guides, coverage, Jira, CN-109,
   changelog and memory. All nine backlog categories and 42 Jira items
   remain. Worker images, target deployment and supported OSes remain open.
+
+- PR #117 merged into `main` at `8cad91b`. The hosted matrix passed
+  all 798 integration cases with zero skips on each of the four runtimes.
+
+### 2026-11-29 — BIO-607 Email delivery claim checks
+
+- Started `BIO-607-recheck-email-delivery-claim` at `3955821` and incorporated
+  `8cad91b` after PRs #116 and #117 merged.
+- The sender rechecks account preference and the claimed attempt after
+  looking up the address. Only that attempt can record its provider receipt.
+- Both race regressions failed before the fix. The notification, service and
+  scheduler matrix passed 151 tests on each family with one expected skip.
+  All 158 Django tests and the two focused browser flows passed.
+- Updated the sender, regressions, API, test plan, Jira, runbook, coverage,
+  CN-110, changelog and memory. All nine backlog categories and 42 Jira items
+  remain. Provider deployment and target outage acceptance remain open.

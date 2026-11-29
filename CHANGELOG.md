@@ -196,6 +196,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Fixed
 
+- **Email delivery claims (BIO-607, CN-110)** recheck the current recipient
+  preference before handoff and apply receipts to the delivery that sent them.
+
 - **Java engine artifact pin (BIO-804, CN-109)** verifies the exact
   release JAR before a game or worker starts.
 
