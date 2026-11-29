@@ -3,6 +3,7 @@ import csv
 import hashlib
 import io
 import json
+import math
 import os
 import re
 import stat
@@ -213,12 +214,14 @@ def safe_board(path):
         if len(raw) > 2 * 1024 * 1024:
             return None
         data = json.loads(raw)
-        numeric = ('width', 'height', 'round', 'updated_at', 'finished')
-        if not isinstance(data, dict) or any(not isinstance(data.get(k), (int, float, bool)) for k in numeric):
+        if not isinstance(data, dict) or any(type(data.get(k)) is not int for k in ('width', 'height', 'round')):
             return None
-        if not 1 <= data['width'] <= 256 or not 1 <= data['height'] <= 256:
+        if not 1 <= data['width'] <= 256 or not 1 <= data['height'] <= 256 or data['round'] < 0:
             return None
-        result = {k: data[k] for k in numeric}
+        updated_at = data.get('updated_at')
+        if type(data.get('finished')) is not bool or type(updated_at) not in (int, float) or not math.isfinite(updated_at):
+            return None
+        result = {k: data[k] for k in ('width', 'height', 'round', 'updated_at', 'finished')}
         result['delayed'] = not data['finished'] and time.time() - data['updated_at'] > 5
         for key, fields, cap in (('robots', ('id', 'x', 'y', 'team', 'kind', 'health', 'cheese', 'dir'), 10000),
                                  ('walls', ('x', 'y'), 65536), ('dirt', ('x', 'y'), 65536), ('cheese', ('x', 'y'), 65536),
@@ -228,7 +231,7 @@ def safe_board(path):
             if not isinstance(values, list) or len(values) > cap:
                 return None
             result[key] = [{field: row.get(field, 0) for field in fields} for row in values
-                           if isinstance(row, dict) and all(isinstance(row.get(field, 0), (int, float)) for field in fields)]
+                           if isinstance(row, dict) and all(type(row.get(field, 0)) is int for field in fields)]
         teams = []
         for team in result['teams']:
             packed = team['alive_kings']
@@ -238,7 +241,7 @@ def safe_board(path):
                 teams.append(team)
         result['teams'] = teams
         return result
-    except (OSError, ValueError, TypeError):
+    except (OSError, ValueError, TypeError, OverflowError):
         return None
 
 

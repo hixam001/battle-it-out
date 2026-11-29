@@ -205,6 +205,12 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Fixed
 
+- **Console accessibility (BIO-708, CN-119)** improves text contrast,
+  enlarges the mobile sign-out target and makes incidents scrollable by keyboard.
+
+- **Damaged live snapshots (BIO-710, CN-117)** leave the scoped match feed
+  readable while invalid frames or rows are omitted.
+
 - **Registration cutoff during a write (BIO-507, CN-111)** checks the current
   deadline after the tournament and roster locks are held.
 
@@ -270,6 +276,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - **`open_bracket` could make a tournament undrawable (CN-018 D3, fixed in CN-019):** the write-once pins were written before the check that two teams can play, so a tournament with fewer than two active bots could not be drawn again even after an Admin extension and a new upload. The check now runs first (`registry.preview_pins`, read only); regression tests added.
 
 ### Changed
+
+- **Hosted engine smoke (BIO-804, CN-118)** verifies private native live
+  boards and replay handling on each exact Python patch and rejects skips.
 
 - **Hosted Python patches (BIO-804, CN-113)** are pinned in the runtime lock
   and used by the backend unit and real-engine workflows.

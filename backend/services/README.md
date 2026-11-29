@@ -124,7 +124,9 @@ for that account first. The four instances are `battle-it-out@worker`,
 `KillMode=mixed` signals only the main process at first; `TimeoutStopSec=infinity`
 lets a round drain without systemd killing its bot runners. Forced termination
 requires operator judgment. Runtime supervision/restart on an actual target
-host has not been validated. No sandbox-affecting systemd hardening is asserted.
+host has not been validated. The local two-tournament integration sends
+SIGTERM during a native game and verifies the first round drains before
+a replacement claims the next round (CN-116).
 
 ```bash
 backend/.venvs/py3.15/bin/python backend/run_tests.py backend.services
