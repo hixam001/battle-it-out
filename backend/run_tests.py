@@ -47,8 +47,10 @@ def run_here(modules: list[str], verbosity: int = 1) -> unittest.TestResult:
     return unittest.TextTestRunner(verbosity=verbosity).run(suite)
 
 
-def tested_versions() -> list[str]:
-    return list(json.loads(LOCK.read_text(encoding="utf-8"))["tested_python"])
+def tested_versions(*, exact: bool = False) -> list[str]:
+    lock = json.loads(LOCK.read_text(encoding="utf-8"))
+    families = lock["tested_python"]
+    return [lock["ci_python"][family] for family in families] if exact else families
 
 
 def find_python(version: str) -> str:

@@ -51,9 +51,10 @@ jobs:
       - name: Install the locked Python launcher environments
         run: |
           versions=$(python3 -c 'from backend.run_tests import tested_versions; print(" ".join(tested_versions()))')
-          read -ra runtimes <<< "$versions"
+          patches=$(python3 -c 'from backend.run_tests import tested_versions; print(" ".join(tested_versions(exact=True)))')
+          read -ra runtimes <<< "$patches"
           primary=$(python3 -c 'from backend.match_runner.launcher import load_lock; print(load_lock()["primary_python"])')
-          uv python install "${runtimes[@]}"
+          uv python install --no-bin "${runtimes[@]}"
           python3 backend/match_runner/setup_env.py "${runtimes[@]}"
           launcher_python="$GITHUB_WORKSPACE/backend/.venvs/py$primary/bin/python"
           {
