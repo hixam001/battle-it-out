@@ -637,6 +637,8 @@ CN-112 opens a tile by keyboard at a narrow viewport. It reads a robot
 from the held snapshot, refreshes and finds the tile empty, then inspects
 a wall tile. CN-115 checks a tile containing both cheese and a mine. The
 native game also checks all four mine coordinates from the pinned map.
+CN-117 exercises invalid frame metadata and non-integer rows and checks that
+the scoped match response remains readable.
 
 ### Local deadline entry (BIO-708 / CN-103)
 

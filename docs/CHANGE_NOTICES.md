@@ -1338,3 +1338,9 @@ Decisions from the owner that change or narrow what the requirement documents (P
   to a disposable worker during a native game, then starts a replacement.
   The first worker completes its round. The second claims and completes
   the remaining round. Existing notice, replay and archive checks apply.
+
+## CN-117 — Keep match reads available when live snapshots are damaged (2026-11-29)
+
+- **BIO-710:** The scoped match feed validates frame metadata before including
+  a live board. It keeps match metadata available and drops malformed rows
+  from otherwise readable boards. Older boards keep their existing schema.

@@ -22,7 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-710 / CN-117 keeps scoped match metadata readable when live snapshots are damaged.
 - BIO-802 / CN-116 rehearses a real worker drain and replacement across two queued rounds.
+  PR #124 merged into `main` at `a483731` after its hosted checks passed.
 - BIO-710 / CN-115 shows engine-map cheese mines on the private live board.
   PR #123 merged into `main` at `893b861` after its hosted checks passed.
 - BIO-803 / CN-114 verifies both captured backup artifacts before staging restore.
@@ -624,7 +626,8 @@ with current code and the coverage matrix; nothing here is closed by intake.
    archive. Full viewer overlays/traps/animations and production reconnect/load
    evidence remain. CN-107 reports live king and cheese reserve values separately.
    CN-108 uses the server clock for stale frame detection. CN-115 shows
-   engine-map cheese mines on the canvas and in the text snapshot.
+   engine-map cheese mines on the canvas and in the text snapshot. CN-117
+   drops damaged frames or rows while preserving the scoped match feed.
    CN-095 serializes browser polls and clears the board on
    failure, with timeout and retry for a stalled read. CN-032 adds current-scope native replay downloads from the
    private vault. CN-046 exposes verified role-scoped structured attempt logs,
@@ -2136,3 +2139,18 @@ All 21 service cases passed with real engine integration and zero skips
 on Python 3.15.2 and JDK 21 in 68.992 seconds before reconciliation.
 All 91 statuses, nine backlog categories and 42 Jira items remain.
 Forced interruption, target-host supervision and capacity stay open.
+
+PR #124 merged into `main` at `a483731` after hosted verification.
+
+## CN-117 continuation evidence
+
+BIO-710 starts `BIO-710-reject-corrupt-live-snapshots` at `133137f` and
+incorporates `a483731`. The private live view returns match metadata
+with no board when completion flags, integer dimensions/rounds or time
+metadata are invalid. Integer row fields keep their existing output shape.
+
+All 160 Django cases passed against disposable PostgreSQL. The fixtures
+exercise nonfinite and overflowing time values, malformed frame fields and
+several damaged rows alongside a valid one. All 91 requirement statuses,
+nine backlog categories and 42 Jira items remain. Production live acceptance
+and additional overlays stay open.

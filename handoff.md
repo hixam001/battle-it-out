@@ -2140,3 +2140,18 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Updated the service regression, runbook guide, test plan, Jira, coverage,
   CN-116 and memory. All nine backlog categories and 42 Jira items remain.
   Production supervision, forced termination and target capacity stay open.
+
+- PR #124 merged into `main` at `a483731` after its hosted checks passed.
+
+### 2026-11-29 — BIO-710 Damaged live snapshot handling
+
+- Started `BIO-710-reject-corrupt-live-snapshots` at `133137f` and
+  incorporated `a483731` after the live overlay and worker drill merged.
+- Damaged frame metadata leaves the scoped match feed usable with an
+  unavailable board. Valid boards retain only correctly typed numeric rows.
+- System and migration checks and all 160 Django tests passed against
+  disposable PostgreSQL. The fixture covers nonfinite and overflowing
+  timestamps, incorrect dimensions/rounds and malformed engine rows.
+- Updated the API, Django tests, live guide, test plan, Jira, coverage,
+  CN-117, changelog and memory. All nine backlog categories and 42 Jira items
+  remain. Further overlays and production live acceptance stay open.

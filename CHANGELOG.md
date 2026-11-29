@@ -205,6 +205,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Fixed
 
+- **Damaged live snapshots (BIO-710, CN-117)** leave the scoped match feed
+  readable while invalid frames or rows are omitted.
+
 - **Registration cutoff during a write (BIO-507, CN-111)** checks the current
   deadline after the tournament and roster locks are held.
 
