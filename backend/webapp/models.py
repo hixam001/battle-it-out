@@ -4,6 +4,8 @@ from django.conf import settings
 from django.db import models
 from django.db.models import Q
 
+from backend.notifications.store import RECORD_SECTIONS, SCHEMA as NOTIFICATION_SCHEMA
+
 class Identity(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     role = models.CharField(max_length=16, choices=[('participant', 'Participant'), ('organizer', 'Organizer')])
@@ -26,7 +28,8 @@ class NotificationState(models.Model):
         constraints = [
             models.CheckConstraint(condition=Q(id=1), name='single_notification_state'),
             models.CheckConstraint(
-                condition=Q(metadata__has_key='schema', metadata__schema=1), name='notification_state_schema',
+                condition=Q(metadata__has_key='schema', metadata__schema=NOTIFICATION_SCHEMA),
+                name='notification_state_schema',
             ),
         ]
 
@@ -40,7 +43,7 @@ class NotificationStoreRecord(models.Model):
     class Meta:
         constraints = [
             models.CheckConstraint(
-                condition=Q(section__in=('notifications', 'inbox', 'preferences', 'deliveries')),
+                condition=Q(section__in=RECORD_SECTIONS),
                 name='notification_store_record_section',
             ),
             models.UniqueConstraint(fields=['section', 'record_key'], name='one_notification_store_record'),
