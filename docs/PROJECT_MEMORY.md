@@ -22,7 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-606 / CN-129 preserves the first replay committed during concurrent collection.
 - BIO-404 / CN-128 includes configured PostgreSQL service stores in web readiness.
+  PR #136 merged into `main` at `0ad947e` after its hosted checks passed.
 - BIO-403 / CN-127 migrates official roster and registration state to optional PostgreSQL storage.
   PR #135 merged into `main` at `efe157a` after its hosted checks passed.
 - BIO-403 / CN-126 migrates tournament lifecycle and deadline state to optional PostgreSQL storage.
@@ -669,7 +671,8 @@ configuration remain BIO-804 work.
    and CN-071 adds the match log screen with attempt selection.
    CN-054 adds the replay availability and download screen. CN-091 adds
    scoped navigation from existing result notices to the recorded game.
-   CN-079 covers stale archived files in a disposable restore. Target-host
+   CN-129 verifies two staged copies cannot replace the first committed
+   replay. CN-079 covers stale archived files in a disposable restore. Target-host
    backup retention and recovery objectives remain open.
    CN-102 verifies log access and pinned source parity at a restored root.
    CN-106 verifies restored replay collection from saved worker output.
@@ -2387,3 +2390,19 @@ All 179 Django cases, the system check and migration drift
 check passed. The 42 open Jira items, 91 coverage rows and all nine
 backlog categories remain. Worker and deployment monitoring, filesystem
 availability and production transport and capacity acceptance stay open.
+
+PR #136 merged into `main` at `0ad947e` after its hosted checks passed.
+
+## CN-129 continuation evidence
+
+BIO-606 starts `BIO-606-serialize-replay-registration` at `ad189e0` and
+includes `0ad947e`. Both replay writers verify their staged file before
+one wins the commit lock. A competing collector with the same content
+returns that record. Conflicting content is refused while the saved
+digest, bytes and timestamp survive.
+
+The focused replay suite passed 43 unit cases per local Python family.
+All 44 cases passed with the native integration enabled on Python 3.15
+(11.908 seconds, zero skips). The 42 open Jira items, nine backlog
+categories and all 91 requirement rows remain. Replay indexing,
+target-host recovery and production retention stay open.

@@ -1431,3 +1431,12 @@ Decisions from the owner that change or narrow what the requirement documents (P
 - Failed dependencies use the same redacted readiness envelope.
   Process liveness, worker checks and production monitoring stay scoped
   to their existing operations.
+
+## CN-129 — Concurrent replay collection
+
+- **BIO-606 / BIO-803:** Replay collection checks the committed record
+  within the file replacement transaction. An identical concurrent
+  copy returns the original record. A different copy leaves the
+  recorded digest, bytes and timestamp intact.
+- The earlier archive refusal and cleanup still apply when the archive
+  starts during a copy.

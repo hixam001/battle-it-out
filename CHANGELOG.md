@@ -224,6 +224,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Fixed
 
+- **Concurrent replay collection (BIO-606, CN-129)** preserves the first
+  committed replay when two collectors copy a game at the same time.
+
 - **PostgreSQL outages (BIO-404, CN-124)** return a redacted, retryable
   503 response from the feature API.
 

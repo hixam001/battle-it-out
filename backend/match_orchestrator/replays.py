@@ -221,6 +221,18 @@ def _require_unarchived(state: dict, tournament_id: str) -> None:
         raise ArchivedRefused(f"tournament {tournament_id} is archived; replays are no longer stored")
 
 
+def _registered_replay(state: dict, tournament_id: str, match_id: str, digest: str, dest: Path) -> dict | None:
+    _require_unarchived(state, tournament_id)
+    existing = state["replays"].get(match_id)
+    if existing is None:
+        return None
+    if existing["tournament_id"] != tournament_id or existing["sha256"] not in (None, digest):
+        raise Refused(f"game {match_id} already has a different replay")
+    if existing["status"] == AVAILABLE and dest.is_file():
+        return copy.deepcopy(existing)
+    return None
+
+
 def register_replay(vault: Vault, tournament_id: str, match_id: str, source: Path | str, expected_sha256: str | None, *,
                     max_bytes: int = SAFETY_MAX_BYTES, now: Callable[[], float] = time.time) -> dict:
     """Copy a finished game's replay into the vault and record it. Idempotent for the same content.
@@ -234,21 +246,16 @@ def register_replay(vault: Vault, tournament_id: str, match_id: str, source: Pat
     dest = vault._path(tournament_id, match_id)
     with vault.index.transaction() as state:
         _require_unarchived(state, tournament_id)
-        existing = state["replays"].get(match_id)
     digest, size = _sha256_and_check(Path(source), max_bytes)
     if expected_sha256 is not None and digest != expected_sha256:
         raise Refused("the replay file does not match the hash the launcher recorded")
-    if existing is not None:
-        if existing["tournament_id"] != tournament_id or existing["sha256"] not in (None, digest):
-            raise Refused(f"game {match_id} already has a different replay")
-        if existing["status"] == AVAILABLE and dest.is_file():
-            return copy.deepcopy(existing)           # same content again: nothing to do
     folder = dest.parent
     tmp = None
     try:
         with vault.index.transaction() as state:
             # Create the staging file before archive can mark the tournament and sweep its folder.
-            _require_unarchived(state, tournament_id)
+            if existing := _registered_replay(state, tournament_id, match_id, digest, dest):
+                return existing
             vault.root.mkdir(parents=True, exist_ok=True, mode=0o700)
             if folder.is_symlink():
                 raise Refused("the replay folder is a link; refusing to write through it")
@@ -263,9 +270,9 @@ def register_replay(vault: Vault, tournament_id: str, match_id: str, source: Pat
         if copied != digest:
             raise Refused("the copy does not match the source (the source changed while copying)")
         with vault.index.transaction() as state:
-            # the purge starts under this same lock, so either it already started (refuse, delete our copy)
-            # or it cannot start until this record and file are both in place
-            _require_unarchived(state, tournament_id)
+            # The staged copy may have raced a registration or archive. Recheck both before replacement.
+            if existing := _registered_replay(state, tournament_id, match_id, digest, dest):
+                return existing
             _tournament(state, tournament_id, now())
             os.replace(tmp, dest)
             t = now()
