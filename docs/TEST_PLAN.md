@@ -750,6 +750,9 @@ The Chromium live polling case (BIO-710 / CN-095) holds a valid board
 response while the browser clock advances through several poll intervals.
 It verifies one request in flight, board/selector clearing on access denial,
 timeout and retry for a stalled request, and recovery with a fresh response.
+CN-108 checks fresh, delayed and finished frames on the server and verifies
+that advancing the browser clock by one minute does not mark a fresh board
+as delayed.
 
 The BIO-710 adapter build (CN-098) checks the compiled class file against
 the Java 21 target, then runs the real live-view and service regressions

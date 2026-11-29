@@ -196,6 +196,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Fixed
 
+- **Live delay status (BIO-710, CN-108)** uses the server time to decide
+  whether a board is still updating.
+
 - **Live team counters (BIO-710, CN-107)** display the current number of
   rat kings and the team cheese reserve as separate values.
 

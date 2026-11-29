@@ -1274,3 +1274,11 @@ Decisions from the owner that change or narrow what the requirement documents (P
   match room displays both values on each team's card.
 - The real engine fixture checks the packed counter and compares the
   decoded count with visible king robots.
+
+## CN-108 — Use server time for live delay status (2026-11-29)
+
+- **BIO-710:** The scoped live endpoint marks an unfinished board delayed
+  once its snapshot is more than five seconds old. The match room uses
+  that marker with the existing polling and timeout behavior.
+- The browser regression advances the device clock by one minute and
+  checks that the match room follows the server status.

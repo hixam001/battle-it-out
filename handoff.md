@@ -1994,3 +1994,19 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   guides, API, test plan, Jira, coverage, CN-107, changelog and memory. All
   nine backlog categories and 42 Jira items remain. Raw score totals and
   production live acceptance remain open.
+
+- PR #115 merged into `main` at `3955821` after all four hosted checks passed.
+
+### 2026-11-29 — BIO-710 Live delay uses server time
+
+- Started `BIO-710-use-server-clock-for-live-delay` at `b108256` and
+  incorporated `3955821` after PRs #114 and #115 merged.
+- The scoped live API marks an unfinished board delayed when the server
+  sees a snapshot older than five seconds. The React room reads that
+  status on each successful poll.
+- The production build, 158 Django cases and system/migration checks,
+  and all 35 Chromium cases (48.6 seconds) passed. Tests cover a browser
+  clock a minute ahead, fresh and delayed boards, and terminal frames.
+- Updated the API, React room, regressions, live guide, test plan, Jira,
+  coverage, CN-108, changelog and memory. All nine backlog categories and
+  42 Jira items remain. Multi-host capacity and live acceptance remain open.
