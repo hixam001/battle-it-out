@@ -3,6 +3,7 @@ import concurrent.futures
 import json
 import os
 import socket
+import sys
 import tempfile
 import time
 import unittest
@@ -12,8 +13,13 @@ from backend.match_runner import launcher as L
 @unittest.skipUnless(os.environ.get('BIO_INTEGRATION')=='1','set BIO_INTEGRATION=1 for native live-board transport')
 class LiveEngine(unittest.TestCase):
     def test_private_snapshot_changes_during_a_real_game_without_changing_the_engine_result(self):
+        lock = L.load_lock()
+        family = "%d.%d" % sys.version_info[:2]
+        if family not in lock['tested_python']:
+            family = lock['primary_python']
+        py = L.resolve_python(family, None, lock)
         with tempfile.TemporaryDirectory() as tmp:
-            root=Path(tmp);path=root/'live/board.json';py=L.resolve_python(None,None,L.load_lock())
+            root=Path(tmp);path=root/'live/board.json'
             args=(L.DEFAULT_SCAFFOLD,py,L.DEFAULT_SCAFFOLD/'src','examplefuncsplayer_py','examplefuncsplayer_py','DefaultSmall')
             baseline=L.run_match(*args,root/'baseline',120,True,True,cgroup=False)
             with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
@@ -34,6 +40,7 @@ class LiveEngine(unittest.TestCase):
                 log = Path(result['logs']['server']).read_text(errors='replace')
                 self.fail(f"Live game failed: {result}\nServer log tail:\n{log[-2400:]}")
             self.assertEqual((baseline['round'],baseline['reason']),(result['round'],result['reason']))
+            self.assertTrue(result['python'].startswith(f'{family}.'), result['python'])
             self.assertGreater(len(set(active_rounds)),1,'observed actual board changes before game completion')
             self.assertTrue(saw_cheese_reserve, 'native round counters include cheese in the king field')
             board=json.loads(path.read_text());self.assertTrue(board['finished']);self.assertEqual(board['round'],result['round'])
