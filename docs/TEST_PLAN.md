@@ -893,6 +893,13 @@ with no append-only triggers. The test uses empty tables in a disposable
 schema. GET and HEAD report unavailability, liveness remains `200` and
 the configured schema restores readiness without changing the real history.
 
+CN-128 exercises each configured PostgreSQL service store under a
+connection with the wrong schema search path and a notification connection
+with an unreachable socket. It also checks an uninitialized queue, an
+empty receipt table and a healthy queue whose state row is already locked
+by a writer. The public probe returns a redacted 503 on GET/HEAD while
+liveness remains available, then recovers when the dependency recovers.
+
 ### Dispute dashboard notices (BIO-607 / CN-089)
 
 PostgreSQL tests verify current access for both staff roles, the filing team

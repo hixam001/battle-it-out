@@ -82,9 +82,13 @@ web-process liveness. GET/HEAD `/ready/` is public and probes the default
 PostgreSQL connection with the web application's credentials (BIO-404 /
 CN-051/086/094). A read-only catalogue query verifies the model tables visible
 to the connection and the enabled append-only triggers on audit and dispute
-history. The connection timeout is 3 seconds and the statement
-timeout is 2 seconds. Readiness returns `200 {"status":"ready"}` on success.
-An unavailable connection, query, required table or history trigger returns a redacted
+history. When PostgreSQL service storage is configured, the probe
+also checks the configured connections, readable tables and required
+initial state rows (CN-128). It reads no private record payloads and
+takes no writer lock. Each connection timeout is 3 seconds and each
+probe statement timeout is 2 seconds. Readiness returns
+`200 {"status":"ready"}` on success. An unavailable connection, query,
+required table, initial state row or history trigger returns a redacted
 `503 SERVICE_UNAVAILABLE`.
 Both paths use private/no-store and a fresh request ID. HEAD returns no body.
 Worker, engine, JSON-store and deployment readiness remain separate.

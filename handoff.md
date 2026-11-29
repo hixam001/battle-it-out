@@ -2324,3 +2324,18 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Updated the runbooks, data model, Jira, test plan, coverage, CN-127,
   changelog and memory. All nine categories and 42 Jira items remain.
   Production rollout and public registration remain open.
+
+- PR #135 merged into `main` at `efe157a` after its hosted checks passed.
+
+### 2026-11-29 — BIO-404 / BIO-802 PostgreSQL service readiness
+
+- Started `BIO-404-probe-postgres-service-stores` at `ad189e0` and incorporated
+  `efe157a`. The web probe now checks enabled PostgreSQL service database
+  schema and required initialization. The probe leaves private payloads and
+  writer locks alone.
+- All 179 Django cases, system and migration checks passed. Tests
+  cover unreachable and visible-but-unmigrated stores, uninitialized queues,
+  empty receipt tables, writer locks and redacted recovery on GET/HEAD.
+- Updated the contract, test plan, runbook, coverage, Jira, CN-128,
+  changelog and memory. All nine backlog categories and 42 Jira items
+  remain. Production monitoring and target-host outage acceptance stay open.

@@ -1,21 +1,24 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Response-boundary regressions; all fixtures are test-only URLs."""
 import json
+import os
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from django.core.exceptions import PermissionDenied as DjangoPermissionDenied
-from django.db import DatabaseError, OperationalError, connections
+from django.db import DatabaseError, OperationalError, connections, transaction
 from django.http import Http404, JsonResponse
-from django.test import Client, SimpleTestCase, TestCase, override_settings
+from django.test import Client, SimpleTestCase, TestCase, TransactionTestCase, override_settings
 from django.urls import path
 from psycopg import connect, sql
+from psycopg.conninfo import make_conninfo
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.exceptions import Throttled, ValidationError
 from rest_framework.permissions import AllowAny
 
 from backend.submission_bundle import bundle as BU
 from backend.submission_registry import registry as R
+from .models import WorkQueueState
 from .urls import urlpatterns as application_urls
 
 
@@ -325,3 +328,49 @@ class PostgresReadiness(TestCase):
         self.assertEqual(head.content, b'')
         self.assertEqual(health.status_code, 200)
         self.assertEqual(self.client.get('/api/v1/ready/').status_code, 200)
+
+
+class OptionalPostgresReadiness(TransactionTestCase):
+    stores = ('BIO_WORK_QUEUE_DSN', 'BIO_NOTIFICATION_STORE_DSN', 'BIO_TOURNAMENT_STORE_DSN',
+              'BIO_REGISTRATION_STORE_DSN', 'BIO_EMAIL_ALERT_RECEIPTS_DSN')
+
+    def postgres_dsn(self, **changes):
+        config = connections['default'].settings_dict
+        settings = dict(dbname=config['NAME'], user=config['USER'], password=config['PASSWORD'],
+                        host=config['HOST'], port=config['PORT'])
+        settings.update(changes)
+        return make_conninfo(**settings)
+
+    def assert_unavailable(self, sensitive):
+        response = self.client.get('/api/v1/ready/')
+        head = self.client.head('/api/v1/ready/')
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response['Cache-Control'], 'private, no-store')
+        self.assertEqual(response.json()['error']['code'], 'SERVICE_UNAVAILABLE')
+        self.assertEqual(response.json()['error']['details'], {})
+        self.assertEqual(response.json()['error']['request_id'], response['X-Request-ID'])
+        self.assertNotIn(sensitive.encode(), response.content)
+        self.assertEqual(head.status_code, 503)
+        self.assertEqual(head.content, b'')
+        self.assertEqual(self.client.get('/api/v1/health/').status_code, 200)
+
+    def test_optional_stores_use_their_configured_connection_and_recover(self):
+        missing_schema = self.postgres_dsn(options='-c search_path=pg_catalog')
+        for store in self.stores:
+            with self.subTest(store=store), patch.dict(os.environ, {store: missing_schema}):
+                self.assert_unavailable('pg_catalog')
+        with TemporaryDirectory() as empty_socket:
+            with patch.dict(os.environ, {'BIO_NOTIFICATION_STORE_DSN': self.postgres_dsn(host=empty_socket)}):
+                self.assert_unavailable(empty_socket)
+        self.assertEqual(self.client.get('/api/v1/ready/').status_code, 200)
+
+    def test_optional_stores_need_initialization_without_taking_the_writer_lock(self):
+        dsn = self.postgres_dsn()
+        with patch.dict(os.environ, {'BIO_EMAIL_ALERT_RECEIPTS_DSN': dsn}):
+            self.assertEqual(self.client.get('/api/v1/ready/').status_code, 200)
+            with patch.dict(os.environ, {'BIO_WORK_QUEUE_DSN': dsn}):
+                self.assert_unavailable('webapp_workqueuestate')
+                WorkQueueState.objects.create(id=1, metadata={'schema': 1, 'seq': 0, 'incidents': []})
+                with transaction.atomic():
+                    WorkQueueState.objects.select_for_update().get(id=1)
+                    self.assertEqual(self.client.get('/api/v1/ready/').status_code, 200)

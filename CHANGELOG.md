@@ -6,6 +6,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- **PostgreSQL readiness (BIO-404, CN-128)** checks each configured service
+  database and reports unavailable or uninitialized stores.
+
 - **PostgreSQL registration storage (BIO-403, CN-127)** preserves rosters,
   invitation status, verified membership and retry history.
 
