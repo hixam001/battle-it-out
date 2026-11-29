@@ -40,6 +40,7 @@ import hashlib
 import hmac
 import io
 import json
+import os
 import re
 import secrets
 import time
@@ -48,11 +49,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
+from backend.match_orchestrator.postgres_store import PostgresRecordStore
 from backend.match_orchestrator.store import JsonFileStore
 from backend.submission_registry import registry as R
 from backend.tournaments import tournaments as T
 
 SCHEMA = 1
+REGISTRATION_DATABASE = "BIO_REGISTRATION_STORE_DSN"
+REGISTRATION_SECTIONS = ("tournaments",)
 
 UNREGISTERED, PENDING, REGISTERED = "unregistered", "pending_verification", "registered"
 CAPTAIN, MEMBER = "captain", "member"
@@ -139,13 +143,25 @@ class RosterStore(JsonFileStore):
     _layout_ok = staticmethod(_state_ok)
 
 
+class PostgresRosterStore(PostgresRecordStore):
+    def __init__(self, dsn: str):
+        # Legacy import receipt keys include an escaped NUL, which jsonb rejects.
+        super().__init__(
+            dsn, "webapp_registrationstate", "webapp_registrationstorerecord",
+            REGISTRATION_SECTIONS, _state_ok, json_columns=True,
+        )
+
+
 @dataclass
 class Registration:
-    store: RosterStore
+    store: RosterStore | PostgresRosterStore
     tournaments: T.Tournaments
 
     @classmethod
     def at(cls, path: Path | str, tournaments: T.Tournaments) -> "Registration":
+        dsn = os.environ.get(REGISTRATION_DATABASE)
+        if dsn:
+            return cls(PostgresRosterStore(dsn), tournaments)
         return cls(RosterStore(Path(path)), tournaments)
 
 

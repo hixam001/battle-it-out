@@ -180,6 +180,12 @@ relational schema remains planned.
                           `reason`, `created_at`  
   ---------------------------------------------------------------------------------
 
+The optional CN-127 adapter stores one private roster record per tournament
+and preserves shared claim-attempt and audit history under a locked state
+row. The payload uses PostgreSQL `json` to preserve the escaped separator
+in existing scoped import receipt keys. Invitation codes continue to be
+stored as hashes. The separate relational roster schema remains planned.
+
 ### 2.4 Submission and execution
 
   ----------------------------------------------------------------------------

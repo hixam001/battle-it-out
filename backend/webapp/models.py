@@ -6,8 +6,11 @@ from django.db.models import Q
 from django.db.models.fields.json import KeyTextTransform
 
 from backend.notifications.store import RECORD_SECTIONS, SCHEMA as NOTIFICATION_SCHEMA
+from backend.registration import registration as G
 from backend.tournaments import tournaments as T
 from backend.work_queue import jobs as J
+
+from .fields import LegacyJsonField
 
 class Identity(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
@@ -171,4 +174,28 @@ class TournamentStoreRecord(models.Model):
                 condition=~Q(section='tournaments') | Q(data__has_key='status', data__status__in=T.STATUSES),
                 name='tournament_store_record_status',
             ),
+        ]
+
+
+class RegistrationState(models.Model):
+    id = models.SmallIntegerField(primary_key=True)
+    metadata = LegacyJsonField()
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(id=1), name='single_registration_state'),
+        ]
+
+
+class RegistrationStoreRecord(models.Model):
+    state = models.ForeignKey(RegistrationState, on_delete=models.PROTECT, db_index=False)
+    section = models.CharField(max_length=11)
+    record_key = models.CharField(max_length=40)
+    data = LegacyJsonField()
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(section__in=G.REGISTRATION_SECTIONS),
+                                   name='registration_store_record_section'),
+            models.UniqueConstraint(fields=['section', 'record_key'], name='one_registration_store_record'),
         ]
