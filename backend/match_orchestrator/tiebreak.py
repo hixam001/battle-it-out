@@ -118,8 +118,7 @@ def _get_series(state: dict, series_id: str) -> dict:
 
 
 def get_series(store: JsonFileStore, series_id: str) -> dict:
-    with store.transaction() as state:
-        return copy.deepcopy(_get_series(state, series_id))
+    return _get_series(store.snapshot(), series_id)
 
 
 def _absorb(series: dict, game: dict, match: dict, t: float) -> None:

@@ -290,7 +290,9 @@ service root. Incident history stays in the index state row.
 The optional CN-123 work queue uses a PostgreSQL state row and job records.
 The transaction preserves queue order, leases, incident history and job
 results. A partial unique index enforces one queued or running job per
-work key. Match and bracket storage follow their existing legacy format.
+work key. PostgreSQL record snapshots use a read-only repeatable-read
+transaction (CN-137). Metadata and record queries see a single committed
+version while domain mutations serialize on the state row.
 
 ### 2.5 Notifications, audit, deletion, incidents
 

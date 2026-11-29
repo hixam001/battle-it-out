@@ -56,7 +56,13 @@ class PostgreSQLMatchStore(TransactionTestCase):
             self.assertIn(expected, output.getvalue())
         store = S.match_store(self.path)
         self.assertEqual(store.snapshot(), legacy.snapshot())
-        self.assertEqual(B.get_bracket(store, 'cup'), bracket)
+        dsn = make_conninfo(os.environ[S.MATCH_DATABASE], options='-c lock_timeout=2000')
+        with mock.patch.dict(os.environ, {S.MATCH_DATABASE: dsn}):
+            reader = S.match_store(self.path)
+        with store.transaction():
+            self.assertEqual(B.get_bracket(reader, 'cup'), bracket)
+            self.assertEqual(T.get_series(reader, 'series'), series)
+            self.assertEqual(O.get_match(reader, match)['lease']['owner'], 'original')
         self.assertEqual(M.get_pool(store, 'locked'), pool)
         self.assertEqual(O.claim(store, match, 'replacement', now=lambda: 1105), ('skip', 'running_elsewhere'))
 

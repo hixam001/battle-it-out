@@ -1504,3 +1504,11 @@ Decisions from the owner that change or narrow what the requirement documents (P
 - Email-alert receipt storage is checked by web readiness for
   Operations and belongs to the alert service. The worker preflight
   checks only the stores it needs to run jobs.
+
+## CN-137 — PostgreSQL snapshot consistency under concurrent writes
+
+- **BIO-403 / BIO-802:** Snapshot reads use a read-only repeatable-read
+  transaction. The state row and records come from one committed version.
+  Match, bracket and series lookups use those snapshots. Service writes and explicit imports serialize with the existing row lock.
+- A PostgreSQL regression holds a writer's lock during a snapshot and
+  commits a queue change between the reader's two queries.

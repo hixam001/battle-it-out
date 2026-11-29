@@ -92,6 +92,33 @@ class PostgreSQLWorkQueue(TransactionTestCase):
             WorkQueueRecord.objects.create(state_id=1, section='jobs', record_key='j2', data=duplicate)
         self.assertEqual(J.stats(queue)[J.QUEUED], 1)
 
+    def test_snapshot_reads_committed_metadata_and_records_while_writers_progress(self):
+        call_command('import_work_queue', '--empty', stdout=io.StringIO())
+        dsn = make_conninfo(os.environ[J.QUEUE_DATABASE], options='-c lock_timeout=2000')
+        with mock.patch.dict(os.environ, {J.QUEUE_DATABASE: dsn}):
+            reader = J.JobQueue(self.path)
+            writer = J.JobQueue(self.path)
+        initial = reader.store.snapshot()
+
+        with writer.store.transaction() as state:
+            state['seq'] = 5
+            self.assertEqual(reader.store.snapshot(), initial)
+        committed = reader.store.snapshot()
+        self.assertEqual(committed['seq'], 5)
+
+        query = reader.store._query
+
+        def enqueue_between_reads(statement):
+            if statement.startswith('SELECT section, record_key, data'):
+                J.enqueue_check(writer, 'new-v1', now=lambda: 1000)
+            return query(statement)
+
+        with mock.patch.object(reader.store, '_query', side_effect=enqueue_between_reads):
+            self.assertEqual(reader.store.snapshot(), committed)
+        next_snapshot = reader.store.snapshot()
+        self.assertEqual(next_snapshot['seq'], 6)
+        self.assertEqual(list(next_snapshot['jobs']), ['j6'])
+
     def test_process_exit_before_claim_commit_leaves_job_available(self):
         call_command('import_work_queue', '--empty', stdout=io.StringIO())
         queue = J.JobQueue(self.path)

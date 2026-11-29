@@ -239,6 +239,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Fixed
 
+- **PostgreSQL snapshot reads (BIO-403, CN-137)** return a consistent
+  committed view during a concurrent service write.
+
 - **Concurrent replay collection (BIO-606, CN-129)** preserves the first
   committed replay when two collectors copy a game at the same time.
 
