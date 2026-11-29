@@ -1282,3 +1282,28 @@ Decisions from the owner that change or narrow what the requirement documents (P
   that marker with the existing polling and timeout behavior.
 - The browser regression advances the device clock by one minute and
   checks that the match room follows the server status.
+
+## CN-109 — Verify the pinned Java engine artifact (2026-11-29)
+
+- **BIO-804 / BIO-409:** The runtime lock records the SHA-256 and size of
+  the published Battlecode 1.2.6 JAR. Worker preflight and startup verify
+  the configured file. Optional live transport compilation uses the
+  verified JAR, and Gradle checks the resolved runtime artifact before a
+  launcher game.
+- Project checks use the published bytes and a disposable digest refusal.
+  The pinned engine version and game rules continue to apply.
+
+## CN-110 — Recheck email delivery claims (2026-11-29)
+
+- **BIO-607:** The email sender verifies the current preference and
+  reservation after resolving the recipient address. An opt-out before
+  handoff records a skipped email and retains the dashboard copy.
+- A provider receipt applies only to the attempt that called the provider.
+  The provider receives the same idempotency key after lease recovery.
+
+## CN-111 — Recheck the registration deadline at write time (2026-11-29)
+
+- **BIO-507 / BIO-502:** Invitation claims and email confirmations read
+  the current tournament status and clock with both tournament and roster
+  locks held. Requests waiting at cutoff preserve the unused code or
+  pending claim and can retry after a valid extension.

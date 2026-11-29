@@ -40,7 +40,7 @@ release, service account and config path before adopting them on a managed host.
    request ID for correlation. Check the target database, applied migrations
    and schema search path using the web process's configuration. Verify
    that the audit and dispute event tables have their history triggers.
-   `check-worker` reports Python runtime, engine trial map and sandbox startup
+   `check-worker` reports Python runtime, engine artifact and trial map, and sandbox startup
    checks for the service account. The engine smoke test covers game startup.
    Check a scoped console request and the service logs for worker, engine and
    legacy-store failures. Zero counts
@@ -77,7 +77,8 @@ game and one advancement per winner.
    The dashboard copy still exists. Check whether email was disabled for the
    recipient or the approved account directory lacked an address.
 2. For transient failures, correct adapter reachability and wait for backoff.
-   The sender rechecks the preference before delivery and currently gives up
+   The sender rechecks the preference and active claim just before provider
+   handoff (CN-110). It currently gives up
    after five attempts, or earlier on permanent failure. A failed delivery or
    missing address remains available to Admin alert processing.
 3. Use the incident or notification ID to correlate provider and alert handoff.

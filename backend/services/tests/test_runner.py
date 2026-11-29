@@ -97,22 +97,30 @@ class ConfigAndCommands(unittest.TestCase):
         self.addCleanup(os.umask, old_umask)
         self.body["adapter_factory"] = "missing_provider:factory"
         self.write()
-        with mock.patch.object(S.L, "verify", return_value=[]), \
+        jar = self.root / "engine.jar"
+        installed = make_jar(self.root / "fixture.jar", {"DefaultSmall": b"map fixture"}).read_bytes()
+        lock = S.L.load_lock()
+        lock["java_engine"] = {"artifact_bytes": len(installed), "artifact_sha256": hashlib.sha256(installed).hexdigest()}
+        with mock.patch.object(S.L, "load_lock", return_value=lock), \
+                mock.patch.object(S.L, "verify", return_value=[]), \
                 mock.patch.object(S.L, "interpreter_version", return_value="3.15.2"), \
                 mock.patch.object(S, "sandbox_starts", return_value=True), \
                 mock.patch.object(S, "Runtime", side_effect=AssertionError("opened service stores")):
-            for catalogue in ("missing", "installed", "damaged"):
+            for catalogue in ("missing", "installed", "different", "damaged"):
                 with self.subTest(catalogue=catalogue), contextlib.redirect_stdout(io.StringIO()) as output:
-                    maps_present = catalogue == "installed"
-                    if maps_present:
-                        jar = make_jar(self.root / "engine.jar", {"DefaultSmall": b"map fixture"})
+                    if catalogue == "installed":
+                        jar.write_bytes(installed)
+                    elif catalogue == "different":
+                        make_jar(jar, {"DefaultSmall": b"new fixture"})
                     elif catalogue == "damaged":
-                        jar.write_bytes(jar.read_bytes().replace(b"map fixture", b"bad fixture", 1))
+                        jar.write_bytes(installed.replace(b"map fixture", b"bad fixture", 1))
+                    valid_artifact = catalogue == "installed"
                     code = S.main(["--config", str(self.path), "check-worker"])
-                    self.assertEqual(code, 0 if maps_present else 2)
+                    self.assertEqual(code, 0 if valid_artifact else 2)
                     self.assertEqual(json.loads(output.getvalue()), {
-                        "ready": maps_present,
-                        "checks": {"python_runtime": True, "engine_catalogue": maps_present, "sandbox": True},
+                        "ready": valid_artifact,
+                        "checks": {"python_runtime": True, "engine_artifact": valid_artifact,
+                                   "engine_catalogue": catalogue in ("installed", "different"), "sandbox": True},
                     })
         self.assertFalse((self.root / "data").exists())
 
@@ -290,13 +298,19 @@ class ServiceFlow(ServiceFixture):
             self.assertEqual(recovered.vault.index.snapshot(), first)
 
     def test_worker_verifies_runtime_and_enables_notifications(self):
-        with mock.patch.object(S.L, "verify", return_value=[]), mock.patch.object(S.W, "build_worker") as build:
+        with mock.patch.object(S.L, "verify", return_value=[]), \
+                mock.patch.object(S.L, "java_engine_matches", return_value=True), \
+                mock.patch.object(S.W, "build_worker") as build:
             self.runtime.worker()
         build.assert_called_once_with(self.dir, python_version="3.15", notify=True, live_dir=self.dir / "live",
                                       engine_jar=self.config.engine_jar)
-        with mock.patch.object(S.L, "verify", return_value=["bad package"]), mock.patch.object(S.W, "build_worker") as build:
-            with self.assertRaises(S.ConfigurationError):
-                self.runtime.worker()
+        with mock.patch.object(S.W, "build_worker") as build:
+            with mock.patch.object(S.L, "verify", return_value=["bad package"]):
+                with self.assertRaisesRegex(S.ConfigurationError, "runtime verification failed"):
+                    self.runtime.worker()
+            with mock.patch.object(S.L, "verify", return_value=[]):
+                with self.assertRaisesRegex(S.ConfigurationError, "engine verification failed"):
+                    self.runtime.worker()  # the fixture JAR does not match the release pin
             build.assert_not_called()
 
     def test_configured_email_failure_retries_and_dashboard_survives(self):

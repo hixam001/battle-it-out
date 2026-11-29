@@ -71,7 +71,9 @@ class Commands(unittest.TestCase):
         self.assertIn("--no-socket-tuning", L.build_runner_cmd(self.py, Path("/b"), "A", "a", False))
 
     def test_gradle_cmd_is_python_only(self):
-        cmd = L.build_gradle_cmd(Path("/x/scaffold"), "a", "b", "DefaultSmall", Path("/o/r.bc26"), True)
+        cmd = L.build_gradle_cmd(Path("/x/scaffold"), "a", "b", "DefaultSmall", Path("/o/r.bc26"), True,
+                                 engine_sha256="a" * 64)
+        self.assertIn("-PbioEngineSha256=" + "a" * 64, cmd)
         self.assertEqual(cmd[1], "runJavaLocal")
         self.assertIn("--offline", cmd)
         self.assertIn("-PlanguageA=python", cmd)

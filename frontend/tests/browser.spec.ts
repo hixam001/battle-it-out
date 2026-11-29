@@ -615,6 +615,7 @@ test("the match room offers a stable board text snapshot by keyboard", async ({ 
   await expect(page.getByText("Snapshot of engine round 12.")).toBeVisible();
   await expect(page.getByText("No robots on the board.")).toBeVisible();
   await expect(table).toHaveCount(0);
+  await page.unrouteAll({ behavior: "wait" });
 });
 
 test("bracket links show match results and a recorded coin flip after replay archive", async ({ page, useSession }) => {

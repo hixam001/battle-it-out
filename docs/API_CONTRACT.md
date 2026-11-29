@@ -123,7 +123,8 @@ invitation code.\
 **Errors:** `400` malformed input; `409` already registered/code
 consumed; `422` email not on roster or code invalid; `410` registration
 closed/code expired; `429` rate limited. Invalid attempts must not
-consume code or permanently block a legitimate retry.
+consume code or permanently block a legitimate retry. The roster library checks
+the current registration deadline after acquiring its write locks (CN-111).
 
 ### POST `/auth/verify-email`
 
@@ -931,8 +932,8 @@ JSON (`415` for unsupported media, `400` for malformed/invalid bodies).
 as JSON. Extra fields, non-boolean values and dashboard-disable attempts return
 `400`; unsupported media returns `415`.\
 **Success:** `200`, the preference object above. Dashboard notifications remain
-mandatory. The service worker reads the same preference and rechecks queued
-emails before delivery; disabling email does not remove dashboard notices.
+mandatory. The sender rechecks the same preference after address lookup and
+before provider handoff (CN-110). Disabling email keeps dashboard notices.
 Changes and their preference audit share the notification-store transaction.
 Store/audit capacity conflicts return `409` and roll back the preference.
 

@@ -82,6 +82,15 @@ def sha256_of(path: Path) -> str:
     return h.hexdigest()
 
 
+def java_engine_matches(path: Path, lock: dict) -> bool:
+    artifact = lock["java_engine"]
+    try:
+        return (path.is_file() and path.stat().st_size == artifact["artifact_bytes"]
+                and sha256_of(path) == artifact["artifact_sha256"])
+    except OSError:
+        return False
+
+
 def resolve_python(version: str | None, explicit: Path | None, lock: dict) -> Path:
     if explicit is not None:
         return explicit
@@ -144,12 +153,15 @@ def build_runner_cmd(py: Path, bots_dir: Path, side: str, name: str, socket_tuni
 
 
 def build_gradle_cmd(scaffold: Path, team_a: str, team_b: str, maps: str, replay: Path, offline: bool,
-                     class_dir: Path | None = None, live_path: Path | None = None) -> list[str]:
+                     class_dir: Path | None = None, live_path: Path | None = None, *,
+                     engine_sha256: str | None = None) -> list[str]:
     cmd = [str(scaffold / "gradlew"), "runJavaLocal", "--console=plain"]
     if offline:
         cmd.append("--offline")
     cmd += ["-PlanguageA=python", "-PlanguageB=python",
             f"-PteamA={team_a}", f"-PteamB={team_b}", f"-Pmaps={maps}", f"-Preplay={replay}"]
+    if engine_sha256 is not None:
+        cmd.append(f"-PbioEngineSha256={engine_sha256}")
     if class_dir is not None:
         cmd += [f"-PclassLocationA={class_dir}", f"-PclassLocationB={class_dir}"]
     if live_path is not None:
@@ -436,7 +448,8 @@ def run_match(scaffold: Path, py: Path, bots_dir: Path, team_a: str, team_b: str
                 os.close(fd)
             seccomp_fds = []
             gradle = subprocess.Popen(
-                build_gradle_cmd(scaffold, team_a, team_b, maps, replay, offline, class_dir, live_path),
+                build_gradle_cmd(scaffold, team_a, team_b, maps, replay, offline, class_dir, live_path,
+                                 engine_sha256=lock["java_engine"]["artifact_sha256"]),
                 stdin=subprocess.DEVNULL, stdout=sl, stderr=subprocess.STDOUT,
                 start_new_session=True, cwd=scaffold)
             while gradle.poll() is None:

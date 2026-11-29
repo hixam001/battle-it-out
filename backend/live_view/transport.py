@@ -10,11 +10,12 @@ SOURCE = Path(__file__).with_name('transport') / 'battlecode/server/NetServer.ja
 JAVA_RELEASE = '21'  # The scaffold's engine runtime baseline.
 
 def prepare():
-    version = L.load_lock()['engine_version']
+    lock = L.load_lock()
+    version = lock['engine_version']
     jars = sorted((Path.home() / '.gradle/caches/modules-2/files-2.1/org.battlecode/battlecode26-java' / version).glob('*/battlecode26-java-' + version + '.jar'))
-    if not jars:
-        raise L.LauncherError('The pinned engine JAR is needed for live viewing; provision Gradle dependencies first')
-    jar = jars[0]
+    jar = next((path for path in jars if L.java_engine_matches(path, lock)), None)
+    if jar is None:
+        raise L.LauncherError('The verified engine JAR is needed for live viewing; provision Gradle dependencies first')
     inputs = JAVA_RELEASE.encode() + b'\0' + SOURCE.read_bytes() + jar.read_bytes()
     digest = hashlib.sha256(inputs).hexdigest()[:24]
     root = Path(__file__).resolve().parents[1] / '.cache/live-view'
