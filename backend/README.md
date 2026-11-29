@@ -53,7 +53,9 @@ module checks the match's recorded Python family and writes its match and
 vault data to temporary directories.
 Before the matches, the workflow resolves the engine JAR through Gradle
 and runs `check-worker` for each locked Python family. The same setup runs
-before the full integration suite.
+before the full integration suite. The lock records the release JAR digest
+and size. Gradle verifies the resolved digest before running a launcher game
+(CN-109).
 
 Run [Full Battlecode engine integration](../.github/workflows/engine-integration.yml)
 from the repository's Actions tab for the entire backend library suite. Each

@@ -12,7 +12,8 @@ The optional adapter shadows **only** `battlecode.server.NetServer` on the Java
 classpath and opens **no socket**. Normal Gradle runs disable the upstream
 WebSocket. An enabled service worker prepends the adapter classes and supplies a
 private `live/{game_id}.json` path. Compilation is cached against both source
-bytes and engine JAR bytes; JDK 21+ and the installed pinned JAR are required.
+bytes and verified engine JAR bytes. The adapter checks the locked release
+digest before compiling. JDK 21+ and the pinned JAR are required.
 
 Snapshots include dimensions, round, numeric robots, walls, dirt, cheese and
 team score counters. Spawn, death, upgrade, dirt and cheese events update the

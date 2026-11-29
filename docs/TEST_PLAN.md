@@ -767,6 +767,12 @@ command for each locked Python family before the first game. They use
 the pinned engine JAR from Gradle's runtime classpath and verify that the
 checks leave the configured temporary service data directory absent.
 
+CN-109 checks the installed artifact against the published Java engine JAR.
+Gradle receives a wrong digest in a disposable test and verifies refusal
+before creating a replay. The preflight regression includes a readable JAR
+whose bytes differ from the recorded release, and the configured worker
+refuses it before starting jobs.
+
 Use the documented package/backend runner plus the PostgreSQL-specific command:
 
 ```bash
