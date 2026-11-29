@@ -204,6 +204,18 @@ class FeatureAPI(TestCase):
         with self.rt.tournaments.store.transaction() as state:state['tournaments']['cup']['status']='archived'
         for user in (self.a,self.org,self.admin):
             self.client.force_authenticate(user);self.assertEqual(self.client.get(self.url('live/')).status_code,410)
+    def test_live_delay_uses_the_server_clock_and_ignores_finished_boards(self):
+        game = next(iter(self.rt.flow.store.snapshot()['matches']))
+        path = self.root / 'live' / f'{game}.json'
+        path.parent.mkdir()
+        board = {'width': 6, 'height': 6, 'round': 8}
+        for finished, age, delayed in ((False, 0, False), (False, 30, True), (True, 30, False)):
+            with self.subTest(finished=finished, age=age):
+                path.write_text(json.dumps({**board, 'finished': finished, 'updated_at': time.time() - age}))
+                response = self.client.get(self.url('live/'))
+                self.assertEqual(response.status_code, 200)
+                self.assertIs(response.data['items'][0]['board']['delayed'], delayed)
+
     def test_source_download_is_team_private_and_staff_read_is_audited(self):
         own = self.client.get(self.url('submissions/ta-v1/download/'))
         self.assertEqual(own.status_code, 200)

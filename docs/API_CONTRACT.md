@@ -1093,7 +1093,7 @@ Canonical new paths use a trailing slash except `analytics.csv`.
   plus the interim `max_files` and `max_bytes` limits. A bundle may declare
   one version per name in `requirements.json`. Stored bundles keep their
   original release pins.
-- GET `/tournaments/{id}/live/` supplies numeric board snapshots and safe match metadata, with current authorization on every poll, private/no-store cache policy and 410 after archive. The `board.teams` rows report the actual `alive_kings` count and the separate `cheese_reserve` (CN-107).
+- GET `/tournaments/{id}/live/` supplies numeric board snapshots and safe match metadata, with current authorization on every poll, private/no-store cache policy and 410 after archive. The `board.teams` rows report the actual `alive_kings` count and the separate `cheese_reserve` (CN-107). A board has `delayed: true` when it is unfinished and its snapshot is more than five seconds old on the server clock (CN-108).
 - GET `/tournaments/{id}/analytics/` and `/analytics.csv` expose results-derived team/version/map/round and failure/timing statistics. No source, host path or bot output is included.
 - GET/POST `/tournaments/{id}/teams/{team}/submissions/` and GET `/tournaments/{id}/submissions/{version}/download/` implement team-private history, captain upload using the stored deadline, queued validation and authorized source/bundle delivery. POST accepts one multipart `file` and requires `Idempotency-Key`.
   Successful downloads stream the bounded, verified bytes as `bot.py` or

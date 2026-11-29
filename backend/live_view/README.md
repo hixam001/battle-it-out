@@ -28,7 +28,8 @@ Writes are throttled to 10/second, atomically replaced with mode 0600, and use a
 private data directory. Snapshot I/O/decoding failure disables the viewer and
 never decides/stops the game. This remains a simplified numeric board: traps,
 other overlays, action animations, seek/playback and browser replay rendering
-are not claimed. Stalled updates are shown as delayed in the UI.
+are not claimed. Django marks unfinished snapshots older than five seconds
+using the server clock. The match room reads that status (CN-108).
 
 The Django live route validates current tournament membership/assignment on
 every poll, returns private/no-store responses and strips unknown fields again.

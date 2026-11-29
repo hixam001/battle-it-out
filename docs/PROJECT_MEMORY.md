@@ -22,7 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-710 / CN-108 computes live board delay on the server.
 - BIO-710 / CN-107 decodes live king and cheese reserve counters.
+  PR #115 merged into `main` at `3955821` after all four hosted checks passed.
 - BIO-803 / CN-106 collects pending replays from a restored worker directory.
   PR #114 merged into `main` at `f1f7d6a` after all three hosted checks passed.
 - BIO-606 / CN-105 continues archive cleanup during an engine map outage.
@@ -600,6 +602,7 @@ with current code and the coverage matrix; nothing here is closed by intake.
    omit arbitrary text, check current scope per poll and are denied/purged after
    archive. Full viewer overlays/traps/animations and production reconnect/load
    evidence remain. CN-107 reports live king and cheese reserve values separately.
+   CN-108 uses the server clock for stale frame detection.
    CN-095 serializes browser polls and clears the board on
    failure, with timeout and retry for a stalled read. CN-032 adds current-scope native replay downloads from the
    private vault. CN-046 exposes verified role-scoped structured attempt logs,
@@ -1958,3 +1961,20 @@ robot positions. The production build, all 157 Django tests and system
 and migration checks, and all 35 Chromium cases (53.2 seconds) passed.
 All 91 statuses, nine backlog categories and 42 Jira items remain. Raw
 engine point totals and production load/reconnect evidence stay open.
+
+PR #115 merged into `main` at `3955821` after the hosted frontend build,
+unit matrix, engine smoke and web/browser tests passed.
+
+## CN-108 continuation evidence
+
+BIO-710 starts `BIO-710-use-server-clock-for-live-delay` from `b108256`
+and incorporates `3955821` before publication. The live endpoint marks
+unfinished frames delayed after five seconds on the server clock. The
+match room displays that state from the scoped response.
+
+The production build, 158 Django cases with system and migration checks,
+and all 35 Chromium cases (48.6 seconds) passed on the reconciled branch.
+The browser's clock-skew case still covers denied reads, polling timeout
+and recovery. All 91 statuses, nine backlog categories and 42 Jira items
+remain. Production load, worker clock synchronization across hosts and
+formal live acceptance remain open.
