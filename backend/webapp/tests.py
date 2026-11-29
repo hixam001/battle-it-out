@@ -219,6 +219,36 @@ class FeatureAPI(TestCase):
                 self.assertEqual(response.data['items'][0]['board']['cheese_mines'], [])
                 self.assertIs(response.data['items'][0]['board']['delayed'], delayed)
 
+    def test_damaged_live_board_preserves_match_metadata(self):
+        game = next(iter(self.rt.flow.store.snapshot()['matches']))
+        path = self.root / 'live' / f'{game}.json'
+        path.parent.mkdir()
+        board = {'width': 6, 'height': 6, 'round': 8, 'finished': False, 'updated_at': time.time()}
+        for field, value in (('updated_at', float('inf')), ('updated_at', float('nan')), ('updated_at', 10**1000),
+                             ('width', 1.5), ('height', True), ('round', -1), ('finished', 1)):
+            with self.subTest(field=field, value=value):
+                path.write_text(json.dumps({**board, field: value}))
+                response = self.client.get(self.url('live/'))
+                self.assertEqual(response.status_code, 200)
+                item = response.json()['items'][0]
+                self.assertEqual(item['match_id'], game)
+                self.assertIsNone(item['board'])
+
+    def test_damaged_live_board_rows_are_omitted(self):
+        game = next(iter(self.rt.flow.store.snapshot()['matches']))
+        path = self.root / 'live' / f'{game}.json'
+        path.parent.mkdir()
+        path.write_text(json.dumps({
+            'width': 6, 'height': 6, 'round': 8, 'finished': False, 'updated_at': time.time(),
+            'walls': [{'x': 3, 'y': 2}, {'x': float('inf'), 'y': 1}, {'x': 2, 'y': 1.5}],
+            'teams': [{'team': 1, 'alive_kings': 24981}, {'team': 2, 'alive_rats': True}],
+        }))
+        response = self.client.get(self.url('live/'))
+        self.assertEqual(response.status_code, 200)
+        board = response.json()['items'][0]['board']
+        self.assertEqual(board['walls'], [{'x': 3, 'y': 2}])
+        self.assertEqual([team['team'] for team in board['teams']], [1])
+
     def test_source_download_is_team_private_and_staff_read_is_audited(self):
         own = self.client.get(self.url('submissions/ta-v1/download/'))
         self.assertEqual(own.status_code, 200)
