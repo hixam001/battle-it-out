@@ -22,7 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-708 / CN-112 inspects live board tiles from the text snapshot.
 - BIO-507 / CN-111 checks current registration closure under the write locks.
+  PR #119 merged into `main` at `6f1ffe3` after its hosted checks passed.
 - BIO-607 / CN-110 checks email consent and outbound attempt identity at handoff.
   PR #118 merged into `main` at `fc38830` after its hosted checks passed.
 - BIO-804 / CN-109 records and verifies the published Java engine JAR digest.
@@ -635,6 +637,7 @@ with current code and the coverage matrix; nothing here is closed by intake.
    CN-070 adds the public sign-in address for provisioned accounts.
    CN-072 adds current-section visibility and keyboard focus coverage.
    CN-101 adds an on-demand live board text snapshot with stable robot rows.
+   CN-112 adds keyboard inspection of terrain and occupants at a coordinate.
    CN-103 adds browser checks for staff deadline entry across a clock change.
    Branding,
    usability, formal accessibility/nonvisual play-by-play and full FLOW-01–08
@@ -2040,3 +2043,19 @@ in the local registration, tournament, notification, flow and queue matrix.
 All 158 Django and three targeted roster, invitation and deadline browser
 cases passed. All 91 requirements, nine backlog categories and 42 Jira
 items remain. Public registration and verification delivery remain open.
+
+PR #119 merged into `main` at `6f1ffe3` after hosted verification.
+
+## CN-112 continuation evidence
+
+BIO-708 starts `BIO-708-inspect-live-board-tiles` at `e2471d7` and
+incorporates `6f1ffe3` before publication. The existing text
+snapshot offers a bounded coordinate form and announces each selected
+tile's terrain and robot occupants. Refreshing the snapshot can update a
+selected tile's contents. It uses the same current-scope numeric board.
+
+The production build, 158 Django cases and all 35 Chromium cases passed.
+The narrow viewport regression inspects a robot tile in an older frame,
+refreshes and observes the empty tile, and then reads a wall. All 91
+requirement statuses, nine backlog categories and 42 Jira items remain.
+Formal accessibility and full nonvisual play-by-play remain open.

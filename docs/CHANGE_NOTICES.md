@@ -1307,3 +1307,9 @@ Decisions from the owner that change or narrow what the requirement documents (P
   the current tournament status and clock with both tournament and roster
   locks held. Requests waiting at cutoff preserve the unused code or
   pending claim and can retry after a valid extension.
+
+## CN-112 — Inspect live board tiles by keyboard (2026-11-29)
+
+- **BIO-708 / BIO-710:** The live board text snapshot accepts row and
+  column coordinates and reports the selected tile's terrain and robot
+  occupants. The tile contents follow the snapshot selected by the reader.

@@ -53,8 +53,9 @@ Organizer for help with a permission error. Other teams' source stays private.
   board data is available. It marks delays and retries a stalled request.
   Team cards show live kings and rats, cheese reserve, transfers and cat damage.
   Open **Read board as text** to inspect a snapshot of the engine round,
-  board dimensions and robot positions. Use **Update snapshot** when ready
-  for the latest board.
+  board dimensions and robot positions. Enter a column and row and select
+  **Inspect tile** to read its terrain and occupants. Use **Update snapshot**
+  when ready for the latest board.
   The room clears the previous board and match list when a request fails.
   Live access depends on current tournament scope and ends on archive.
 - **Analytics** reports completed matches, team performance, byes, tie-break
