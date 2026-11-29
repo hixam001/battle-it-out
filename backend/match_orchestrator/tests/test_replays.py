@@ -134,6 +134,17 @@ class Register(Base):
         with self.assertRaises(R.Refused):
             R.register_replay(self.vault, "t2", "g1", src, sha(src))
 
+    def test_directory_sync_failure_leaves_the_replay_unpublished_and_retryable(self):
+        source = self.make()
+        with patch.object(R, "_sync_directory", side_effect=OSError("fixture writeback failure")):
+            with self.assertRaises(R.Refused):
+                R.register_replay(self.vault, "t1", "g1", source, sha(source))
+        self.assertEqual(self.snap()["replays"], {})
+        with self.assertRaises(R.NotFound):
+            R.fetch_replay(self.vault, "g1", ADMIN)
+        self.assertEqual(R.register_replay(self.vault, "t1", "g1", source, sha(source))["sha256"], sha(source))
+        self.assertEqual(self.files(), ["g1.bc26"])
+
     def test_hash_mismatch_is_refused_and_nothing_is_stored(self):
         p = self.make()
         with self.assertRaises(R.Refused):
@@ -346,6 +357,19 @@ class Archive(Base):
             self.assertTrue(R.archive_tournament(self.vault, "t1", "admin-1")["replays_deleted"])
         self.assertEqual(R.purge_pending(self.vault), [])
         self.assertEqual(self.files("t2"), ["h1.bc26"])
+
+    def test_purge_sync_failure_keeps_archive_inaccessible_and_retries(self):
+        with patch.object(R, "_sync_directory", side_effect=OSError("fixture writeback failure")):
+            outcome = R.archive_tournament(self.vault, "t1", "admin-1")
+        self.assertFalse(outcome["replays_deleted"])
+        self.assertEqual(outcome["purge"]["status"], R.PURGE_FAILED)
+        self.assertEqual(self.files(), [])
+        with self.assertRaises(R.Gone):
+            R.fetch_replay(self.vault, "g1", ADMIN)
+        self.assertEqual(R.purge_pending(self.vault), ["t1"])
+        state = self.snap()
+        self.assertEqual(state["replays"]["g1"]["status"], R.PURGED)
+        self.assertEqual(state["incidents"][0]["status"], "resolved")
 
     def test_archive_twice_is_harmless_and_sweeps_again(self):
         R.archive_tournament(self.vault, "t1", "admin-1")

@@ -232,6 +232,14 @@ def _sha256_and_check(path: Path, limit: int) -> tuple[str, int]:
     return digest, size
 
 
+def _sync_directory(path: Path) -> None:
+    fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
 def _require_unarchived(state: dict, tournament_id: str) -> None:
     rec = state["tournaments"].get(tournament_id)
     if rec and rec["status"] == ARCHIVED:
@@ -292,6 +300,9 @@ def register_replay(vault: Vault, tournament_id: str, match_id: str, source: Pat
                 return existing
             _tournament(state, tournament_id, now())
             os.replace(tmp, dest)
+            # Flush the rename and any new vault folders before exposing the index record.
+            for directory in (folder, vault.root, vault.root.parent):
+                _sync_directory(directory)
             t = now()
             state["replays"][match_id] = {
                 "match_id": match_id, "tournament_id": tournament_id, "status": AVAILABLE,
@@ -541,6 +552,13 @@ def _purge_archived_tournament(vault: Vault, tournament_id: str, now: Callable[[
         rec["purge"]["attempts"] += 1
         rec["purge"]["started_at"] = rec["purge"]["started_at"] or _iso(now())
     deleted, swept, error = _purge_files(vault, tournament_id)
+    if error is None:
+        try:
+            _sync_directory(vault.root)
+        except FileNotFoundError:
+            pass
+        except OSError as exc:
+            error = f"sync replay vault: {type(exc).__name__}"
     with vault.index.transaction() as state:
         rec = state["tournaments"][tournament_id]
         t = now()
