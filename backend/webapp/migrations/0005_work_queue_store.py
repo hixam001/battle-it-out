@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('webapp', '0003_email_alert_receipt'),
+        ('webapp', '0004_notification_store'),
     ]
 
     operations = [
