@@ -109,6 +109,26 @@ incidents pending; adapter exception text is not persisted by this wrapper.
 Failed emails stay discoverable across service restarts until alert handoff
 succeeds; dashboard copies survive email failure.
 
+### PostgreSQL notification storage rehearsal
+
+The web application and service processes can share PostgreSQL storage for
+notifications and their delivery outbox (CN-122). Migrate the application
+database through `0004_notification_store`, quiesce notice writers and set
+`BIO_NOTIFICATION_STORE_DSN` in their protected environment. Initialize the
+target from the private notification snapshot before starting those processes.
+
+```bash
+backend/.venvs/web/bin/python backend/webapp/manage.py import_notifications \
+  /private/service-state/notifications.json
+```
+
+A new empty development installation can use `import_notifications --empty`.
+Repeating the same import is safe. The command checks existing target state
+and refuses to replace it when it has changed. Run the web, worker,
+maintenance, email and alert processes with the same database setting; their
+Python environment needs the existing psycopg dependency. The file-backed
+setup remains the default.
+
 ### PostgreSQL email-alert receipt rehearsal
 
 The alerts role and Admin Operations can share the PostgreSQL receipt table
@@ -129,7 +149,8 @@ backend/.venvs/web/bin/python backend/webapp/manage.py import_email_alert_receip
 The command reports inserted and existing counts. Repeating it preserves
 the timestamps already in PostgreSQL. Configure the same receipt database
 for Django and for the alerts and status commands. Keep the existing
-service data directory, which still contains the delivery outbox.
+service data directory for the other legacy stores. The outbox uses the
+notification storage selected above.
 
 With `adapter_factory: null`, email and alert passes report `configured: false`.
 They neither claim deliveries nor acknowledge incidents. This is an explicit

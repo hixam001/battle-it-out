@@ -9,6 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest import mock
 
+from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.db import connection
@@ -19,6 +20,7 @@ from backend.match_orchestrator.store import StoreError
 from backend.notifications import notifications as N
 from backend.notifications.store import NOTIFICATION_DATABASE, NotificationStore, PostgresNotificationStore
 from backend.submission_registry.registry import Actor
+from .models import Identity
 
 
 class PostgreSQLNotificationStore(TransactionTestCase):
@@ -60,6 +62,12 @@ class PostgreSQLNotificationStore(TransactionTestCase):
         self.assertFalse(N.get_preferences(center, self.bob)['email_enabled'])
         self.assertTrue(N.list_notifications(center, self.alice)['items'][0]['read'])
         self.assertFalse(N.list_notifications(center, self.bob)['items'][0]['read'])
+        account = get_user_model().objects.create_user('alice')
+        Identity.objects.create(user=account, role='participant', roster_user_id=self.alice.user_id)
+        self.client.force_login(account)
+        response = self.client.get('/api/v1/notifications/')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([item['id'] for item in response.json()['items']], [notification])
 
         sent = []
         N.deliver_emails(center, lambda message: sent.append(message['idempotency_key']) or 'receipt',

@@ -262,6 +262,12 @@ locked roster's member/captain role. A grant cannot create a team membership.
 
 ### 2.5 Notifications, audit, deletion, incidents
 
+The CN-122 PostgreSQL migration stores the existing notification, inbox,
+preference and delivery records under unique collection keys. The store locks
+its state row while applying a domain transaction. That row keeps the schema
+version, legacy audit and announcement receipts. Separate relational models
+for the product entities below are future schema work.
+
   ----------------------------------------------------------------------------
   Entity                     Fields                    Type / notes
   -------------------------- ------------------------- -----------------------

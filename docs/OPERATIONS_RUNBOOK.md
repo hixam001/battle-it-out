@@ -147,8 +147,9 @@ reviewed cutover.
 2. Capture PostgreSQL and all shared service state, including registry,
    submissions, queue, roster, tournaments, matches, notifications, email-alert
    receipts and the replay vault/index. The archive also holds any private
-   worker output present at capture. PostgreSQL receipt mode (CN-121) keeps
-   the email-alert handoff receipts in the application database dump.
+   worker output present at capture. PostgreSQL modes keep notification state
+   and email-alert handoff receipts in the application database dump
+   (CN-121/122). Restore the same storage settings in staging.
    Keep backups and output restricted.
 
    ```bash

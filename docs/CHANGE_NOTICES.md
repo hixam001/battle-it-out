@@ -1371,3 +1371,11 @@ Decisions from the owner that change or narrow what the requirement documents (P
   alerts about failed email deliveries. The migration command imports
   existing private receipt IDs and times, preserves the first receipt and
   prints counts. The file-backed development setting remains available.
+
+## CN-122 — Persist the notification outbox and inbox in PostgreSQL (2026-11-29)
+
+- **BIO-403 / BIO-607:** The private notification store can run in
+  PostgreSQL and preserve existing inbox, read, preference, delivery,
+  audit and announcement data. A quiescent legacy file can be imported
+  or a new empty store initialized. Concurrent writes and rollback use
+  the same domain operations.

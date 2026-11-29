@@ -284,6 +284,11 @@ A malformed receipt aborts its batch. A process that exits before commit
 leaves the receipt absent so the import can retry. Import and receipt writes
 preserve the first recorded handoff time.
 
+CN-122 migrates a legacy inbox with read state, preferences and a pending
+email. It uses authenticated HTTP and the retry worker against PostgreSQL,
+checks concurrent same-key publication, and exits a subprocess before its
+transaction commits. The retry creates exactly one complete notification.
+
 #### Implemented replay download subset (BIO-605 / CN-032)
 
 `backend.webapp.tests_replays` checks byte-identical streamed attachments,
