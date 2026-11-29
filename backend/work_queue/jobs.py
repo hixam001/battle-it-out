@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import copy
 import hmac
+import os
 import re
 import secrets
 import time
@@ -28,6 +29,7 @@ from dataclasses import dataclass
 from typing import Callable
 
 from backend.match_orchestrator import orchestrator as O
+from backend.match_orchestrator.postgres_store import PostgresRecordStore
 from backend.match_orchestrator.store import JsonFileStore
 from backend.match_runner.match_log import REF_RE
 
@@ -40,6 +42,7 @@ MAX_DEFERRALS = 1000            # a job that keeps waiting is not left silent fo
 MAX_TEXT = 500
 ID_RE = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
 KEY_RE = re.compile(r"^[A-Za-z0-9_.:/-]{1,200}$")
+QUEUE_DATABASE = "BIO_WORK_QUEUE_DSN"
 
 
 class QueueError(Exception):
@@ -76,6 +79,11 @@ def _ok(state) -> bool:
 class QueueStore(JsonFileStore):
     _empty = staticmethod(_empty)
     _layout_ok = staticmethod(_ok)
+
+
+class PostgresQueueStore(PostgresRecordStore):
+    def __init__(self, dsn: str):
+        super().__init__(dsn, "webapp_workqueuestate", "webapp_workqueuerecord", ("jobs",), _ok)
 
 
 def _payload_check(kind: str, payload) -> dict:
@@ -133,7 +141,8 @@ class JobQueue:
                  backoff: Callable[[int], float] | None = None):
         if not isinstance(max_attempts, int) or isinstance(max_attempts, bool) or not 1 <= max_attempts <= 100:
             raise QueueError("max_attempts must be 1 to 100")
-        self.store = QueueStore(path)
+        dsn = os.environ.get(QUEUE_DATABASE)
+        self.store = PostgresQueueStore(dsn) if dsn else QueueStore(path)
         self.max_attempts = max_attempts
         self.backoff = backoff or default_backoff
 

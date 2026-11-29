@@ -2238,3 +2238,35 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   guide, data model, Jira, coverage, CN-122, changelog and memory. All nine
   backlog categories and 42 Jira items remain. Remaining legacy stores,
   relational migration and production acceptance stay open.
+
+- PR #130 merged into `main` at `8877805` after its hosted checks passed.
+
+### 2026-11-29 — BIO-403 / BIO-802 PostgreSQL work queue
+
+- Started `BIO-403-migrate-work-queue` at `124ec84` and incorporated
+  `8877805` after the notification migration merged.
+- The queue importer preserves live claims and history. The database
+  enforces one live job per key. Queue and notification persistence share
+  transaction code. The file-backed configuration remains available.
+- All 169 Django tests passed, including expired lease takeover,
+  duplicate prevention and rollback before commit. The real two-tournament
+  lifecycle passed with the new stores in PostgreSQL in 69.445 seconds.
+- Updated the queue, migration, import command, tests, runbook, data
+  model, Jira, coverage, CN-123, changelog and memory. All nine backlog
+  categories and 42 Jira items remain. Other legacy stores and production
+  load and recovery evidence stay open.
+
+- PR #131 merged into `main` at `09239f3` after its hosted checks passed.
+
+### 2026-11-29 — BIO-404 / BIO-802 PostgreSQL API outage handling
+
+- Started `BIO-404-report-postgres-store-outages` at `8877805` and incorporated
+  `09239f3` after the queue migration merged.
+- PostgreSQL operational errors in the API use the shared redacted 503.
+  Fixtures make the optional notification and queue databases unavailable,
+  verify the response envelope and restore access.
+- All 171 Django cases and system/migration checks passed.
+  Existing generic 500 behavior remains for other unexpected errors.
+- Updated the API boundary and regressions, contract, test plan, Jira,
+  coverage, CN-124, changelog and memory. All nine backlog categories and
+  42 Jira items remain. Target-host outage acceptance stays open.

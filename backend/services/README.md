@@ -129,6 +129,24 @@ maintenance, email and alert processes with the same database setting; their
 Python environment needs the existing psycopg dependency. The file-backed
 setup remains the default.
 
+### PostgreSQL work queue rehearsal
+
+The web application, worker and maintenance processes can share PostgreSQL
+queue storage (CN-123). Apply Django migration `0005_work_queue_store`,
+quiesce queue writers and configure `BIO_WORK_QUEUE_DSN` in each process's
+protected environment. Initialize the migrated database from the existing
+private queue state.
+
+```bash
+backend/.venvs/web/bin/python backend/webapp/manage.py import_work_queue \
+  /private/service-state/queue.json
+```
+
+Use `import_work_queue --empty` for a new empty development queue. Matching
+imports can be repeated and target changes are preserved. The configured
+service environment needs psycopg. Keep the service directory for the
+remaining state and the existing single-host engine lock.
+
 ### PostgreSQL email-alert receipt rehearsal
 
 The alerts role and Admin Operations can share the PostgreSQL receipt table

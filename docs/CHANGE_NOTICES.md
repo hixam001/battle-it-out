@@ -1379,3 +1379,17 @@ Decisions from the owner that change or narrow what the requirement documents (P
   audit and announcement data. A quiescent legacy file can be imported
   or a new empty store initialized. Concurrent writes and rollback use
   the same domain operations.
+
+## CN-123 — Persist work queue jobs and leases in PostgreSQL (2026-11-29)
+
+- **BIO-403 / BIO-802:** An optional PostgreSQL queue preserves existing
+  jobs, claims, results and incidents and enforces live-key uniqueness.
+  The importer verifies equivalent snapshots and refuses to overwrite a
+  queue that has changed. Queue and notification stores use the same
+  PostgreSQL transaction logic.
+
+## CN-124 — Report unavailable PostgreSQL stores in the API (2026-11-29)
+
+- **BIO-404 / BIO-802:** PostgreSQL operational failures in the feature API
+  use the shared redacted 503 response with a request ID. A local outage
+  test exercises failure and retry for the migrated notification store.

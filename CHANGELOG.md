@@ -6,6 +6,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- **PostgreSQL work queue (BIO-403, CN-123)** imports existing jobs,
+  leases and incidents with database-backed live-job deduplication.
+
 - **PostgreSQL notification storage (BIO-403, CN-122)** imports existing
   inboxes, preferences and email deliveries and keeps their transactions
   shared by the web and service processes.
@@ -211,6 +214,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - Battlecode 2026 scaffold vendored at `backend/battlecode26-scaffold/` from upstream `battlecode/battlecode26-scaffold` commit `f69e2ab`, with two local changes: `engine_version.txt` set to 1.2.6 and a rewritten example `RobotPlayer.java`. `backend/README.md` records provenance (#1, 2026-11-05).
 
 ### Fixed
+
+- **PostgreSQL outages (BIO-404, CN-124)** return a redacted, retryable
+  503 response from the feature API.
 
 - **Console accessibility (BIO-708, CN-119)** improves text contrast,
   enlarges the mobile sign-out target and makes incidents scrollable by keyboard.

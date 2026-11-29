@@ -289,6 +289,10 @@ email. It uses authenticated HTTP and the retry worker against PostgreSQL,
 checks concurrent same-key publication, and exits a subprocess before its
 transaction commits. The retry creates exactly one complete notification.
 
+CN-124 directs the PostgreSQL notification store to an unavailable local
+socket. The API returns a redacted 503 and correlates it with a request ID.
+After restoring the connection, the same preference update succeeds.
+
 #### Implemented replay download subset (BIO-605 / CN-032)
 
 `backend.webapp.tests_replays` checks byte-identical streamed attachments,
@@ -467,6 +471,12 @@ using the pinned map and submissions. A second delivery writes no new
 results or advancements. Simulated game results keep the case independent
 of engine process timing. Target-host engine cleanup and throughput still
 need separate evidence.
+
+CN-123 imports a claimed job, reclaims its expired lease and rejects a
+completion from the old owner. Concurrent producers and a database constraint
+prevent duplicate live jobs. A worker process exits before committing a claim,
+and the replacement gets the original job on its first attempt. The
+real-service rehearsal also runs with PostgreSQL queue and notifications.
 
 The real-service rehearsal (BIO-802 / CN-092) uploads four bots and queues
 two tournaments with distinct pinned map pools on one worker. It verifies
