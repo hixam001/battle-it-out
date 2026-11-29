@@ -158,15 +158,18 @@ reviewed cutover.
    (cd "$BIO_BACKUP_DIR" && sha256sum web.pgdump service-state.tar > SHA256SUMS)
    ```
 
-3. Check checksums and inspect the archive listing. Restore into a new empty
+3. Run the backup preflight (CN-114) before restoring into a new empty
    PostgreSQL database and a new empty private directory using the staging
-   credentials. The application is still stopped during this step.
+   credentials. It requires matching digests for both files, decodes the
+   PostgreSQL dump and checks that tar can read the service archive.
+   The preflight emits a short failure message and makes no database
+   connection. Keep the application stopped during verification and restore.
 
    ```bash
-   (cd "$BIO_BACKUP_DIR" && sha256sum -c SHA256SUMS)
-   pg_restore --exit-on-error --no-owner --no-privileges \
-     --dbname "$BIO_RESTORE_DATABASE" "$BIO_BACKUP_DIR/web.pgdump"
-   tar -C "$BIO_RESTORE_DATA_DIR" -xpf "$BIO_BACKUP_DIR/service-state.tar"
+   backend/.venvs/py3.15/bin/python -m backend.services.backup "$BIO_BACKUP_DIR" &&
+     pg_restore --exit-on-error --no-owner --no-privileges \
+       --dbname "$BIO_RESTORE_DATABASE" "$BIO_BACKUP_DIR/web.pgdump" &&
+     tar -C "$BIO_RESTORE_DATA_DIR" -xpf "$BIO_BACKUP_DIR/service-state.tar"
    ```
 
 4. Point staging Django and the service config to the restored database and

@@ -6,6 +6,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- **Staging backup preflight (BIO-803, CN-114)** verifies both captured files
+  before restoring the database or private service directory.
+
 - **Live tile inspection (BIO-708, CN-112)** exposes terrain and robot
   occupants by coordinate in the keyboard-accessible text snapshot.
 

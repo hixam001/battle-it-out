@@ -274,6 +274,10 @@ The service pass collects the restored worker copy, verifies its bytes and
 digest, preserves the official match state and skips duplicate collection
 on the next pass.
 
+CN-114 verifies a disposable PostgreSQL custom dump and file archive before
+restoring and comparing both. Incomplete manifests, changed bytes and
+unreadable archives with a matching digest fail preflight.
+
 #### Implemented replay download subset (BIO-605 / CN-032)
 
 `backend.webapp.tests_replays` checks byte-identical streamed attachments,
