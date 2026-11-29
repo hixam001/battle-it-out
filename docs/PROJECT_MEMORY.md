@@ -22,7 +22,13 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-804 / CN-118 adds no-skip native live verification to routine engine smoke.
+- BIO-710 / CN-117 keeps scoped match metadata readable when live snapshots are damaged.
+  PR #125 merged into `main` at `dd15ac7` after its hosted checks passed.
+- BIO-802 / CN-116 rehearses a real worker drain and replacement across two queued rounds.
+  PR #124 merged into `main` at `a483731` after its hosted checks passed.
 - BIO-710 / CN-115 shows engine-map cheese mines on the private live board.
+  PR #123 merged into `main` at `893b861` after its hosted checks passed.
 - BIO-803 / CN-114 verifies both captured backup artifacts before staging restore.
   PR #122 merged into `main` at `133137f` after its hosted checks passed.
 - BIO-804 / CN-113 pins exact Python patches in the hosted backend checks.
@@ -528,6 +534,7 @@ with current code and the coverage matrix; nothing here is closed by intake.
    operational failed-email alert receipt retention still needs policy.
    CN-083 exercises replacement across both expired leases with fixture games.
    CN-092 verifies two queued tournaments on one real worker and isolated archive.
+   CN-116 stops that worker during a real game and drains before replacement.
    CN-097 adds local preflight for the configured runtime, trial map and sandbox.
    CN-098 builds compatible live transport classes when the local compiler
    is newer than JDK 21.
@@ -621,7 +628,8 @@ with current code and the coverage matrix; nothing here is closed by intake.
    archive. Full viewer overlays/traps/animations and production reconnect/load
    evidence remain. CN-107 reports live king and cheese reserve values separately.
    CN-108 uses the server clock for stale frame detection. CN-115 shows
-   engine-map cheese mines on the canvas and in the text snapshot.
+   engine-map cheese mines on the canvas and in the text snapshot. CN-117
+   drops damaged frames or rows while preserving the scoped match feed.
    CN-095 serializes browser polls and clears the board on
    failure, with timeout and retry for a stalled read. CN-032 adds current-scope native replay downloads from the
    private vault. CN-046 exposes verified role-scoped structured attempt logs,
@@ -656,7 +664,8 @@ with current code and the coverage matrix; nothing here is closed by intake.
    supplies an interim runbook and console guide with disposable restore and
    web signing-key rehearsal. CN-075–077 add CI for the frontend build,
    backend unit matrix, Django and browser tests. CN-078/082 add real-engine
-   replay smoke on all locked Python families. CN-090 adds on-demand full
+   replay smoke on all locked Python families. CN-118 includes private live
+   boards in the routine engine checks and rejects skips. CN-090 adds on-demand full
    engine integration for those families. No release dates before the
    benchmark.
 9. **Owner/legal and follow-up scope:** written Battlecode Java-engine license
@@ -2117,3 +2126,50 @@ DefaultSmall map and matched the baseline result. The production build,
 158 Django cases and all 35 Chromium cases (53.6 seconds) passed.
 All 91 requirement statuses, nine backlog categories and 42 tracked Jira
 items remain. Other overlays and production live acceptance stay open.
+
+PR #123 merged into `main` at `893b861` after hosted verification.
+
+## CN-116 continuation evidence
+
+BIO-802 starts `BIO-802-rehearse-graceful-worker-restart` at `f27f3a8` and
+incorporates `893b861`. The local worker receives SIGTERM after
+publishing an unfinished native board. The active job finishes on its
+first delivery and the second round stays queued with zero claims. The
+replacement worker drains exactly one round, and subsequent archive
+preserves the other tournament's official results and artifacts.
+
+All 21 service cases passed with real engine integration and zero skips
+on Python 3.15.2 and JDK 21 in 68.992 seconds before reconciliation.
+All 91 statuses, nine backlog categories and 42 Jira items remain.
+Forced interruption, target-host supervision and capacity stay open.
+
+PR #124 merged into `main` at `a483731` after hosted verification.
+
+## CN-117 continuation evidence
+
+BIO-710 starts `BIO-710-reject-corrupt-live-snapshots` at `133137f` and
+incorporates `a483731`. The private live view returns match metadata
+with no board when completion flags, integer dimensions/rounds or time
+metadata are invalid. Integer row fields keep their existing output shape.
+
+All 160 Django cases passed against disposable PostgreSQL. The fixtures
+exercise nonfinite and overflowing time values, malformed frame fields and
+several damaged rows alongside a valid one. All 91 requirement statuses,
+nine backlog categories and 42 Jira items remain. Production live acceptance
+and additional overlays stay open.
+
+PR #125 merged into `main` at `dd15ac7` after hosted verification.
+
+## CN-118 continuation evidence
+
+BIO-804 starts `BIO-804-verify-live-board-in-smoke` at `893b861` and
+incorporates `dd15ac7`. Routine smoke verifies native live boards
+and replays with zero skips per locked Python patch. The native check uses
+the selected family for sandboxed bots and verifies the recorded runtime.
+
+All 44 live and replay cases passed locally on each exact patch with JDK
+21. The six Bash workflow blocks parsed. The preceding full exact-patch
+run [46248556152](https://github.com/hixam001/battle-it-out/actions/runs/46248556152)
+passed 803 cases without skips on each of 3.12.16, 3.13.18, 3.14.10 and 3.15.2
+at `f27f3a8`. All 91 requirement statuses, nine backlog categories and 42
+Jira items remain. Target deployment and the supported OS matrix stay open.

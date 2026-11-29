@@ -382,10 +382,10 @@ on Ubuntu 24.04 for backend and workflow changes to `main` (CN-076).
 The **Web and browser tests** workflow runs Django and Chromium Playwright
 with disposable PostgreSQL 18.7, Django and Vite services (CN-077).
 The **Battlecode engine smoke test** uses bubblewrap and JDK 21 on Ubuntu
-26.04 (CN-078). It runs the replay integration module sequentially with each
-Python family in the execution lock (CN-082). The real fixture verifies
-the match's recorded Python family, replay access and archive purge with the
-completed bracket retained. **Full Battlecode engine integration** (CN-090)
+26.04 (CN-078). It runs private live-board and replay integration sequentially
+with each Python family in the execution lock and rejects skips (CN-082/118).
+The native fixtures verify the recorded Python family, private board updates,
+replay access and archive purge with the completed bracket retained. **Full Battlecode engine integration** (CN-090)
 runs `backend/run_tests.py --integration --require-no-skips` on a separate
 Ubuntu 26.04 runner per locked Python family. It can be dispatched from
 Actions and also runs on PRs modifying its own workflow. Games run in
@@ -462,7 +462,10 @@ two tournaments with distinct pinned map pools on one worker. It verifies
 sequential completions, tournament-specific match notices and live/replay
 artifacts, an idle redelivery check and an archive that preserves both
 official brackets and the other tournament's artifacts. The rehearsal uses
-fixture bots and disposable local state. Target capacity remains open.
+fixture bots and disposable local state. CN-116 sends SIGTERM after an
+unfinished native board is visible. The worker finishes that round and
+leaves the next round unclaimed. A new worker completes the queued round
+exactly once. Target-host supervision and capacity remain open.
 
 The BIO-409 worker preflight (CN-097) runs under the local service account.
 The success and missing-JAR cases verify JSON check results, exit status and
@@ -634,6 +637,8 @@ CN-112 opens a tile by keyboard at a narrow viewport. It reads a robot
 from the held snapshot, refreshes and finds the tile empty, then inspects
 a wall tile. CN-115 checks a tile containing both cheese and a mine. The
 native game also checks all four mine coordinates from the pinned map.
+CN-117 exercises invalid frame metadata and non-integer rows and checks that
+the scoped match response remains readable.
 
 ### Local deadline entry (BIO-708 / CN-103)
 

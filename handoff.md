@@ -2125,3 +2125,49 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   live and user guides, test plan, Jira, coverage, CN-115, changelog and memory.
   All nine backlog categories and 42 Jira items remain. Further overlays and
   production reconnect and capacity evidence stay open.
+
+- PR #123 merged into `main` at `893b861` after its hosted checks passed.
+
+### 2026-11-29 — BIO-802 / BIO-409 Graceful worker drain and restart
+
+- Started `BIO-802-rehearse-graceful-worker-restart` at `f27f3a8` and
+  incorporated `893b861` after the live overlay merged.
+- The real service test requests graceful stop during an unfinished game,
+  confirms the current round is recorded and the next round unclaimed,
+  and starts a replacement worker for the remaining round.
+- All 21 real service integration tests passed without skips in 68.992
+  seconds. Existing notice, replay, archive and scope checks still pass.
+- Updated the service regression, runbook guide, test plan, Jira, coverage,
+  CN-116 and memory. All nine backlog categories and 42 Jira items remain.
+  Production supervision, forced termination and target capacity stay open.
+
+- PR #124 merged into `main` at `a483731` after its hosted checks passed.
+
+### 2026-11-29 — BIO-710 Damaged live snapshot handling
+
+- Started `BIO-710-reject-corrupt-live-snapshots` at `133137f` and
+  incorporated `a483731` after the live overlay and worker drill merged.
+- Damaged frame metadata leaves the scoped match feed usable with an
+  unavailable board. Valid boards retain only correctly typed numeric rows.
+- System and migration checks and all 160 Django tests passed against
+  disposable PostgreSQL. The fixture covers nonfinite and overflowing
+  timestamps, incorrect dimensions/rounds and malformed engine rows.
+- Updated the API, Django tests, live guide, test plan, Jira, coverage,
+  CN-117, changelog and memory. All nine backlog categories and 42 Jira items
+  remain. Further overlays and production live acceptance stay open.
+
+- PR #125 merged into `main` at `dd15ac7` after its hosted checks passed.
+
+### 2026-11-29 — BIO-804 / BIO-710 Routine native live engine verification
+
+- Started `BIO-804-verify-live-board-in-smoke` at `893b861` and incorporated
+  `dd15ac7` after worker restart and live read changes merged.
+- The engine smoke job exercises the existing live native and replay
+  fixtures with zero skips on each exact interpreter. The live test
+  checks the engine's recorded Python family.
+- All 44 local cases passed on each of the four exact versions. The full
+  hosted matrix at `f27f3a8` passed 803 per patch with zero skips
+  ([run 46248556152](https://github.com/hixam001/battle-it-out/actions/runs/46248556152)).
+- Updated the engine workflow, native test, plan, coverage, Jira, live
+  guide, CN-118, changelog and memory. All nine backlog categories and 42
+  Jira items remain. Target deployment and supported OSes stay open.

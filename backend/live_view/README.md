@@ -35,6 +35,8 @@ using the server clock. The match room reads that status (CN-108).
 
 The Django live route validates current tournament membership/assignment on
 every poll, returns private/no-store responses and strips unknown fields again.
+It leaves the board unavailable if frame metadata cannot be read and drops
+malformed integer rows from otherwise valid frames (CN-117).
 It does not accept a client-supplied file path, raw engine URL or source ID.
 Archived tournaments return 410 for all roles; maintenance removes their retained
 board files. History/analytics remain available under their own scope rules.
@@ -52,4 +54,6 @@ The real integration test observes changing boards **before game completion**,
 checks no listener on port 6175, validates the numeric-only schema and private
 file mode, and compares round/result reason with a baseline original-engine
 run. The engine's own arbitrary coin-flip winner can vary and is not compared.
+Routine GitHub engine smoke and the complete integration matrix run the native
+fixture using each job's configured Python family (CN-118).
 This evidence is not a new independent sandbox review or a production load test.
