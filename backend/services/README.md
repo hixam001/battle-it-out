@@ -219,6 +219,24 @@ data root. The migration preserves archive markers and purge history.
 Housekeeping still removes a restored replay belonging to an archived
 tournament.
 
+### PostgreSQL match orchestration rehearsal
+
+The web application, worker and maintenance roles can store match
+orchestration records in PostgreSQL (CN-132). Apply Django migration
+`0010_match_orchestration_store`, stop writers and configure
+`BIO_MATCH_STORE_DSN` in the protected environment of each process.
+
+```bash
+backend/.venvs/web/bin/python backend/webapp/manage.py import_match_store \
+  /private/service-state/matches.json
+```
+
+Use `import_match_store --empty` for a new installation. Identical imports
+can be retried and an existing newer store is preserved. Keep the private
+attempt logs and replay files at the configured service root and keep the
+existing host-level engine lock. The import preserves map checksums,
+match leases and attempts, official bracket and series state and incidents.
+
 ### PostgreSQL email-alert receipt rehearsal
 
 The alerts role and Admin Operations can share the PostgreSQL receipt table

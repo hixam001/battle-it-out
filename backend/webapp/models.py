@@ -5,7 +5,7 @@ from django.db import models
 from django.db.models import Q
 from django.db.models.fields.json import KeyTextTransform
 
-from backend.match_orchestrator import replays as P
+from backend.match_orchestrator import match_store as MS, replays as P
 from backend.notifications.store import RECORD_SECTIONS, SCHEMA as NOTIFICATION_SCHEMA
 from backend.registration import registration as G
 from backend.submission_registry import registry as R
@@ -252,4 +252,30 @@ class ReplayIndexRecord(models.Model):
                 name='replay_index_record_section',
             ),
             models.UniqueConstraint(fields=['section', 'record_key'], name='one_replay_index_record'),
+        ]
+
+
+class MatchOrchestrationState(models.Model):
+    id = models.SmallIntegerField(primary_key=True)
+    metadata = LegacyJsonField()
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(id=1), name='single_match_orchestration_state'),
+        ]
+
+
+class MatchOrchestrationRecord(models.Model):
+    state = models.ForeignKey(MatchOrchestrationState, on_delete=models.PROTECT, db_index=False)
+    section = models.CharField(max_length=9)
+    record_key = models.CharField(max_length=128)
+    data = LegacyJsonField()
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(section__in=(*MS.MATCH_SECTIONS, *MS.MATCH_OPTIONAL_SECTIONS)),
+                name='match_orchestration_record_section',
+            ),
+            models.UniqueConstraint(fields=['section', 'record_key'], name='one_match_orchestration_record'),
         ]

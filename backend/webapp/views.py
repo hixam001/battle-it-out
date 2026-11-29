@@ -24,7 +24,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.exceptions import NotFound, PermissionDenied, UnsupportedMediaType, ValidationError
 from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
-from backend.match_orchestrator import replays as P
+from backend.match_orchestrator import match_store as MS, replays as P
 from backend.match_orchestrator.postgres_store import store_connection
 from backend.match_orchestrator.store import StoreUnavailable
 from backend.registration import registration as G
@@ -39,10 +39,11 @@ from . import domain as D
 from . import results as Results
 from .models import (
     AuditEvent, Dispute, DisputeEvent, EmailAlertReceipt, LoginAttempt,
-    NotificationState, NotificationStoreRecord, Receipt, RegistrationState,
-    RegistrationStoreRecord, ReplayIndexRecord, ReplayIndexState, SubmissionRegistryState,
-    SubmissionRegistryStoreRecord, TournamentState,
-    TournamentStoreRecord, WorkQueueRecord, WorkQueueState,
+    MatchOrchestrationRecord, MatchOrchestrationState, NotificationState,
+    NotificationStoreRecord, Receipt, RegistrationState, RegistrationStoreRecord,
+    ReplayIndexRecord, ReplayIndexState, SubmissionRegistryState,
+    SubmissionRegistryStoreRecord, TournamentState, TournamentStoreRecord,
+    WorkQueueRecord, WorkQueueState,
 )
 
 
@@ -66,6 +67,7 @@ def _configured_stores_ready():
         (G.REGISTRATION_DATABASE, RegistrationState, RegistrationStoreRecord),
         (R.REGISTRY_DATABASE, SubmissionRegistryState, SubmissionRegistryStoreRecord),
         (P.REPLAY_INDEX_DATABASE, ReplayIndexState, ReplayIndexRecord),
+        (MS.MATCH_DATABASE, MatchOrchestrationState, MatchOrchestrationRecord),
         (EMAIL_RECEIPTS_DATABASE, None, EmailAlertReceipt),
     )
     groups = {}

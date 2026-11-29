@@ -2388,3 +2388,18 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Updated the runbooks, data model, test plan, coverage, Jira, CN-131,
   changelog and memory. All nine backlog categories and 42 Jira items
   remain. Production private storage, retention and rollout stay open.
+
+- PR #139 merged into `main` at `582d195` after its hosted checks passed.
+
+### 2026-11-29 — BIO-403 / BIO-802 PostgreSQL match orchestration
+
+- Started `BIO-403-migrate-match-orchestration` at `0ad947e` and integrated
+  `582d195`. Match, bracket, series and map-pool transactions now
+  share an optional PostgreSQL adapter with a repeatable legacy import.
+- All 188 Django cases and schema checks passed. Coverage includes lease
+  takeover, stale completion, concurrent claims and process exit before
+  commit. The native worker drain, restart and archive rehearsal also
+  passed with all eight PostgreSQL stores enabled.
+- Updated the runbooks, data model, test plan, coverage, Jira, CN-132,
+  changelog and project memory. All 42 Jira items and nine backlog
+  categories remain, including production cutover and load acceptance.

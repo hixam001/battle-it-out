@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Callable
 
 from backend.match_orchestrator import maps as M, orchestrator as O, replays as P
-from backend.match_orchestrator.store import JsonFileStore
+from backend.match_orchestrator.match_store import match_store
 from backend.match_runner import launcher as L, sandbox
 from backend.notifications import notifications as N, sources as NS
 from backend.registration import registration as G
@@ -123,7 +123,7 @@ class Runtime:
         self.registration = G.Registration.at(root / "registration.json", self.tournaments)
         self.notifications = N.Notifications.at(root / "notifications.json")
         self.flow = F.Flow(R.Registry(root / "submissions", root / "registry.json"),
-                           JsonFileStore(root / "matches.json"), J.JobQueue(root / "queue.json"))
+                           match_store(root / "matches.json"), J.JobQueue(root / "queue.json"))
         self.vault = P.Vault(root / "replays", P.ReplayIndex.at(root / "replays.json"),
                              worker_matches=root / "out" / "matches")
         self.email_alerts = email_alert_receipts(root)
