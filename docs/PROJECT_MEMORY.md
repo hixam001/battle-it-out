@@ -22,7 +22,11 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-804 / CN-113 pins exact Python patches in the hosted backend checks.
+- BIO-708 / CN-112 inspects live board tiles from the text snapshot.
+  PR #120 merged into `main` at `dfd033d` after its hosted checks passed.
 - BIO-507 / CN-111 checks current registration closure under the write locks.
+  PR #119 merged into `main` at `6f1ffe3` after its hosted checks passed.
 - BIO-607 / CN-110 checks email consent and outbound attempt identity at handoff.
   PR #118 merged into `main` at `fc38830` after its hosted checks passed.
 - BIO-804 / CN-109 records and verifies the published Java engine JAR digest.
@@ -525,7 +529,8 @@ with current code and the coverage matrix; nothing here is closed by intake.
    is newer than JDK 21.
    CN-100 uses the same preflight on the locked hosted engine test matrix.
    CN-109 verifies the published Java engine artifact digest in the launcher,
-   transport compilation and configured worker startup.
+   transport compilation and configured worker startup. CN-113 pins exact
+   CPython patches for the hosted backend checks.
 3. **Execution gates:** realistic target-hardware limits benchmark (DEC-04),
    independent sandbox/security review, SR-06 Java-exception classification and
    SR-03 parameter-type residual, engine seed control or accepted TC-04 waiver,
@@ -635,6 +640,7 @@ with current code and the coverage matrix; nothing here is closed by intake.
    CN-070 adds the public sign-in address for provisioned accounts.
    CN-072 adds current-section visibility and keyboard focus coverage.
    CN-101 adds an on-demand live board text snapshot with stable robot rows.
+   CN-112 adds keyboard inspection of terrain and occupants at a coordinate.
    CN-103 adds browser checks for staff deadline entry across a clock change.
    Branding,
    usability, formal accessibility/nonvisual play-by-play and full FLOW-01–08
@@ -2040,3 +2046,36 @@ in the local registration, tournament, notification, flow and queue matrix.
 All 158 Django and three targeted roster, invitation and deadline browser
 cases passed. All 91 requirements, nine backlog categories and 42 Jira
 items remain. Public registration and verification delivery remain open.
+
+PR #119 merged into `main` at `6f1ffe3` after hosted verification.
+
+## CN-112 continuation evidence
+
+BIO-708 starts `BIO-708-inspect-live-board-tiles` at `e2471d7` and
+incorporates `6f1ffe3` before publication. The existing text
+snapshot offers a bounded coordinate form and announces each selected
+tile's terrain and robot occupants. Refreshing the snapshot can update a
+selected tile's contents. It uses the same current-scope numeric board.
+
+The production build, 158 Django cases and all 35 Chromium cases passed.
+The narrow viewport regression inspects a robot tile in an older frame,
+refreshes and observes the empty tile, and then reads a wall. All 91
+requirement statuses, nine backlog categories and 42 Jira items remain.
+Formal accessibility and full nonvisual play-by-play remain open.
+
+PR #120 merged into `main` at `dfd033d` after hosted verification.
+The refreshed snapshot case also passed locally with all 158 Django cases.
+
+## CN-113 continuation evidence
+
+BIO-804 starts `BIO-804-pin-hosted-python-patches` at `8cad91b` and
+incorporates `dfd033d` before merge. Hosted backend and engine
+checks install exactly 3.12.16, 3.13.18, 3.14.10 and 3.15.2 from the
+execution lock. The launcher retains existing family-based venv paths.
+
+All four isolated launcher installations reported the expected versions.
+The 20 runner tests passed on each exact patch and the eight CI shell
+blocks parsed. These versions also ran the preceding 798-case hosted
+full integration matrix. All 91 requirement statuses, nine backlog
+categories and 42 Jira items remain. Production runtime and OS approval
+and the worker image stay open.

@@ -386,7 +386,9 @@ runs `backend/run_tests.py --integration --require-no-skips` on a separate
 Ubuntu 26.04 runner per locked Python family. It can be dispatched from
 Actions and also runs on PRs modifying its own workflow. Games run in
 sequence on each host. The replay tests use the job's interpreter and the
-default-runtime fixtures exercise the configured primary launcher.
+default-runtime fixtures exercise the configured primary launcher. CN-113
+pins the exact CPython patch for each family in both backend workflows.
+The local matrix still accepts family selectors.
 
 ### Unit tests
 
@@ -623,6 +625,10 @@ round, dimensions and table headers, team, robot type, coordinates, health
 and carried cheese from a numeric board fixture. A later live frame leaves
 the snapshot stable until a keyboard refresh. The play test for access
 denial also checks that the previous text snapshot clears with the canvas.
+
+CN-112 opens a tile by keyboard at a narrow viewport. It reads a robot
+from the held snapshot, refreshes and finds the tile empty, then inspects
+a wall tile.
 
 ### Local deadline entry (BIO-708 / CN-103)
 

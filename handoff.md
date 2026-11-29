@@ -2063,3 +2063,34 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - The initial hosted browser check exposed a live-board test that could
   close the page during a poll. The test now drains the intercept before
   teardown, and CI prints both application logs on failure.
+
+- PR #119 merged into `main` at `6f1ffe3` after its hosted checks passed.
+
+### 2026-11-29 — BIO-708 / BIO-710 Inspect live board tiles
+
+- Started `BIO-708-inspect-live-board-tiles` at `e2471d7` and incorporated
+  `6f1ffe3` after the preceding verification changes merged.
+- The text snapshot lets a viewer pick a row and column with the keyboard
+  and read the tile's terrain and occupants. The same current-scope board
+  supplies the canvas, text table and tile description.
+- The production build, 158 Django cases and all 35 Chromium cases passed.
+  The mobile test checks a robot tile before refresh and reads empty and
+  wall tiles after refresh.
+- Updated the React view and regression, design, user guide, test plan,
+  Jira, coverage, CN-112, changelog and memory. All nine backlog categories
+  and 42 Jira items remain. Formal accessibility and play-by-play stay open.
+
+- PR #120 merged into `main` at `dfd033d` after both hosted checks passed.
+
+### 2026-11-29 — BIO-804 Exact Python patches in hosted backend checks
+
+- Started `BIO-804-pin-hosted-python-patches` at `8cad91b`, reconciled the
+  registration and live tile changes, and incorporated `dfd033d`.
+- The backend unit matrix, engine smoke and reusable full-engine workflow
+  install 3.12.16, 3.13.18, 3.14.10 and 3.15.2 from the execution lock.
+- Four isolated launcher installs reported the expected versions. All 20
+  runner cases passed per exact patch and all eight shell blocks parsed.
+- Updated the workflows, setup and test runner, regression tests, test
+  plan, Jira, coverage, CN-113, changelog and memory. All nine backlog
+  categories and 42 Jira items remain. The production patch policy, worker
+  image and supported OSes stay open.

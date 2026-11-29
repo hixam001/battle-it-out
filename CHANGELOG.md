@@ -6,6 +6,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- **Live tile inspection (BIO-708, CN-112)** exposes terrain and robot
+  occupants by coordinate in the keyboard-accessible text snapshot.
+
 - **Live board text snapshot (BIO-708, CN-101)** provides a keyboard-accessible
   view of current robot positions, health and carried cheese.
 
@@ -261,6 +264,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - **`open_bracket` could make a tournament undrawable (CN-018 D3, fixed in CN-019):** the write-once pins were written before the check that two teams can play, so a tournament with fewer than two active bots could not be drawn again even after an Admin extension and a new upload. The check now runs first (`registry.preview_pins`, read only); regression tests added.
 
 ### Changed
+
+- **Hosted Python patches (BIO-804, CN-113)** are pinned in the runtime lock
+  and used by the backend unit and real-engine workflows.
 
 - **Private submission downloads (BIO-408, CN-085)** stream the verified
   source or ZIP through the scoped download route with its exact length.
