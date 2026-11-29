@@ -2010,3 +2010,20 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Updated the API, React room, regressions, live guide, test plan, Jira,
   coverage, CN-108, changelog and memory. All nine backlog categories and
   42 Jira items remain. Multi-host capacity and live acceptance remain open.
+
+- PR #116 merged into `main` at `e2471d7` after all four hosted checks passed.
+
+### 2026-11-29 — BIO-804 / BIO-409 Java engine artifact pin
+
+- Started `BIO-804-verify-java-engine-artifact` at `f1f7d6a` and incorporated
+  `e2471d7` after PRs #115 and #116 merged.
+- The published Battlecode 1.2.6 JAR and installed cache have identical bytes.
+  The execution lock stores the size and SHA-256. Worker checks, live
+  adapter compilation and the resolved runtime classpath verify the pin.
+- Gradle refused an incorrect digest before creating a replay. All four
+  locked Python preflights passed, and all 37 real launcher, service and
+  live-view tests passed in 100.230 seconds with zero skips.
+- Updated the runtime lock, Gradle task, launcher, service and transport
+  checks, tests, backend and operations guides, coverage, Jira, CN-109,
+  changelog and memory. All nine backlog categories and 42 Jira items
+  remain. Worker images, target deployment and supported OSes remain open.

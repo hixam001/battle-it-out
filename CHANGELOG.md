@@ -196,6 +196,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Fixed
 
+- **Java engine artifact pin (BIO-804, CN-109)** verifies the exact
+  release JAR before a game or worker starts.
+
 - **Live delay status (BIO-710, CN-108)** uses the server time to decide
   whether a board is still updating.
 

@@ -1,3 +1,5 @@
+import java.security.MessageDigest
+
 //////// General configuration ////////
 
 apply plugin: 'java'
@@ -302,6 +304,21 @@ task runJavaLocal(type: JavaExec) {
   classpath = project.findProperty('bioLiveAdapter')
     ? files(project.property('bioLiveAdapter')) + sourceSets.main.runtimeClasspath
     : sourceSets.main.runtimeClasspath
+  // Modified 2026-11-29: the launcher verifies its resolved engine JAR (CN-109).
+  def engineSha256 = project.findProperty('bioEngineSha256')
+  if (engineSha256 != null) {
+    doFirst {
+      def engineName = "battlecode26-java-${versions.battlecodeEngine}.jar"
+      def jars = classpath.files.findAll { it.name == engineName }
+      if (jars.size() != 1) {
+        throw new GradleException("Expected exactly one resolved ${engineName}")
+      }
+      def digest = MessageDigest.getInstance('SHA-256').digest(jars.first().bytes).encodeHex().toString()
+      if (digest != engineSha256) {
+        throw new GradleException("Resolved ${engineName} has an unexpected SHA-256")
+      }
+    }
+  }
   args = ['-c=-']
   jvmArgs = [
     '--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED',

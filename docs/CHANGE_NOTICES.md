@@ -1282,3 +1282,13 @@ Decisions from the owner that change or narrow what the requirement documents (P
   that marker with the existing polling and timeout behavior.
 - The browser regression advances the device clock by one minute and
   checks that the match room follows the server status.
+
+## CN-109 — Verify the pinned Java engine artifact (2026-11-29)
+
+- **BIO-804 / BIO-409:** The runtime lock records the SHA-256 and size of
+  the published Battlecode 1.2.6 JAR. Worker preflight and startup verify
+  the configured file. Optional live transport compilation uses the
+  verified JAR, and Gradle checks the resolved runtime artifact before a
+  launcher game.
+- Project checks use the published bytes and a disposable digest refusal.
+  The pinned engine version and game rules continue to apply.

@@ -36,17 +36,18 @@ A one-shot worker exits 1 if any job ends dead or stale. A blocked tournament
 remains an incident for the next pass; it does not stop other tournaments.
 
 `check-worker` verifies the configured Python family and pinned packages,
-finds the default trial map in the configured engine JAR and starts a
-minimal Python process in the existing sandbox. It prints JSON with
-`ready` and three check results. A missing JAR or a damaged map payload
-sets `engine_catalogue` to `false`. A failing check exits 2. The command uses
+the engine JAR SHA-256, the default trial map and a minimal Python start
+in the sandbox. It prints JSON with `ready` and four checks. A missing
+or changed release file fails `engine_artifact`. A missing JAR or damaged
+map fails `engine_catalogue`. A failing check exits 2. The command uses
 no service stores or adapters. Use the existing engine smoke test to verify
 Gradle game startup and the full match path.
 
 Copy [config.example.json](config.example.json) to an operator-owned location
 and set paths. Paths are absolute or relative to the **configuration file**.
 `engine_jar` must point to the installed **1.2.6** engine JAR used by the
-launcher. The service checks stored map-pool hashes at draw time and before
+launcher. Worker startup checks the recorded release digest. The service
+checks stored map-pool hashes at draw time and before
 the worker plays a pooled round. A mismatch fails the queue job under its
 normal retry policy before recording a game attempt. Restore the expected
 JAR to let the next retry run. The service reads the configured JAR directly.
