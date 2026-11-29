@@ -2079,3 +2079,49 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Updated the React view and regression, design, user guide, test plan,
   Jira, coverage, CN-112, changelog and memory. All nine backlog categories
   and 42 Jira items remain. Formal accessibility and play-by-play stay open.
+
+- PR #120 merged into `main` at `dfd033d` after both hosted checks passed.
+
+### 2026-11-29 — BIO-804 Exact Python patches in hosted backend checks
+
+- Started `BIO-804-pin-hosted-python-patches` at `8cad91b`, reconciled the
+  registration and live tile changes, and incorporated `dfd033d`.
+- The backend unit matrix, engine smoke and reusable full-engine workflow
+  install 3.12.16, 3.13.18, 3.14.10 and 3.15.2 from the execution lock.
+- Four isolated launcher installs reported the expected versions. All 20
+  runner cases passed per exact patch and all eight shell blocks parsed.
+- Updated the workflows, setup and test runner, regression tests, test
+  plan, Jira, coverage, CN-113, changelog and memory. All nine backlog
+  categories and 42 Jira items remain. The production patch policy, worker
+  image and supported OSes stay open.
+
+- PR #121 merged into `main` at `f27f3a8` after its hosted checks passed.
+
+### 2026-11-29 — BIO-803 Staging backup preflight
+
+- Started `BIO-803-verify-restore-inputs` at `6f1ffe3` and incorporated
+  `f27f3a8` after the Python pin merged.
+- A read-only operator command checks both artifact digests and readability
+  before staging restoration. It prints neither dump nor archive contents.
+- The four verifier cases passed on each exact Python patch. A disposable
+  PostgreSQL 18.7 and private-file restore matched both source artifacts.
+  Incomplete manifests and damaged or unreadable artifacts were refused.
+- Updated the verifier, tests, runbook, Jira, coverage, CN-114, changelog
+  and memory. All nine backlog categories and 42 Jira items remain.
+  Target-host scheduling, retention and recovery objectives stay open.
+
+- PR #122 merged into `main` at `133137f` after its hosted checks passed.
+
+### 2026-11-29 — BIO-710 / BIO-708 Live cheese mine coordinates
+
+- Started `BIO-710-show-cheese-mine-locations` at `dfd033d` and incorporated
+  `133137f` after the preceding backlog changes merged.
+- The pinned engine header supplies cheese mine positions. The existing
+  private API, canvas and keyboard tile inspector share those coordinates.
+- Verified all four coordinates with the pinned DefaultSmall engine map and
+  preserved baseline game results. The frontend build, all 158 Django cases
+  and all 35 Chromium cases passed.
+- Updated the live adapter, API, React, three regression layers and the API,
+  live and user guides, test plan, Jira, coverage, CN-115, changelog and memory.
+  All nine backlog categories and 42 Jira items remain. Further overlays and
+  production reconnect and capacity evidence stay open.

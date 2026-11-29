@@ -33,16 +33,21 @@ jobs:
         with:
           version: '0.13.10'
           enable-cache: false
-      - name: Install the locked runtime families
+      - name: Install the locked Python patches
         run: |
-          versions=$(python3 -c 'from backend.run_tests import tested_versions; print("\n".join(tested_versions()))')
-          mapfile -t runtimes <<< "$versions"
-          uv python install "${runtimes[@]}"
+          patches=$(python3 -c 'from backend.run_tests import tested_versions; print(" ".join(tested_versions(exact=True)))')
+          read -ra runtimes <<< "$patches"
+          uv python install --no-bin "${runtimes[@]}"
           for version in "${runtimes[@]}"; do
             "$(uv python find "$version")" --version
           done
-          python3 backend/match_runner/setup_env.py
+          primary_patch=$(python3 -c 'from backend.match_runner.launcher import load_lock; lock=load_lock(); print(lock["ci_python"][lock["primary_python"]])')
+          python3 backend/match_runner/setup_env.py "$primary_patch"
+          {
+            printf 'BIO_CI_PRIMARY_PYTHON=%s\n' "${primary_patch%.*}"
+            printf 'BIO_CI_PYTHON_PATCHES=%s\n' "$patches"
+          } >> "$GITHUB_ENV"
       - name: Run the backend unit matrix
         run: |
-          primary=$(python3 -c 'import json; from backend.run_tests import LOCK; print(json.loads(LOCK.read_text())["primary_python"])')
-          "backend/.venvs/py$primary/bin/python" backend/run_tests.py --matrix
+          read -ra runtimes <<< "$BIO_CI_PYTHON_PATCHES"
+          "backend/.venvs/py$BIO_CI_PRIMARY_PYTHON/bin/python" backend/run_tests.py --matrix "${runtimes[@]}"

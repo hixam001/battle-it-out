@@ -2,6 +2,7 @@
 """Create a pinned, reproducible Python environment for the match launcher.
 
     python3 backend/match_runner/setup_env.py 3.15          # -> backend/.venvs/py3.15
+    python3 backend/match_runner/setup_env.py 3.15.2        # exact CPython in the same family path
     python3 backend/match_runner/setup_env.py 3.14 3.13 3.12
 
 What it does (requires `uv`): downloads the engine's Python package from the official release URL
@@ -45,7 +46,8 @@ def fetch_artifact(lock: dict) -> Path:
 
 def make_env(version: str, lock: dict) -> Path:
     artifact = fetch_artifact(lock)
-    venv = VENVS / f"py{version}"
+    family = ".".join(version.split(".")[:2])
+    venv = VENVS / f"py{family}"
     subprocess.run(["uv", "venv", "--quiet", "--allow-existing", "--python", version, str(venv)], check=True)
     py = str(venv / "bin" / "python")
     subprocess.run(["uv", "pip", "install", "--quiet", "--python", py, "--no-deps", str(artifact)], check=True)

@@ -22,7 +22,13 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-710 / CN-115 shows engine-map cheese mines on the private live board.
+- BIO-803 / CN-114 verifies both captured backup artifacts before staging restore.
+  PR #122 merged into `main` at `133137f` after its hosted checks passed.
+- BIO-804 / CN-113 pins exact Python patches in the hosted backend checks.
+  PR #121 merged into `main` at `f27f3a8` after its hosted checks passed.
 - BIO-708 / CN-112 inspects live board tiles from the text snapshot.
+  PR #120 merged into `main` at `dfd033d` after its hosted checks passed.
 - BIO-507 / CN-111 checks current registration closure under the write locks.
   PR #119 merged into `main` at `6f1ffe3` after its hosted checks passed.
 - BIO-607 / CN-110 checks email consent and outbound attempt identity at handoff.
@@ -527,7 +533,8 @@ with current code and the coverage matrix; nothing here is closed by intake.
    is newer than JDK 21.
    CN-100 uses the same preflight on the locked hosted engine test matrix.
    CN-109 verifies the published Java engine artifact digest in the launcher,
-   transport compilation and configured worker startup.
+   transport compilation and configured worker startup. CN-113 pins exact
+   CPython patches for the hosted backend checks.
 3. **Execution gates:** realistic target-hardware limits benchmark (DEC-04),
    independent sandbox/security review, SR-06 Java-exception classification and
    SR-03 parameter-type residual, engine seed control or accepted TC-04 waiver,
@@ -613,7 +620,8 @@ with current code and the coverage matrix; nothing here is closed by intake.
    omit arbitrary text, check current scope per poll and are denied/purged after
    archive. Full viewer overlays/traps/animations and production reconnect/load
    evidence remain. CN-107 reports live king and cheese reserve values separately.
-   CN-108 uses the server clock for stale frame detection.
+   CN-108 uses the server clock for stale frame detection. CN-115 shows
+   engine-map cheese mines on the canvas and in the text snapshot.
    CN-095 serializes browser polls and clears the board on
    failure, with timeout and retry for a stalled read. CN-032 adds current-scope native replay downloads from the
    private vault. CN-046 exposes verified role-scoped structured attempt logs,
@@ -624,6 +632,7 @@ with current code and the coverage matrix; nothing here is closed by intake.
    backup retention and recovery objectives remain open.
    CN-102 verifies log access and pinned source parity at a restored root.
    CN-106 verifies restored replay collection from saved worker output.
+   CN-114 verifies both staging backup artifacts before restoration.
    CN-084 covers continued maintenance through a concurrent archive. CN-105
    verifies archive purge while the map catalogue is unavailable.
    Production retention of worker-side artifacts, raw native
@@ -2059,3 +2068,52 @@ The narrow viewport regression inspects a robot tile in an older frame,
 refreshes and observes the empty tile, and then reads a wall. All 91
 requirement statuses, nine backlog categories and 42 Jira items remain.
 Formal accessibility and full nonvisual play-by-play remain open.
+
+PR #120 merged into `main` at `dfd033d` after hosted verification.
+The refreshed snapshot case also passed locally with all 158 Django cases.
+
+## CN-113 continuation evidence
+
+BIO-804 starts `BIO-804-pin-hosted-python-patches` at `8cad91b` and
+incorporates `dfd033d` before merge. Hosted backend and engine
+checks install exactly 3.12.16, 3.13.18, 3.14.10 and 3.15.2 from the
+execution lock. The launcher retains existing family-based venv paths.
+
+All four isolated launcher installations reported the expected versions.
+The 20 runner tests passed on each exact patch and the eight CI shell
+blocks parsed. These versions also ran the preceding 798-case hosted
+full integration matrix. All 91 requirement statuses, nine backlog
+categories and 42 Jira items remain. Production runtime and OS approval
+and the worker image stay open.
+
+PR #121 merged into `main` at `f27f3a8` after hosted verification.
+
+## CN-114 continuation evidence
+
+BIO-803 starts `BIO-803-verify-restore-inputs` at `6f1ffe3` and incorporates
+`f27f3a8`. The staging verifier requires the two expected digests,
+recomputes them by streaming, and reads the PostgreSQL dump and archive.
+It opens no database connection and suppresses contents in diagnostics.
+
+All four verifier tests passed on each exact hosted runtime. A real
+disposable PostgreSQL 18.7 dump and tar archive passed before restore,
+and the restored data and private file matched the captured originals.
+A missing manifest row, changed bytes and a rehashed unreadable archive
+were refused. All 91 requirements, nine backlog categories and 42 Jira
+items remain. Target-host recovery and operational retention stay open.
+
+PR #122 merged into `main` at `133137f` after hosted verification.
+
+## CN-115 continuation evidence
+
+BIO-710 starts `BIO-710-show-cheese-mine-locations` at `dfd033d` and
+incorporates `133137f`. The transport reads mine positions from the
+pinned match header. The API exposes two numeric coordinates per mine and an
+empty list for older snapshots. The canvas and keyboard inspector distinguish
+a mine from cheese on the same tile.
+
+The native game observed the four mine coordinates from the pinned
+DefaultSmall map and matched the baseline result. The production build,
+158 Django cases and all 35 Chromium cases (53.6 seconds) passed.
+All 91 requirement statuses, nine backlog categories and 42 tracked Jira
+items remain. Other overlays and production live acceptance stay open.

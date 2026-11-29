@@ -3,6 +3,7 @@
 import importlib.util
 import io
 import json
+import re
 import shutil
 import sys
 import tempfile
@@ -11,6 +12,7 @@ from pathlib import Path
 from unittest import mock
 
 from backend import run_tests as R
+from backend.match_runner import setup_env
 
 
 class FindModules(unittest.TestCase):
@@ -45,6 +47,26 @@ class Versions(unittest.TestCase):
         lock = json.loads(R.LOCK.read_text(encoding="utf-8"))
         self.assertEqual(R.tested_versions(), lock["tested_python"])
         self.assertEqual(R.tested_versions(), ["3.12", "3.13", "3.14", "3.15"])
+
+    def test_exact_ci_versions_follow_the_locked_families(self):
+        lock = json.loads(R.LOCK.read_text(encoding="utf-8"))
+        self.assertCountEqual(lock["ci_python"], R.tested_versions())
+        for family, patch in zip(R.tested_versions(), R.tested_versions(exact=True), strict=True):
+            self.assertRegex(patch, rf"^{re.escape(family)}\.\d+$")
+            self.assertEqual(patch, lock["ci_python"][family])
+
+    def test_setup_uses_exact_python_in_the_launcher_family_path(self):
+        lock = json.loads(R.LOCK.read_text(encoding="utf-8"))
+        venvs = Path("fixture-venvs")
+        with mock.patch.object(setup_env, "VENVS", venvs), \
+                mock.patch.object(setup_env, "fetch_artifact", return_value=Path("battlecode.tar.gz")), \
+                mock.patch.object(setup_env.subprocess, "run") as run:
+            venv = setup_env.make_env("3.13.18", lock)
+        self.assertEqual(venv, venvs / "py3.13")
+        run.assert_any_call(
+            ["uv", "venv", "--quiet", "--allow-existing", "--python", "3.13.18", str(venv)],
+            check=True,
+        )
 
     @unittest.skipUnless(shutil.which("uv"), "uv not installed")
     def test_a_missing_python_is_an_error_not_a_skip(self):

@@ -6,6 +6,12 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- **Live cheese mine overlay (BIO-710, CN-115)** marks pinned-map mine
+  locations on the private live board and in the keyboard tile inspector.
+
+- **Staging backup preflight (BIO-803, CN-114)** verifies both captured files
+  before restoring the database or private service directory.
+
 - **Live tile inspection (BIO-708, CN-112)** exposes terrain and robot
   occupants by coordinate in the keyboard-accessible text snapshot.
 
@@ -264,6 +270,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - **`open_bracket` could make a tournament undrawable (CN-018 D3, fixed in CN-019):** the write-once pins were written before the check that two teams can play, so a tournament with fewer than two active bots could not be drawn again even after an Admin extension and a new upload. The check now runs first (`registry.preview_pins`, read only); regression tests added.
 
 ### Changed
+
+- **Hosted Python patches (BIO-804, CN-113)** are pinned in the runtime lock
+  and used by the backend unit and real-engine workflows.
 
 - **Private submission downloads (BIO-408, CN-085)** stream the verified
   source or ZIP through the scoped download route with its exact length.

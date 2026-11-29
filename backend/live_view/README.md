@@ -15,8 +15,9 @@ private `live/{game_id}.json` path. Compilation is cached against both source
 bytes and verified engine JAR bytes. The adapter checks the locked release
 digest before compiling. JDK 21+ and the pinned JAR are required.
 
-Snapshots include dimensions, round, numeric robots, walls, dirt, cheese and
-team score counters. Spawn, death, upgrade, dirt and cheese events update the
+Snapshots include dimensions, round, numeric robots, walls, dirt, cheese,
+cheese mine coordinates and team score counters. Mine locations come from the
+engine's match header (CN-115). Spawn, death, upgrade, dirt and cheese events update the
 board. In the pinned 1.2.6 frames, `alive_kings` packs the team cheese
 reserve in tens and the king count in the units digit. The live HTTP
 projection decodes both values while reading existing snapshots (CN-107).

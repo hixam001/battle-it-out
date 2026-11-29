@@ -274,6 +274,10 @@ The service pass collects the restored worker copy, verifies its bytes and
 digest, preserves the official match state and skips duplicate collection
 on the next pass.
 
+CN-114 verifies a disposable PostgreSQL custom dump and file archive before
+restoring and comparing both. Incomplete manifests, changed bytes and
+unreadable archives with a matching digest fail preflight.
+
 #### Implemented replay download subset (BIO-605 / CN-032)
 
 `backend.webapp.tests_replays` checks byte-identical streamed attachments,
@@ -386,7 +390,9 @@ runs `backend/run_tests.py --integration --require-no-skips` on a separate
 Ubuntu 26.04 runner per locked Python family. It can be dispatched from
 Actions and also runs on PRs modifying its own workflow. Games run in
 sequence on each host. The replay tests use the job's interpreter and the
-default-runtime fixtures exercise the configured primary launcher.
+default-runtime fixtures exercise the configured primary launcher. CN-113
+pins the exact CPython patch for each family in both backend workflows.
+The local matrix still accepts family selectors.
 
 ### Unit tests
 
@@ -626,7 +632,8 @@ denial also checks that the previous text snapshot clears with the canvas.
 
 CN-112 opens a tile by keyboard at a narrow viewport. It reads a robot
 from the held snapshot, refreshes and finds the tile empty, then inspects
-a wall tile.
+a wall tile. CN-115 checks a tile containing both cheese and a mine. The
+native game also checks all four mine coordinates from the pinned map.
 
 ### Local deadline entry (BIO-708 / CN-103)
 
