@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -371,7 +372,7 @@ class ServiceFlow(ServiceFixture):
 @unittest.skipUnless(os.environ.get("BIO_INTEGRATION") == "1" and REAL_JARS,
                      "set BIO_INTEGRATION=1 with the pinned engine jar for real service processes")
 class RealServiceLifecycle(ServiceFixture):
-    def test_service_processes_run_two_tournaments_and_archive_one(self):
+    def test_worker_drains_one_round_then_restarts_and_archives_one_tournament(self):
         real_jar = REAL_JARS[0]
         catalogue = M.load_engine_maps(real_jar)
         teams = {"t1": ("ta", "tb"), "t2": ("td", "te")}
@@ -392,9 +393,11 @@ class RealServiceLifecycle(ServiceFixture):
         config = self.dir / "service.json"
         config.write_text(json.dumps({"data_dir": str(self.dir), "engine_jar": str(real_jar)}))
 
+        def command(role, *options):
+            return [sys.executable, "-m", "backend.services.runner", "--config", str(config), role, *options]
+
         def run(role):
-            proc = subprocess.run([sys.executable, "-m", "backend.services.runner", "--config", str(config),
-                                   role, "--once"], cwd=REPO, capture_output=True, text=True, timeout=240)
+            proc = subprocess.run(command(role, "--once"), cwd=REPO, capture_output=True, text=True, timeout=240)
             self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
             return json.loads(proc.stdout)
 
@@ -407,7 +410,32 @@ class RealServiceLifecycle(ServiceFixture):
         for tid in teams:
             self.assertEqual(B.get_bracket(self.flow.store, tid)["rounds"][0]["status"], "ready")
             F.start_round(self.flow, tid, 1, "org1")
-        self.assertEqual(run("worker"), {"ran": 2, "dead": 0})
+        with subprocess.Popen(command("worker"), cwd=REPO, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, text=True) as worker:
+            try:
+                end = time.monotonic() + 120
+                while worker.poll() is None and time.monotonic() < end:
+                    boards = (json.loads(path.read_text()) for path in (self.dir / "live").glob("*.json"))
+                    if any(board["round"] > 0 and not board["finished"] for board in boards):
+                        worker.terminate()
+                        break
+                    time.sleep(0.02)
+                else:
+                    self.fail("the disposable worker did not publish an active game")
+                stdout, stderr = worker.communicate(timeout=240)
+                self.assertEqual(worker.returncode, 0, stderr + stdout)
+            finally:
+                if worker.poll() is None:
+                    worker.terminate()
+                    try:
+                        worker.communicate(timeout=30)
+                    except subprocess.TimeoutExpired:
+                        worker.kill()
+                        worker.communicate()
+        jobs = [job for job in J.list_jobs(self.flow.queue) if job["kind"] == J.RUN_ROUND]
+        self.assertCountEqual([job["status"] for job in jobs], [J.DONE, J.QUEUED])
+        self.assertEqual(sorted(job["attempts"] for job in jobs), [0, 1])
+        self.assertEqual(run("worker"), {"ran": 1, "dead": 0})
         self.assertEqual(run("maintenance")["completed"], 2)
         before = self.flow.store.snapshot()
         replay_files = {}
