@@ -2201,3 +2201,21 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   cross-checked the hosted 803-case result per exact Python patch.
 - Updated the tracker, plan, coverage, CN-120 and memory. All nine backlog
   categories remain. Production runtime and deployment stay under BIO-804.
+
+- PR #128 merged into `main` at `363713e` after docs-only verification.
+
+### 2026-11-29 — BIO-403 / BIO-402 PostgreSQL email-alert receipts
+
+- Started `BIO-403-migrate-email-alert-receipts` at `4671d85` and incorporated
+  `363713e` after the backlog reconciliation.
+- An optional PostgreSQL table records email-alert handoffs and shares
+  them with Operations status. The import command preserves existing
+  receipt times and leaves the source snapshot available.
+- All 163 Django tests passed, including repeat and concurrent import,
+  service restart parity and rollback after a process exits before commit.
+  All 25 native service integration tests passed with zero skips. The four
+  exact Python unit runs passed 24 of 25 cases with one expected engine skip.
+- Updated the table, service and import command, tests, recovery guide,
+  Jira, coverage, CN-121, changelog and memory. The notification outbox and
+  other legacy stores remain open under BIO-403. All nine backlog categories
+  and 42 open Jira items remain.

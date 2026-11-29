@@ -109,6 +109,28 @@ incidents pending; adapter exception text is not persisted by this wrapper.
 Failed emails stay discoverable across service restarts until alert handoff
 succeeds; dashboard copies survive email failure.
 
+### PostgreSQL email-alert receipt rehearsal
+
+The alerts role and Admin Operations can share the PostgreSQL receipt table
+(CN-121). The regular file-backed setup remains the default. The selected
+PostgreSQL database must have Django migration `0003_email_alert_receipt`
+and the alert process must use the web Python environment, which has psycopg.
+
+For a staging rehearsal, stop alert delivery and set
+`BIO_EMAIL_ALERT_RECEIPTS_DSN` in the protected process environment. Point it
+to the project's migrated PostgreSQL database. Copy the existing receipt file
+into that table with the web interpreter before restarting the alerts role.
+
+```bash
+backend/.venvs/web/bin/python backend/webapp/manage.py import_email_alert_receipts \
+  /private/service-state/email-alerts.json
+```
+
+The command reports inserted and existing counts. Repeating it preserves
+the timestamps already in PostgreSQL. Configure the same receipt database
+for Django and for the alerts and status commands. Keep the existing
+service data directory, which still contains the delivery outbox.
+
 With `adapter_factory: null`, email and alert passes report `configured: false`.
 They neither claim deliveries nor acknowledge incidents. This is an explicit
 unconfigured state, not evidence of a real email or Admin notification. A real

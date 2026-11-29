@@ -1364,3 +1364,10 @@ Decisions from the owner that change or narrow what the requirement documents (P
   verified clean Python setup and pinned-map round checks as implemented.
   The plan records current local and hosted coverage and links the open
   production gates to their active tasks.
+
+## CN-121 — Persist email-alert receipts in PostgreSQL (2026-11-29)
+
+- **BIO-403 / BIO-402:** An optional PostgreSQL store records handoffs of
+  alerts about failed email deliveries. The migration command imports
+  existing private receipt IDs and times, preserves the first receipt and
+  prints counts. The file-backed development setting remains available.

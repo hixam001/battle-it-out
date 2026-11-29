@@ -1,6 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Migrate private email-alert receipts and use them across process restarts."""
 import io
+import json
+import os
+import subprocess
+import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -57,6 +61,14 @@ class EmailAlertReceipts(TransactionTestCase):
             self.assertEqual(restarted.status()['unalerted_failed_emails'], 1)
             self.assertEqual(restarted.alerts()['delivered'], 1)
             self.assertEqual(Runtime(self.config, self.adapters).alerts()['delivered'], 0)
+            config_path = self.root / 'service.json'
+            config_path.write_text(json.dumps({'data_dir': str(self.root), 'engine_jar': 'unused.jar'}))
+            status = subprocess.run(
+                [sys.executable, '-m', 'backend.services.runner', '--config', str(config_path), 'status'],
+                cwd=Path(__file__).resolve().parents[2], capture_output=True, text=True, timeout=10,
+            )
+            self.assertEqual(status.returncode, 0, status.stderr)
+            self.assertEqual(json.loads(status.stdout)['unalerted_failed_emails'], 0)
         self.assertEqual([alert['id'] for alert in received], [existing, next_delivery])
         self.assertEqual(set(EmailAlertReceipt.objects.values_list('delivery_id', flat=True)), {existing, next_delivery})
         self.assertEqual(self.file.read_bytes(), before)
@@ -73,4 +85,35 @@ class EmailAlertReceipts(TransactionTestCase):
         other = N.notification_id('other', 'member')
         with self.assertRaises(StoreError):
             store.import_receipts({other: 31.0, delivery: float('nan')})
+        self.assertEqual(store.delivered(), {delivery})
+
+    def test_crash_before_commit_leaves_import_safe_to_retry(self):
+        delivery = N.notification_id('interrupted', 'member')
+        child = '''
+import os
+import sys
+from contextlib import contextmanager
+
+import psycopg
+from backend.services.email_alert_receipts import POSTGRES_ENV, PostgresEmailAlertReceipts
+
+connect = psycopg.connect
+
+@contextmanager
+def exit_before_commit(*args, **kwargs):
+    with connect(*args, **kwargs) as connection:
+        yield connection
+        os._exit(73)
+
+psycopg.connect = exit_before_commit
+PostgresEmailAlertReceipts(os.environ[POSTGRES_ENV]).import_receipts({sys.argv[1]: 31.0})
+'''
+        result = subprocess.run(
+            [sys.executable, '-c', child, delivery], cwd=Path(__file__).resolve().parents[2],
+            env={**os.environ, POSTGRES_ENV: self.dsn}, capture_output=True, text=True, timeout=10,
+        )
+        self.assertEqual(result.returncode, 73, result.stderr)
+        store = PostgresEmailAlertReceipts(self.dsn)
+        self.assertEqual(store.delivered(), set())
+        self.assertEqual(store.import_receipts({delivery: 31.0}), 1)
         self.assertEqual(store.delivered(), {delivery})

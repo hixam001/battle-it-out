@@ -22,7 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-403 / CN-121 adds PostgreSQL email-alert receipt storage and a repeatable import.
 - BIO-EPIC-00 / CN-120 reconciles the verified development and remaining Jira scopes.
+  PR #128 merged into `main` at `363713e` after the docs-only verification.
 - BIO-708 / CN-119 fixes automated contrast, mobile target and keyboard-scroll findings.
   PR #127 merged into `main` at `067118b` after its hosted checks passed.
 - BIO-804 / CN-118 adds no-skip native live verification to routine engine smoke.
@@ -538,7 +540,8 @@ configuration remain BIO-804 work.
    validated syntax, not deployed supervision. One-host/fixed-port assumptions,
    the nonrenewed 2400-second match-attempt lease, resume authority and final
    retry-cap policy remain. Live adapter compilation needs the pinned JAR/JDK;
-   operational failed-email alert receipt retention still needs policy.
+   operational failed-email alert receipt retention still needs policy. CN-121
+   adds optional PostgreSQL receipt storage and an idempotent import.
    CN-083 exercises replacement across both expired leases with fixture games.
    CN-092 verifies two queued tournaments on one real worker and isolated archive.
    CN-116 stops that worker during a real game and drains before replacement.
@@ -2215,3 +2218,22 @@ All 36 pinned-map and real tournament integration cases passed on Python
 without skips per runtime before this docs task. The requirement matrix
 retains 26 DONE, 56 PARTIAL and 9 TODO. The external Jira keys, production
 runtime approval, target host and independent review remain open.
+
+PR #128 merged into `main` at `363713e` after docs-only verification.
+
+## CN-121 continuation evidence
+
+BIO-403 starts `BIO-403-migrate-email-alert-receipts` at `4671d85` and
+incorporates `363713e`. Django migration 0003 adds the receipt table.
+Alerts and Operations status can share it through the same protected
+PostgreSQL configuration. The existing receipt file can be imported
+repeatedly without changing already recorded times.
+
+All 163 Django tests passed on disposable PostgreSQL, including new
+handoffs across a service restart, legacy parity, concurrent import and
+rollback after a process exits before committing. All 25 service tests
+passed with real-engine integration and zero skips in 68.445 seconds.
+The file-backed service matrix passed 24 of 25 per exact Python patch
+with one expected real-engine integration skip. All 91 requirement rows,
+nine backlog categories and 42 open Jira items remain. PostgreSQL migration
+of the notification outbox and other legacy stores is open.
