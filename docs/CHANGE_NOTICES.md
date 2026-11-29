@@ -1300,3 +1300,10 @@ Decisions from the owner that change or narrow what the requirement documents (P
   handoff records a skipped email and retains the dashboard copy.
 - A provider receipt applies only to the attempt that called the provider.
   The provider receives the same idempotency key after lease recovery.
+
+## CN-111 — Recheck the registration deadline at write time (2026-11-29)
+
+- **BIO-507 / BIO-502:** Invitation claims and email confirmations read
+  the current tournament status and clock with both tournament and roster
+  locks held. Requests waiting at cutoff preserve the unused code or
+  pending claim and can retry after a valid extension.

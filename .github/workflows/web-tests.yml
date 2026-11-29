@@ -102,7 +102,7 @@ jobs:
             status=$?
             kill "$django_pid" "$vite_pid" 2>/dev/null || true
             if (( status != 0 )); then
-              tail -80 "$RUNNER_TEMP/bio-django.log" "$RUNNER_TEMP/bio-vite.log"
+              tail -n 80 "$RUNNER_TEMP/bio-django.log" "$RUNNER_TEMP/bio-vite.log"
             fi
           }
           trap cleanup EXIT

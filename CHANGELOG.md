@@ -196,6 +196,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Fixed
 
+- **Registration cutoff during a write (BIO-507, CN-111)** checks the current
+  deadline after the tournament and roster locks are held.
+
 - **Email delivery claims (BIO-607, CN-110)** recheck the current recipient
   preference before handoff and apply receipts to the delivery that sent them.
 

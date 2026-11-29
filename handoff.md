@@ -2043,3 +2043,23 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Updated the sender, regressions, API, test plan, Jira, runbook, coverage,
   CN-110, changelog and memory. All nine backlog categories and 42 Jira items
   remain. Provider deployment and target outage acceptance remain open.
+
+- PR #118 merged into `main` at `fc38830` after its hosted checks passed.
+
+### 2026-11-29 — BIO-507 / BIO-502 Registration cutoff at write time
+
+- Started `BIO-507-recheck-registration-deadline-at-write` at `e2471d7`
+  and incorporated `fc38830` after PRs #117 and #118 merged.
+- Claims and confirmations validate the effective registration state and
+  deadline while holding the tournament and roster locks, then write the
+  original attempt and verification records.
+- The fixture reproduces waiting past cutoff and verifies successful retries
+  after extension. The local four-family matrix passed 318 cases per family
+  with one expected engine skip. All 158 Django and three focused browser
+  cases passed.
+- Updated the registration library, fixture, API, test plan, Jira coverage,
+  CN-111, changelog and memory. All nine backlog categories and 42 Jira
+  items remain. Public registration and email delivery stay open.
+- The initial hosted browser check exposed a live-board test that could
+  close the page during a poll. The test now drains the intercept before
+  teardown, and CI prints both application logs on failure.

@@ -172,6 +172,10 @@ email/team/member number/role. - Unused codes expire at close; extension
 preserves them until new deadline. - Incomplete registrations are
 excluded at deadline. - Only Admin can revoke/replace compromised code.
 
+CN-111 advances the clock to the cutoff while the roster transaction is
+waiting. The library rejects both claim and confirmation, keeps the code
+and pending entry intact, then accepts both after a deadline extension.
+
 **Roster HTTP checks (BIO-501 / CN-044)** cover CSV/JSON imports, partial
 row rejection, identical-key retry, live Organizer scope and revocation,
 CSRF, optimistic corrections, a locked claim, and exclusions after the

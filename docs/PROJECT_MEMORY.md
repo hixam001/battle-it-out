@@ -22,7 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-507 / CN-111 checks current registration closure under the write locks.
 - BIO-607 / CN-110 checks email consent and outbound attempt identity at handoff.
+  PR #118 merged into `main` at `fc38830` after its hosted checks passed.
 - BIO-804 / CN-109 records and verifies the published Java engine JAR digest.
   PR #117 merged into `main` at `8cad91b` after hosted checks passed.
 - BIO-710 / CN-108 computes live board delay on the server.
@@ -2022,3 +2024,19 @@ engine skip on each of the four local Python families. All 158 Django cases
 and two focused Chromium flows passed.
 All 91 requirement statuses, nine backlog categories and 42 Jira items
 remain. Real provider and target outage acceptance remain open.
+
+PR #118 merged into `main` at `fc38830` after hosted verification.
+
+## CN-111 continuation evidence
+
+BIO-507 starts `BIO-507-recheck-registration-deadline-at-write` at
+`e2471d7` and incorporates `fc38830` before publication. Claims and
+verification read the registration state and clock after taking both
+locks. The regression reproduced early acceptance after waiting until
+cutoff. A deadline extension lets the same code and account retry.
+
+318 of 319 cases passed with one expected engine skip per Python family
+in the local registration, tournament, notification, flow and queue matrix.
+All 158 Django and three targeted roster, invitation and deadline browser
+cases passed. All 91 requirements, nine backlog categories and 42 Jira
+items remain. Public registration and verification delivery remain open.

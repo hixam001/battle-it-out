@@ -654,13 +654,14 @@ def claim(reg: Registration, tournament_id: str, email: str, code: str, user_id:
     user = _user(user_id)
     src = source if isinstance(source, str) else ""
     src = src[:128]
-    t = now()
-    rec = reg.tournaments.store.snapshot()["tournaments"].get(tid)
-    if rec is None or rec["status"] != T.OPEN or rec["deadlines"][T.REGISTRATION] <= t:
-        raise Closed("registration is not open")
     email_key = hashlib.sha256(email.encode("ascii")).hexdigest()[:24]
     refusal: RegistrationError | None = None
-    with reg.store.transaction() as state:
+    # Hold the tournament state while settling the roster operation. Check time after both locks are acquired.
+    with reg.tournaments.store.transaction() as tournaments, reg.store.transaction() as state:
+        t = now()
+        rec = tournaments["tournaments"].get(tid)
+        if rec is None or rec["status"] != T.OPEN or rec["deadlines"][T.REGISTRATION] <= t:
+            raise Closed("registration is not open")
         wait = _blocked(state, email_key, src, t)
         if wait is not None:
             raise RateLimited(max(wait, 0.0))
@@ -699,9 +700,11 @@ def confirm_email(reg: Registration, tournament_id: str, user_id: str, *, now: C
     only while registration is open and before its deadline (SRD-044): later, the entry stays pending and the
     participant is excluded until an Admin extends the deadline. Repeating the call is safe."""
     tid, user = _tid(tournament_id), _user(user_id)
-    t = now()
-    rec = _tournament_rec(reg, tid)
-    with reg.store.transaction() as state:
+    with reg.tournaments.store.transaction() as tournaments, reg.store.transaction() as state:
+        t = now()
+        rec = tournaments["tournaments"].get(tid)
+        if rec is None:
+            raise NotFound("no such tournament")
         b = _bucket(state, tid)
         entry = next((e for e in b["entries"].values() if e["user_id"] == user), None)
         if entry is None:

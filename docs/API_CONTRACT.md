@@ -123,7 +123,8 @@ invitation code.\
 **Errors:** `400` malformed input; `409` already registered/code
 consumed; `422` email not on roster or code invalid; `410` registration
 closed/code expired; `429` rate limited. Invalid attempts must not
-consume code or permanently block a legitimate retry.
+consume code or permanently block a legitimate retry. The roster library checks
+the current registration deadline after acquiring its write locks (CN-111).
 
 ### POST `/auth/verify-email`
 
