@@ -22,13 +22,20 @@ def store_connection(dsn: str):
 
 class PostgresRecordStore:
     def __init__(self, dsn: str, state_table: str, record_table: str, sections: tuple[str, ...],
-                 validate: Callable[[object], bool], *, optional_sections: tuple[str, ...] = ()):
+                 validate: Callable[[object], bool], *, optional_sections: tuple[str, ...] = (),
+                 json_columns: bool = False):
         self._dsn = dsn
         self._state_table = state_table
         self._record_table = record_table
         self._sections = sections
         self._optional_sections = optional_sections
         self._validate = validate
+        self._json_columns = json_columns
+
+    def _json(self, value):
+        from psycopg.types.json import Json, Jsonb
+
+        return Json(value) if self._json_columns else Jsonb(value)
 
     def _query(self, statement):
         from psycopg import sql
@@ -62,12 +69,10 @@ class PostgresRecordStore:
                 if key not in self._sections}
 
     def _save(self, connection, state, previous):
-        from psycopg.types.json import Jsonb
-
         metadata = self._metadata(state)
         previous_metadata = self._metadata(previous)
         if metadata != previous_metadata:
-            connection.execute(self._query("UPDATE {state} SET metadata = %s WHERE id = 1"), (Jsonb(metadata),))
+            connection.execute(self._query("UPDATE {state} SET metadata = %s WHERE id = 1"), (self._json(metadata),))
         delete = self._query("DELETE FROM {records} WHERE section = %s AND record_key = %s")
         upsert = self._query(
             "INSERT INTO {records} (state_id, section, record_key, data) VALUES (1, %s, %s, %s) "
@@ -80,19 +85,18 @@ class PostgresRecordStore:
                 cursor.executemany(delete, ((section, key) for key in old.keys() - current.keys()))
                 cursor.executemany(
                     upsert,
-                    ((section, key, Jsonb(value)) for key, value in current.items() if key not in old or value != old[key]),
+                    ((section, key, self._json(value)) for key, value in current.items() if key not in old or value != old[key]),
                 )
 
     def initialize(self, state: dict) -> bool:
         """Copy a legacy snapshot. Return false if the same state was already imported."""
-        from psycopg.types.json import Jsonb
 
         self._check_state(state)
         metadata = self._metadata(state)
         with store_connection(self._dsn) as connection:
             inserted = connection.execute(
                 self._query("INSERT INTO {state} (id, metadata) VALUES (1, %s) ON CONFLICT DO NOTHING"),
-                (Jsonb(metadata),),
+                (self._json(metadata),),
             ).rowcount
             if not inserted:
                 if self._load_locked(connection) != state:

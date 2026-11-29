@@ -2305,3 +2305,22 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Updated the service runbook, data model, Jira, test plan, coverage, CN-126,
   changelog and memory. All nine backlog categories and 42 Jira items remain.
   Remaining legacy migrations and deployment acceptance stay open.
+
+- PR #134 merged into `main` at `ad189e0` after its hosted checks passed.
+
+### 2026-11-29 — BIO-403 / BIO-502 PostgreSQL roster and registration
+
+- Started `BIO-403-migrate-registration-rosters` at `8800ea9` and rebased
+  to `ad189e0`. Migration `0007_registration_store`, the adapter and the
+  import command preserve roster, invitation hashes, membership, receipts,
+  failed attempts and audit.
+- PostgreSQL json columns preserve the existing escaped separator in
+  idempotency keys. Identical imports and scoped retries succeed without
+  rewriting newer state. Invitation claim and deadline semantics remain.
+- All 177 Django cases passed, including concurrent roster writes, single
+  claim, a retry after process exit and the schema checks. The real
+  two-tournament worker drain, restart and archive passed using all five
+  optional PostgreSQL stores.
+- Updated the runbooks, data model, Jira, test plan, coverage, CN-127,
+  changelog and memory. All nine categories and 42 Jira items remain.
+  Production rollout and public registration remain open.

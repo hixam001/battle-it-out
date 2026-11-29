@@ -1410,3 +1410,14 @@ Decisions from the owner that change or narrow what the requirement documents (P
 - The default development configuration uses the existing file store.
   Remaining legacy adapters, relational normalization and production
   rollout stay open.
+
+## CN-127 — PostgreSQL registration storage
+
+- **BIO-403 / BIO-502:** Optional PostgreSQL registration storage preserves
+  official rosters, code hashes, claim attempts, pending and verified
+  memberships and their existing audit. An explicit import preserves
+  legacy request receipts and never overwrites changed target state.
+- Apply migration `0007_registration_store` and configure the same
+  `BIO_REGISTRATION_STORE_DSN` for web and services when enabling the store.
+  Public claim and verification routes and full relational normalization
+  remain open.

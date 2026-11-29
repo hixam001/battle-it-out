@@ -164,6 +164,24 @@ The command preserves lifecycle and deadline history, including notices
 awaiting publication and earlier request receipts. It safely repeats an
 identical import and refuses to overwrite newer state.
 
+### PostgreSQL registration storage rehearsal
+
+The web application and service processes can share registration storage in
+PostgreSQL (CN-127). Apply migration `0007_registration_store`, stop
+registration writers and configure `BIO_REGISTRATION_STORE_DSN` in the
+protected environment of every process that uses the roster.
+
+```bash
+backend/.venvs/web/bin/python backend/webapp/manage.py import_registration \
+  /private/service-state/registration.json
+```
+
+Use `import_registration --empty` for a new empty development installation.
+An identical private snapshot can be imported again. The command refuses to
+overwrite changed PostgreSQL state. It preserves claim attempts, invitation
+hashes, pending and verified memberships, import receipts and audit.
+Keep these data subject to the existing private backup controls.
+
 ### PostgreSQL email-alert receipt rehearsal
 
 The alerts role and Admin Operations can share the PostgreSQL receipt table

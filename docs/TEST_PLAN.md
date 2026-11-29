@@ -490,6 +490,12 @@ concurrent draft creation and an exit before commit. The native worker drain
 and archive also run with tournaments, queue, notifications and alert
 receipts in PostgreSQL.
 
+CN-127 imports a private roster with an existing import receipt, failed
+claim and pending invitation claim. It verifies identical retries, membership
+confirmation, concurrent roster imports and claim attempts, and an invitation
+that remains usable after a process exits before commit. The same native
+service rehearsal passes with PostgreSQL registration storage enabled.
+
 The real-service rehearsal (BIO-802 / CN-092) uploads four bots and queues
 two tournaments with distinct pinned map pools on one worker. It verifies
 sequential completions, tournament-specific match notices and live/replay

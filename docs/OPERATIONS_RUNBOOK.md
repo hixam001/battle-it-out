@@ -149,7 +149,9 @@ reviewed cutover.
    receipts and the replay vault/index. The archive also holds any private
    worker output present at capture. PostgreSQL modes keep work queue, notification
    state and email-alert handoff receipts in the application database dump
-   (CN-121/122/123). Restore the same storage settings in staging.
+   (CN-121/122/123). They also preserve tournament and registration state
+   when those stores are configured (CN-126/127). Restore the same storage
+   settings in staging.
    Keep backups and output restricted.
 
    ```bash
@@ -184,8 +186,9 @@ reviewed cutover.
    storage settings. Keep the older private JSON files in the backup for
    the documented migration and recovery history (CN-125). With tournament
    storage enabled, compare lifecycle records, deadline versions and pending
-   notice receipts after restore (CN-126). Open a retained
-   attempt log at the restored root and compare its scoped response with the
+   notice receipts after restore (CN-126). Compare roster history,
+   invitation status and verified membership when registration uses
+   PostgreSQL (CN-127). Open a retained attempt log at the restored root and compare its scoped response with the
    original. The reader uses the restored
    attempt directory and verifies the saved digest (CN-102). Compare
    archive/deletion records recorded after the snapshot. Confirm that a

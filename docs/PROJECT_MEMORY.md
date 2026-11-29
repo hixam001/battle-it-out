@@ -22,7 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-403 / CN-127 migrates official roster and registration state to optional PostgreSQL storage.
 - BIO-403 / CN-126 migrates tournament lifecycle and deadline state to optional PostgreSQL storage.
+  PR #134 merged into `main` at `ad189e0` after its hosted checks passed.
 - BIO-803 / CN-125 rehearses recovery of the PostgreSQL queue, inbox and receipts.
   PR #133 merged into `main` at `8800ea9` after its docs-only verification.
 - BIO-404 / CN-124 returns redacted 503s when an API store is unavailable.
@@ -533,6 +535,7 @@ configuration remain BIO-804 work.
    errors/request IDs and process liveness. CN-124 uses the shared redacted
    503 envelope for PostgreSQL operational failures in API views. CN-126
    migrates tournament state, idempotency and deadline notice receipts.
+   CN-127 migrates roster, invitations, memberships and claim-attempt state.
    CN-026's full administration
    proposal remains open. CN-051 adds a PostgreSQL readiness probe with
    verified unavailable/recovery behavior. Worker and deployment monitoring
@@ -2348,3 +2351,20 @@ restart and isolated archive passed with all four optional stores in
 PostgreSQL (64.510 seconds). The 42 open Jira items, all nine backlog
 categories and all 91 requirement rows remain. Registration, submissions,
 match and bracket state and the replay index still use the legacy stores.
+
+PR #134 merged into `main` at `ad189e0` after its hosted checks passed.
+
+## CN-127 continuation evidence
+
+BIO-403 starts `BIO-403-migrate-registration-rosters` at `8800ea9` and
+rebases onto `ad189e0`. Existing roster import receipts contain an escaped
+separator that PostgreSQL jsonb rejects. The registration adapter uses
+PostgreSQL json columns so actual legacy receipts and their retries are
+preserved. Registration keeps its existing lock order and domain checks.
+
+All 177 Django cases and system and migration checks passed. The native
+two-tournament worker drain, restart and archive passed with all five
+optional stores in PostgreSQL in 57.341 seconds. All 91 requirement rows,
+nine backlog categories and 42 Jira items remain. Submissions, orchestration,
+brackets and the replay index still use the legacy stores. Production
+rollout, relational normalization and the public registration flow stay open.
