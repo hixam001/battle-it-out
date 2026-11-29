@@ -1467,3 +1467,12 @@ Decisions from the owner that change or narrow what the requirement documents (P
   the web and worker. Existing match history imports intact.
 - Private attempt logs and replay bytes still follow the service root.
   Readiness checks the enabled database. PostgreSQL use remains opt-in.
+
+## CN-133 — Hosted native worker with PostgreSQL storage
+
+- **BIO-804 / BIO-802:** Routine engine smoke provisions disposable
+  PostgreSQL, applies the Django migrations and initializes the eight
+  optional service stores before running the real service lifecycle.
+- The pinned primary Python runs the worker drain, restart and isolated
+  archive fixture. The step fails on skips. On-demand full integration
+  continues using its existing per-family configuration.

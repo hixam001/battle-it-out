@@ -6,6 +6,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- **Native PostgreSQL worker smoke (BIO-804, CN-133)** exercises all eight
+  configured stores through a real worker drain, restart and archive.
+
 - **PostgreSQL match orchestration (BIO-403, CN-132)** preserves match
   attempts, leases, brackets, tie-break series and engine map pools.
 

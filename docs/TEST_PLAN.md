@@ -413,7 +413,12 @@ Actions and also runs on PRs modifying its own workflow. Games run in
 sequence on each host. The replay tests use the job's interpreter and the
 default-runtime fixtures exercise the configured primary launcher. CN-113
 pins the exact CPython patch for each family in both backend workflows.
-The local matrix still accepts family selectors.
+The local matrix still accepts family selectors. CN-133 also starts
+a disposable PostgreSQL service for routine smoke. The step migrates and
+initializes all eight configured stores, then runs the real worker drain,
+restart and isolated archive on the pinned primary Python. Skips or a
+failed lifecycle fail the hosted check. The four-family full suite keeps
+its standard configuration.
 
 ### Unit tests
 

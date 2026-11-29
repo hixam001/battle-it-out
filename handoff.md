@@ -2403,3 +2403,17 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Updated the runbooks, data model, test plan, coverage, Jira, CN-132,
   changelog and project memory. All 42 Jira items and nine backlog
   categories remain, including production cutover and load acceptance.
+
+- PR #140 merged into `main` at `4b7f8f2` after its hosted checks passed.
+
+### 2026-11-29 — BIO-804 / BIO-802 Hosted native PostgreSQL verification
+
+- Started `BIO-804-verify-postgres-native-service` at `5a8deac` and
+  incorporated `4b7f8f2`. Routine engine smoke provisions a fixture
+  database, initializes all eight SQL stores and exercises the existing
+  native lifecycle with the exact primary Python.
+- The new step ran locally on Python 3.15.2 with no skips. The workflow
+  and its shell commands passed parser checks.
+- Updated the test plan, coverage context, Jira, CN-133, changelog and memory.
+  All nine backlog categories and 42 Jira items remain. Production monitoring,
+  runtime approval and load acceptance stay open.

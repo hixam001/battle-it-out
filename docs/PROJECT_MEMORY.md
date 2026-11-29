@@ -22,7 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-804 / CN-133 verifies the native service lifecycle using all eight PostgreSQL stores in routine CI.
 - BIO-403 / CN-132 stores matches, brackets, series and map pools in optional PostgreSQL storage.
+  PR #140 merged into `main` at `4b7f8f2` after its hosted checks passed.
 - BIO-403 / CN-131 stores replay indexing and purge history in optional PostgreSQL storage.
   PR #139 merged into `main` at `582d195` after its hosted checks passed.
 - BIO-403 / CN-130 stores submission versions, validation and pins in optional PostgreSQL storage.
@@ -584,7 +586,9 @@ configuration remain BIO-804 work.
    CN-100 uses the same preflight on the locked hosted engine test matrix.
    CN-109 verifies the published Java engine artifact digest in the launcher,
    transport compilation and configured worker startup. CN-113 pins exact
-   CPython patches for the hosted backend checks.
+   CPython patches for the hosted backend checks. CN-133 rehearses the
+   native worker drain, restart and archive with all PostgreSQL adapters
+   enabled in routine CI.
 3. **Execution gates:** realistic target-hardware limits benchmark (DEC-04),
    independent sandbox/security review, SR-06 Java-exception classification and
    SR-03 parameter-type residual, engine seed control or accepted TC-04 waiver,
@@ -2466,3 +2470,19 @@ tournament native worker drain, replacement and archive passed using all
 eight PostgreSQL stores (58.064 seconds). All 42 open Jira items,
 nine categories and 91 requirement rows remain. Full relational normalization,
 database-wide library parity and production cutover still require work.
+
+PR #140 merged into `main` at `4b7f8f2` after its hosted checks passed.
+
+## CN-133 continuation evidence
+
+BIO-804 starts `BIO-804-verify-postgres-native-service` at `5a8deac` and
+incorporates `4b7f8f2`. The routine engine workflow adds a disposable
+PostgreSQL job service and runs the existing real worker drain, restart and
+archive fixture with all eight PostgreSQL store adapters enabled.
+The test runs on the exact primary interpreter and rejects skips.
+
+The workflow parsed and its shell steps passed syntax checks. The same
+new step body ran locally with disposable PostgreSQL, JDK 21 and
+CPython 3.15.2 (56.907 seconds, zero skips). All nine backlog categories,
+42 Jira items and 91 requirement rows remain. Production supervision,
+deployment and target capacity still need evidence.
