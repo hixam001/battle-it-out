@@ -10,7 +10,9 @@ import json
 import tempfile
 import threading
 import unittest
+from contextlib import contextmanager
 from pathlib import Path
+from unittest.mock import patch
 
 from backend.match_orchestrator.store import StoreError
 from backend.registration import registration as G
@@ -677,6 +679,35 @@ class Verification(Base):
         self.assertEqual(G.registered_teams(self.reg, "t1"), [])
         T.extend_deadline(self.treg, ADMIN, "t1", "registration", REG_D + 100, "x", confirm=True, now=self.clock)
         self.assertEqual(G.confirm_email(self.reg, "t1", "u1", now=self.clock)["registration_status"], "registered")
+
+    def test_claim_and_verification_recheck_the_deadline_after_waiting_for_the_roster(self):
+        codes = self.ready()
+        self.claim("cap@uni.edu", codes["cap@uni.edu"])
+        transaction = self.reg.store.transaction
+
+        @contextmanager
+        def held_until_deadline():
+            with transaction() as state:
+                self.clock.t = REG_D
+                yield state
+
+        def claim_second():
+            return self.claim("two@uni.edu", codes["two@uni.edu"], user="u2")
+
+        def verify_first():
+            return G.confirm_email(self.reg, "t1", "u1", now=self.clock)
+
+        for action in (claim_second, verify_first):
+            with self.subTest(action=action.__name__):
+                self.clock.t = REG_D - 1
+                with patch.object(self.reg.store, "transaction", held_until_deadline), self.assertRaises(G.Closed):
+                    action()
+        entries = self.entries()
+        self.assertEqual(entries["two@uni.edu"]["status"], G.UNREGISTERED)
+        self.assertEqual(entries["cap@uni.edu"]["status"], G.PENDING)
+        T.extend_deadline(self.treg, ADMIN, "t1", "registration", REG_D + 100, "fixture", confirm=True, now=self.clock)
+        self.assertEqual(claim_second()["registration_status"], G.PENDING)
+        self.assertEqual(verify_first()["registration_status"], G.REGISTERED)
 
     def test_confirming_twice_is_safe_and_an_unknown_account_is_not_found(self):
         codes = self.ready()
