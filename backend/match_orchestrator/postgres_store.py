@@ -6,7 +6,18 @@ import copy
 from collections.abc import Callable
 from contextlib import contextmanager
 
-from backend.match_orchestrator.store import StoreError
+from backend.match_orchestrator.store import StoreError, StoreUnavailable
+
+
+@contextmanager
+def store_connection(dsn: str):
+    from psycopg import OperationalError, connect
+
+    try:
+        with connect(dsn, connect_timeout=3) as connection:
+            yield connection
+    except OperationalError:
+        raise StoreUnavailable("The PostgreSQL store is unavailable") from None
 
 
 class PostgresRecordStore:
@@ -22,11 +33,6 @@ class PostgresRecordStore:
         from psycopg import sql
 
         return sql.SQL(statement).format(state=sql.Identifier(self._state_table), records=sql.Identifier(self._record_table))
-
-    def _connect(self):
-        from psycopg import connect
-
-        return connect(self._dsn, connect_timeout=3)
 
     def _check_state(self, state):
         if not self._validate(state):
@@ -75,7 +81,7 @@ class PostgresRecordStore:
 
         self._check_state(state)
         metadata = {key: value for key, value in state.items() if key not in self._sections}
-        with self._connect() as connection:
+        with store_connection(self._dsn) as connection:
             inserted = connection.execute(
                 self._query("INSERT INTO {state} (id, metadata) VALUES (1, %s) ON CONFLICT DO NOTHING"),
                 (Jsonb(metadata),),
@@ -89,7 +95,7 @@ class PostgresRecordStore:
 
     @contextmanager
     def transaction(self):
-        with self._connect() as connection:
+        with store_connection(self._dsn) as connection:
             state = self._load_locked(connection)
             previous = copy.deepcopy(state)
             yield state
@@ -98,5 +104,5 @@ class PostgresRecordStore:
                 self._save(connection, state, previous)
 
     def snapshot(self) -> dict:
-        with self._connect() as connection:
+        with store_connection(self._dsn) as connection:
             return self._load_locked(connection)

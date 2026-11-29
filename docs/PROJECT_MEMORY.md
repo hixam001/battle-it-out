@@ -2303,3 +2303,8 @@ checks. The tests verify that a failed preference update can retry against
 the restored connection and preserve the existing generic 500 behavior
 for unexpected errors. All 91 requirement rows, nine backlog categories
 and 42 open Jira items remain. Target-host outage testing remains open.
+
+The PostgreSQL adapters also normalize operational failures before service
+callers can record driver diagnostics. The hosted full integration run
+[46252722039](https://github.com/hixam001/battle-it-out/actions/runs/46252722039)
+passed all 807 cases without skips on each exact Python patch at `09239f3`.

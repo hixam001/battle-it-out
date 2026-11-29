@@ -2264,9 +2264,12 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   `09239f3` after the queue migration merged.
 - PostgreSQL operational errors in the API use the shared redacted 503.
   Fixtures make the optional notification and queue databases unavailable,
-  verify the response envelope and restore access.
+  verify the response envelope and restore access. Store adapters also give
+  services a generic error message for connection failures.
 - All 171 Django cases and system/migration checks passed.
   Existing generic 500 behavior remains for other unexpected errors.
+  The hosted suite at `09239f3` passed all 807 cases on each exact patch
+  without skips ([run 46252722039](https://github.com/hixam001/battle-it-out/actions/runs/46252722039)).
 - Updated the API boundary and regressions, contract, test plan, Jira,
   coverage, CN-124, changelog and memory. All nine backlog categories and
   42 Jira items remain. Target-host outage acceptance stays open.

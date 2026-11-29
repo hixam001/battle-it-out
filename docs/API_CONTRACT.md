@@ -73,7 +73,9 @@ use generic identical wording, and all server errors have fixed wording with
 empty details, including when debug mode is enabled. Unexpected exceptions,
 including ordinary `ValueError`, stay server failures and reach Django logging.
 PostgreSQL operational failures in API views return the redacted
-`503 SERVICE_UNAVAILABLE` envelope (CN-124).
+`503 SERVICE_UNAVAILABLE` envelope (CN-124). The shared store connection
+also gives service callers a generic operational error so incident summaries
+can safely report an unavailable store.
 
 GET/HEAD `/health/` is public, returns `200 {"status":"ok"}`, and checks only
 web-process liveness. GET/HEAD `/ready/` is public and probes the default

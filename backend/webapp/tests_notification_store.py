@@ -16,7 +16,7 @@ from django.db import connection
 from django.test import TransactionTestCase
 from psycopg.conninfo import make_conninfo
 
-from backend.match_orchestrator.store import StoreError
+from backend.match_orchestrator.store import StoreError, StoreUnavailable
 from backend.notifications import notifications as N
 from backend.notifications.store import NOTIFICATION_DATABASE, NotificationStore, PostgresNotificationStore
 from backend.submission_registry.registry import Actor
@@ -89,6 +89,8 @@ class PostgreSQLNotificationStore(TransactionTestCase):
         url = '/api/v1/me/notification-preferences/'
         unavailable = make_conninfo(self.dsn, host=str(self.file.parent / 'unavailable'))
         with mock.patch.dict(os.environ, {NOTIFICATION_DATABASE: unavailable}):
+            with self.assertRaisesRegex(StoreUnavailable, '^The PostgreSQL store is unavailable$'):
+                N.Notifications.at(self.file).store.snapshot()
             for response in (
                 self.client.get(url),
                 self.client.patch(url, {'email_enabled': False}, content_type='application/json'),

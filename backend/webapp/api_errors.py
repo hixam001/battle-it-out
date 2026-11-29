@@ -14,6 +14,7 @@ from rest_framework.exceptions import (
 from rest_framework.views import exception_handler as drf_exception_handler
 
 from backend.match_orchestrator import replays as P
+from backend.match_orchestrator.store import StoreUnavailable
 from backend.submission_bundle import bundle as BU
 from backend.submission_registry import registry as R
 from backend.notifications import notifications as N
@@ -103,7 +104,7 @@ def exception_handler(exc, context):
         error = APIException(ERRORS[409][1])
         error.status_code = 409
         exc = error
-    elif isinstance(exc, (P.Gone, P.Unavailable, DjangoOperationalError, PostgresOperationalError)):
+    elif isinstance(exc, (P.Gone, P.Unavailable, StoreUnavailable, DjangoOperationalError, PostgresOperationalError)):
         status = 410 if isinstance(exc, P.Gone) else 503
         error = APIException(ERRORS[status][1])
         error.status_code = status
