@@ -10,6 +10,7 @@ import json
 import tempfile
 import threading
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from backend.match_orchestrator.store import StoreError
@@ -568,6 +569,54 @@ class DeliveryTests(Base):
         self.clock.t += N.LEASE + 1
         self.assertEqual(self.deliver()["sent"], 1)
         self.assertEqual(self.provider.sent[0]["idempotency_key"], self.feed()["items"][0]["id"])
+
+    def test_preference_changed_during_address_lookup_stops_delivery(self):
+        self.notify(users=["u1"])
+
+        def address_of(user):
+            N.update_preferences(self.c, U1, {"email_enabled": False}, now=self.clock)
+            return ADDR[user]
+
+        report = N.deliver_emails(self.c, self.provider, address_of, now=self.clock)
+        self.assertEqual(report, {"sent": 0, "retry": 0, "skipped": 1, "failed": []})
+        self.assertEqual(self.provider.calls, 0)
+        self.assertEqual(self.feed()["items"][0]["email_status"], "disabled")
+
+    def test_an_old_provider_receipt_cannot_settle_a_newer_attempt(self):
+        self.notify(users=["u1"])
+        nid = self.feed()["items"][0]["id"]
+        first_in_provider = threading.Event()
+        second_in_provider = threading.Event()
+        release_first = threading.Event()
+        release_second = threading.Event()
+
+        def sender(receipt, entered, release):
+            def send(message):
+                self.assertEqual(message["idempotency_key"], nid)
+                entered.set()
+                self.assertTrue(release.wait(5))
+                return receipt
+            return send
+
+        with ThreadPoolExecutor(2) as workers:
+            try:
+                first = workers.submit(N.deliver_emails, self.c, sender("first", first_in_provider, release_first),
+                                       ADDR.get, now=self.clock)
+                self.assertTrue(first_in_provider.wait(5))
+                self.clock.t += N.LEASE + 1
+                second = workers.submit(N.deliver_emails, self.c, sender("second", second_in_provider, release_second),
+                                        ADDR.get, now=self.clock)
+                self.assertTrue(second_in_provider.wait(5))
+                release_first.set()
+                self.assertEqual(first.result(timeout=5)["sent"], 0)
+                self.assertEqual(N.delivery_status(self.c, ADMIN, nid)["status"], "sending")
+                release_second.set()
+                self.assertEqual(second.result(timeout=5)["sent"], 1)
+            finally:
+                release_first.set()
+                release_second.set()
+        delivery = N.delivery_status(self.c, ADMIN, nid)
+        self.assertEqual((delivery["attempts"], delivery["provider_message_id"]), (2, "second"))
 
     def test_repeated_crashes_give_up_instead_of_looping(self):
         self.notify(users=["u1"])
