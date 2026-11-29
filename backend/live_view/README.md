@@ -35,6 +35,8 @@ using the server clock. The match room reads that status (CN-108).
 
 The Django live route validates current tournament membership/assignment on
 every poll, returns private/no-store responses and strips unknown fields again.
+It leaves the board unavailable if frame metadata cannot be read and drops
+malformed integer rows from otherwise valid frames (CN-117).
 It does not accept a client-supplied file path, raw engine URL or source ID.
 Archived tournaments return 410 for all roles; maintenance removes their retained
 board files. History/analytics remain available under their own scope rules.
