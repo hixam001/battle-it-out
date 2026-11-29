@@ -2339,3 +2339,19 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Updated the contract, test plan, runbook, coverage, Jira, CN-128,
   changelog and memory. All nine backlog categories and 42 Jira items
   remain. Production monitoring and target-host outage acceptance stay open.
+
+- PR #136 merged into `main` at `0ad947e` after its hosted checks passed.
+
+### 2026-11-29 — BIO-606 / BIO-803 Concurrent replay collection
+
+- Started `BIO-606-serialize-replay-registration` at `ad189e0` and
+  incorporated `0ad947e`.
+- Replay registration rechecks archive and any winning record under
+  the same lock as file replacement. Identical copies share the original
+  record and conflicting bytes leave that record and file intact.
+- The race regression verifies both cases and staging cleanup. All 43
+  unit cases passed per supported local Python family, and all 44 cases
+  passed with the native engine test enabled on Python 3.15.
+- Updated test plan, coverage, Jira, CN-129, changelog and memory. All
+  nine backlog categories and 42 Jira items remain. Production retention
+  and recovery are open.

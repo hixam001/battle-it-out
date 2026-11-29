@@ -17,6 +17,7 @@ import sys
 import tempfile
 import threading
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 
@@ -91,6 +92,42 @@ class Register(Base):
         with self.assertRaises(R.Refused):
             R.register_replay(self.vault, "t1", "g1", other, sha(other))
         self.assertEqual(self.files(), ["g1.bc26"])
+
+    def test_concurrent_copies_preserve_the_first_committed_replay(self):
+        check = R._sha256_and_check
+
+        def register(match, path, created_at):
+            try:
+                return R.register_replay(self.vault, "t1", match, path, sha(path), now=lambda: created_at)
+            except R.Refused:
+                return None
+
+        first = self.make()
+        for same_content in (True, False):
+            with self.subTest(same_content=same_content):
+                copied = threading.Barrier(2)
+                other = first if same_content else self.make()
+                match = "same" if same_content else "different"
+
+                def synchronize(path, limit):
+                    result = check(path, limit)
+                    if path.name.startswith(".incoming-"):
+                        copied.wait(timeout=5)
+                    return result
+
+                with patch.object(R, "_sha256_and_check", side_effect=synchronize), ThreadPoolExecutor(max_workers=2) as threads:
+                    attempts = [threads.submit(register, match, path, stamp)
+                                for path, stamp in ((first, 1000), (other, 2000))]
+                    results = [attempt.result(timeout=10) for attempt in attempts]
+
+                recorded = self.snap()["replays"][match]
+                if same_content:
+                    self.assertEqual(results, [recorded, recorded])
+                else:
+                    self.assertCountEqual(results, [recorded, None])
+                handle = R.fetch_replay(self.vault, match, ADMIN)
+                self.assertEqual(sha(handle.path), recorded["sha256"])
+                self.assertFalse(list(handle.path.parent.glob(".incoming-*")))
 
     def test_the_same_game_id_in_another_tournament_is_refused(self):
         _, src = self.put("g1")
