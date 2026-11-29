@@ -178,8 +178,13 @@ reviewed cutover.
 4. Point staging Django and the service config to the restored database and
    directory. Validate account scope, schema, queue counts, pinned submission
    hashes, match and bracket references, notification preferences and the
-   vault index. Open a retained attempt log at the restored root and compare
-   its scoped response with the original. The reader uses the restored
+   vault index. With PostgreSQL storage enabled, compare the full queue,
+   inbox and delivery history, and failed-email alert receipts against the
+   source. Compare the Admin Operations response after restoring the same
+   storage settings. Keep the older private JSON files in the backup for
+   the documented migration and recovery history (CN-125). Open a retained
+   attempt log at the restored root and compare its scoped response with the
+   original. The reader uses the restored
    attempt directory and verifies the saved digest (CN-102). Compare
    archive/deletion records recorded after the snapshot. Confirm that a
    replay present in `out/matches` at backup time can still be indexed after

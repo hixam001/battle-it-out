@@ -2273,3 +2273,18 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Updated the API boundary and regressions, contract, test plan, Jira,
   coverage, CN-124, changelog and memory. All nine backlog categories and
   42 Jira items remain. Target-host outage acceptance stays open.
+
+- PR #132 merged into `main` at `25cf914` after its hosted checks passed.
+
+### 2026-11-29 — BIO-803 Restore PostgreSQL service state in staging
+
+- Started `BIO-803-rehearse-postgres-service-restore` at `8877805` and
+  incorporated `25cf914` after the queue and outage changes merged.
+- The CN-114 preflight accepted a disposable PostgreSQL custom dump and
+  private file archive. A restore to a new database and root reproduced the
+  queue, notifications, 25 alert receipts, brackets and Admin Operations.
+- Verified current schema readiness and compared state with the old
+  file-store copies outside the restored directory.
+- Updated the runbook, test plan, Jira, coverage, CN-125 and memory. All
+  nine backlog categories and 42 Jira items remain. Production backup
+  scheduling, retention and recovery objectives stay open.

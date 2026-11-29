@@ -22,7 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-803 / CN-125 rehearses recovery of the PostgreSQL queue, inbox and receipts.
 - BIO-404 / CN-124 returns redacted 503s when an API store is unavailable.
+  PR #132 merged into `main` at `25cf914` after its hosted checks passed.
 - BIO-403 / CN-123 migrates work queue jobs, leases and incidents to optional PostgreSQL storage.
   PR #131 merged into `main` at `09239f3` after its hosted checks passed.
 - BIO-403 / CN-122 migrates private notification transactions to optional PostgreSQL storage.
@@ -660,7 +662,9 @@ configuration remain BIO-804 work.
    backup retention and recovery objectives remain open.
    CN-102 verifies log access and pinned source parity at a restored root.
    CN-106 verifies restored replay collection from saved worker output.
-   CN-114 verifies both staging backup artifacts before restoration.
+   CN-114 verifies both staging backup artifacts before restoration. CN-125
+   verifies a restored queue, notification state and alert receipts against
+   the original Operations response and file-backed brackets.
    CN-084 covers continued maintenance through a concurrent archive. CN-105
    verifies archive purge while the map catalogue is unavailable.
    Production retention of worker-side artifacts, raw native
@@ -2308,3 +2312,18 @@ The PostgreSQL adapters also normalize operational failures before service
 callers can record driver diagnostics. The hosted full integration run
 [46252722039](https://github.com/hixam001/battle-it-out/actions/runs/46252722039)
 passed all 807 cases without skips on each exact Python patch at `09239f3`.
+
+PR #132 merged into `main` at `25cf914` after hosted verification.
+
+## CN-125 continuation evidence
+
+BIO-803 starts `BIO-803-rehearse-postgres-service-restore` at `8877805`
+and incorporates `25cf914`. The disposable capture at the queue PR
+head used the existing PostgreSQL custom dump, private file archive and
+CN-114 preflight. Recovery into a different database and root matched queue
+and notification state, 25 email-alert receipts, file-backed brackets,
+readiness and the Admin Operations response. Only the disposable restored
+fixture's legacy file copies were moved outside its active directory.
+
+All 91 requirement rows, nine backlog categories and 42 open Jira items
+remain. Target-host backup, retention and recovery objectives stay open.
