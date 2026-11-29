@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import copy
+from collections.abc import Callable
 from contextlib import contextmanager
 
 from backend.match_orchestrator.store import StoreError
 
 
 class PostgresRecordStore:
-    def __init__(self, dsn: str, state_table: str, record_table: str, sections: tuple[str, ...], validate):
+    def __init__(self, dsn: str, state_table: str, record_table: str, sections: tuple[str, ...],
+                 validate: Callable[[object], bool]):
         self._dsn = dsn
         self._state_table = state_table
         self._record_table = record_table
@@ -31,6 +33,7 @@ class PostgresRecordStore:
             raise StoreError("Unrecognized PostgreSQL state layout")
 
     def _load_locked(self, connection):
+        # A single transaction lock keeps the state and record queries on the same version.
         row = connection.execute(self._query("SELECT metadata FROM {state} WHERE id = 1 FOR UPDATE")).fetchone()
         if row is None:
             raise StoreError("Initialize the PostgreSQL store with an explicit import")
@@ -62,7 +65,8 @@ class PostgresRecordStore:
                 old = previous.get(section, {})
                 cursor.executemany(delete, ((section, key) for key in old.keys() - current.keys()))
                 cursor.executemany(
-                    upsert, ((section, key, Jsonb(value)) for key, value in current.items() if key not in old or value != old[key]),
+                    upsert,
+                    ((section, key, Jsonb(value)) for key, value in current.items() if key not in old or value != old[key]),
                 )
 
     def initialize(self, state: dict) -> bool:
