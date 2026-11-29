@@ -57,3 +57,13 @@ class Receipt(models.Model):
 class LoginAttempt(models.Model):
     key = models.CharField(max_length=64, db_index=True)
     at = models.DateTimeField(auto_now_add=True)
+
+
+class EmailAlertReceipt(models.Model):
+    delivery_id = models.CharField(max_length=26, primary_key=True)
+    received_at = models.FloatField()
+
+    class Meta:
+        constraints = [models.CheckConstraint(
+            condition=Q(delivery_id__regex=r'^n-[0-9a-f]{24}$'), name='email_alert_receipt_delivery_id',
+        )]

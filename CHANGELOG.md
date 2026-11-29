@@ -6,6 +6,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- **PostgreSQL email-alert receipts (BIO-403, CN-121)** preserve alert
+  handoff records across service restarts with a repeatable legacy import.
+
 - **Live cheese mine overlay (BIO-710, CN-115)** marks pinned-map mine
   locations on the private live board and in the keyboard tile inspector.
 

@@ -22,6 +22,7 @@ from backend.match_orchestrator.store import JsonFileStore
 from backend.match_runner import launcher as L, sandbox
 from backend.notifications import notifications as N, sources as NS
 from backend.registration import registration as G
+from backend.services.email_alert_receipts import email_alert_receipts
 from backend.submission_check.trial import DEFAULT_MAP
 from backend.submission_registry import registry as R
 from backend.tournament_flow import flow as F
@@ -114,12 +115,6 @@ def check_worker(config: Config) -> dict:
     return {"ready": all(checks.values()), "checks": checks}
 
 
-class EmailAlertStore(JsonFileStore):
-    _empty = staticmethod(lambda: {"schema": 1, "delivered": {}})
-    _layout_ok = staticmethod(lambda s: isinstance(s, dict) and s.get("schema") == 1
-                             and isinstance(s.get("delivered"), dict))
-
-
 class Runtime:
     def __init__(self, config: Config, adapters: dict | None = None):
         self.config, self.adapters = config, adapters or {}
@@ -131,7 +126,7 @@ class Runtime:
                            JsonFileStore(root / "matches.json"), J.JobQueue(root / "queue.json"))
         self.vault = P.Vault(root / "replays", P.ReplayIndex(root / "replays.json"),
                              worker_matches=root / "out" / "matches")
-        self.email_alerts = EmailAlertStore(root / "email-alerts.json")
+        self.email_alerts = email_alert_receipts(root)
 
     def alert(self, incident: dict) -> None:
         """No provider text, source, email address or claim token crosses the alert boundary."""
@@ -188,7 +183,7 @@ class Runtime:
         count = sum(O.deliver_alerts(store, self.alert, now) for store in
                     (self.flow.store, self.flow.queue.store, self.vault.index))
         failed = 0
-        delivered = self.email_alerts.snapshot()["delivered"]
+        delivered = self.email_alerts.delivered()
         for did, delivery in sorted(self.notifications.store.snapshot()["deliveries"].items()):
             if delivery["status"] != "failed" or did in delivered:
                 continue
@@ -197,8 +192,7 @@ class Runtime:
             except Exception:
                 failed += 1  # no receipt: next pass retries, without persisting adapter exception text
                 continue
-            with self.email_alerts.transaction() as state:
-                state["delivered"][did] = now()
+            self.email_alerts.record(did, now())
             count += 1
         return {"configured": True, "delivered": count, "email_alert_failures": failed}
 
@@ -217,7 +211,7 @@ class Runtime:
         stores = (self.flow.store, self.flow.queue.store, self.vault.index)
         incidents = [i for store in stores for i in store.snapshot()["incidents"] if i["status"] == "open"]
         deliveries = self.notifications.store.snapshot()["deliveries"].values()
-        alerted = self.email_alerts.snapshot()["delivered"]
+        alerted = self.email_alerts.delivered()
         return {"queue": J.stats(self.flow.queue), "open_incidents": len(incidents),
                 "unalerted_incidents": sum(i["alerted_admin_at"] is None for i in incidents),
                 "unalerted_failed_emails": sum(d["status"] == "failed" and d["id"] not in alerted for d in deliveries),

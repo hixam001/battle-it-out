@@ -278,6 +278,12 @@ CN-114 verifies a disposable PostgreSQL custom dump and file archive before
 restoring and comparing both. Incomplete manifests, changed bytes and
 unreadable archives with a matching digest fail preflight.
 
+CN-121 verifies existing email-alert handoffs after import, new receipts
+from a separate service process and concurrent import of the same record.
+A malformed receipt aborts its batch. A process that exits before commit
+leaves the receipt absent so the import can retry. Import and receipt writes
+preserve the first recorded handoff time.
+
 #### Implemented replay download subset (BIO-605 / CN-032)
 
 `backend.webapp.tests_replays` checks byte-identical streamed attachments,
