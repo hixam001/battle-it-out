@@ -6,6 +6,10 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- **PostgreSQL notification storage (BIO-403, CN-122)** imports existing
+  inboxes, preferences and email deliveries and keeps their transactions
+  shared by the web and service processes.
+
 - **PostgreSQL email-alert receipts (BIO-403, CN-121)** preserve alert
   handoff records across service restarts with a repeatable legacy import.
 

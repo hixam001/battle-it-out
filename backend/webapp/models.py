@@ -4,6 +4,8 @@ from django.conf import settings
 from django.db import models
 from django.db.models import Q
 
+from backend.notifications.store import RECORD_SECTIONS, SCHEMA as NOTIFICATION_SCHEMA
+
 class Identity(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     role = models.CharField(max_length=16, choices=[('participant', 'Participant'), ('organizer', 'Organizer')])
@@ -16,6 +18,37 @@ class OrganizerAssignment(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     class Meta:
         constraints = [models.UniqueConstraint(fields=['user', 'tournament_id'], condition=Q(active=True), name='one_live_assignment')]
+
+
+class NotificationState(models.Model):
+    id = models.SmallIntegerField(primary_key=True)
+    metadata = models.JSONField()
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(id=1), name='single_notification_state'),
+            models.CheckConstraint(
+                condition=Q(metadata__has_key='schema', metadata__schema=NOTIFICATION_SCHEMA),
+                name='notification_state_schema',
+            ),
+        ]
+
+
+class NotificationStoreRecord(models.Model):
+    state = models.ForeignKey(NotificationState, on_delete=models.PROTECT, db_index=False)
+    section = models.CharField(max_length=16)
+    record_key = models.CharField(max_length=128)
+    data = models.JSONField()
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(section__in=RECORD_SECTIONS),
+                name='notification_store_record_section',
+            ),
+            models.UniqueConstraint(fields=['section', 'record_key'], name='one_notification_store_record'),
+        ]
+
 
 class Dispute(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

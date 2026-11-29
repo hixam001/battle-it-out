@@ -23,27 +23,24 @@ deliver them. This module is where they go:
 
 Privacy: the store holds user ids, not email addresses (the address is looked up at send time), and error
 text from a provider is stripped of anything that looks like an address. The webapp supplies the HTTP adapter
-(CN-030). Not here: sending a
-real email, templates in other languages, mandatory security emails (open decision), account deletion (SRD-065
-..067), the database (DEC-11): the state is a JSON file with the lock rules of the other stores. Times are
-epoch seconds. Standard library.
+(CN-030). Real email, additional languages, mandatory security emails and account deletion have separate
+policies. Times are epoch seconds. The default store uses the standard library.
 """
 from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
-from backend.match_orchestrator.store import JsonFileStore
+from backend.notifications.store import NOTIFICATION_DATABASE, SCHEMA, NotificationStore, PostgresNotificationStore
 from backend.registration import registration as G
 from backend.submission_registry import registry as R
 from backend.tournaments import tournaments as T
-
-SCHEMA = 1
 
 MAX_NOTIFICATIONS, MAX_AUDIT, MAX_RECIPIENTS, MAX_PAGE = 500_000, 200_000, 5_000, 200
 MAX_ATTEMPTS, LEASE, MAX_BATCH = 5, 300.0, 100
@@ -77,27 +74,15 @@ class Permanent(Exception):
     not retried. Any other exception is a temporary failure and is retried with a delay."""
 
 
-def _empty_state() -> dict:
-    return {"schema": SCHEMA, "notifications": {}, "inbox": {}, "preferences": {}, "deliveries": {}, "audit": []}
-
-
-def _state_ok(state) -> bool:
-    return isinstance(state, dict) and state.get("schema") == SCHEMA and all(
-        isinstance(state.get(k), dict) for k in ("notifications", "inbox", "preferences", "deliveries")) \
-        and isinstance(state.get("audit"), list) and isinstance(state.get("announcement_receipts", {}), dict)
-
-
-class NotificationStore(JsonFileStore):
-    _empty = staticmethod(_empty_state)
-    _layout_ok = staticmethod(_state_ok)
-
-
 @dataclass
 class Notifications:
-    store: NotificationStore
+    store: NotificationStore | PostgresNotificationStore
 
     @classmethod
     def at(cls, path: Path | str) -> "Notifications":
+        dsn = os.environ.get(NOTIFICATION_DATABASE)
+        if dsn:
+            return cls(PostgresNotificationStore(dsn))
         return cls(NotificationStore(Path(path)))
 
 

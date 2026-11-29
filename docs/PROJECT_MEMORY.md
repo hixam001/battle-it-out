@@ -22,7 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-403 / CN-122 migrates private notification transactions to optional PostgreSQL storage.
 - BIO-403 / CN-121 adds PostgreSQL email-alert receipt storage and a repeatable import.
+  PR #129 merged into `main` at `124ec84` after its hosted checks passed.
 - BIO-EPIC-00 / CN-120 reconciles the verified development and remaining Jira scopes.
   PR #128 merged into `main` at `363713e` after the docs-only verification.
 - BIO-708 / CN-119 fixes automated contrast, mobile target and keyboard-scroll findings.
@@ -615,8 +617,8 @@ configuration remain BIO-804 work.
    and team review with audited source downloads. CN-074 verifies that
    archived replay URLs return `410` and official results stay identical.
    CN-088 adds Organizer dashboard approval and rejection notices.
-6. **Notifications:** staff/unlinked recipient provisioning, PostgreSQL
-   store migration, real provider and deployment; dispute inbox/email; mandatory security
+6. **Notifications:** staff/unlinked recipient provisioning, production
+   PostgreSQL rollout and further relational schema, real provider and deployment; dispute inbox/email; mandatory security
    email policy, owner wording/retry review, expiry alerts and real outage drill.
    Check/round/draw adapters and failed-email alert retry hooks already exist.
    CN-030 supplies linked-participant feed/read/preferences HTTP endpoints with
@@ -628,7 +630,9 @@ configuration remain BIO-804 work.
    final pagination contract remain open. CN-069 adds the linked participant
    account settings route for the same email preference. CN-088 adds a
    read-only dashboard feed for the current creating Organizer. CN-089 adds
-   current tournament and team dispute notices from committed events. CN-110
+   current tournament and team dispute notices from committed events.
+   CN-122 stores inbox, preference, delivery, audit and announcement records
+   in PostgreSQL with a repeatable legacy import. CN-110
    checks email preference at handoff and settles only the active attempt.
 7. **Replays/logs/privacy:** object storage,
    short-lived URLs, full browser replay player (DEC-10), deployed purge schedule,
@@ -2237,3 +2241,23 @@ The file-backed service matrix passed 24 of 25 per exact Python patch
 with one expected real-engine integration skip. All 91 requirement rows,
 nine backlog categories and 42 open Jira items remain. PostgreSQL migration
 of the notification outbox and other legacy stores is open.
+
+PR #129 merged into `main` at `124ec84` after hosted verification.
+
+## CN-122 continuation evidence
+
+BIO-403 starts `BIO-403-migrate-notification-outbox` at `363713e` and
+incorporates `124ec84`. The opt-in PostgreSQL backend preserves the
+existing notification transaction interface and all legacy sections.
+The importer refuses to overwrite changed target state. The legacy
+file remains available for the staging snapshot.
+
+All 166 Django tests passed on disposable PostgreSQL, including scoped
+HTTP and provider fixture parity, concurrent publication and rollback
+after an uncommitted process exit. The real two-tournament worker and
+maintenance rehearsal passed with the PostgreSQL store enabled in 67.784
+seconds. The default service, notification and
+queue matrix ran 183 tests on each exact Python patch with two expected
+real-engine skips. All 91 requirement rows, nine backlog categories and
+42 open Jira items remain. Other legacy stores, further relational schema,
+production provider and rollout remain open.

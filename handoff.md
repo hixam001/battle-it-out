@@ -2219,3 +2219,22 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   Jira, coverage, CN-121, changelog and memory. The notification outbox and
   other legacy stores remain open under BIO-403. All nine backlog categories
   and 42 open Jira items remain.
+
+- PR #129 merged into `main` at `124ec84` after its hosted checks passed.
+
+### 2026-11-29 — BIO-403 / BIO-607 PostgreSQL notification store
+
+- Started `BIO-403-migrate-notification-outbox` at `363713e` and incorporated
+  `124ec84` after the PostgreSQL email-alert receipt migration.
+- The optional backend preserves existing notification and delivery
+  transactions, guarded by a PostgreSQL row lock and section constraints.
+  An explicit import preserves every legacy section and refuses a changed
+  target. New local environments can explicitly initialize empty state.
+- All 166 Django tests passed. The real two-tournament worker, maintenance,
+  restart and archive rehearsal passed against PostgreSQL in 67.784 seconds.
+  The local backend matrix passed 181 of 183 cases per exact patch with two
+  expected real-engine skips in unit mode.
+- Updated the notification store, migrations, command, tests, operations
+  guide, data model, Jira, coverage, CN-122, changelog and memory. All nine
+  backlog categories and 42 Jira items remain. Remaining legacy stores,
+  relational migration and production acceptance stay open.

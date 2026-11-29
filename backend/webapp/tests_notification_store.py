@@ -1,0 +1,124 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+"""PostgreSQL notification and outbox persistence against a real database."""
+import io
+import os
+import subprocess
+import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from unittest import mock
+
+from django.contrib.auth import get_user_model
+from django.core.management import call_command
+from django.core.management.base import CommandError
+from django.db import connection
+from django.test import TransactionTestCase
+from psycopg.conninfo import make_conninfo
+
+from backend.match_orchestrator.store import StoreError
+from backend.notifications import notifications as N
+from backend.notifications.store import NOTIFICATION_DATABASE, NotificationStore, PostgresNotificationStore
+from backend.submission_registry.registry import Actor
+from .models import Identity
+
+
+class PostgreSQLNotificationStore(TransactionTestCase):
+    def setUp(self):
+        settings = connection.settings_dict
+        self.dsn = make_conninfo(
+            dbname=settings['NAME'], user=settings['USER'], password=settings['PASSWORD'],
+            host=settings['HOST'], port=settings['PORT'],
+        )
+        self.environment = mock.patch.dict(os.environ, {NOTIFICATION_DATABASE: self.dsn})
+        self.environment.start()
+        self.addCleanup(self.environment.stop)
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.file = Path(temporary.name) / 'notifications.json'
+        self.enterContext(self.settings(BIO_DATA_DIR=self.file.parent))
+        self.alice = Actor('alice', 'participant')
+        self.bob = Actor('bob', 'participant')
+        self.admin = Actor('staff', 'admin')
+
+    def notify(self, center, key, users=('alice',)):
+        return N.notify(center, 'team_excluded', 'cup', users, {'team': 'ta'}, event_key=key)
+
+    def test_import_preserves_inbox_preferences_and_pending_deliveries(self):
+        file = N.Notifications(NotificationStore(self.file))
+        N.update_preferences(file, self.bob, {'email_enabled': False})
+        self.notify(file, 'first', ('alice', 'bob'))
+        notification = N.notification_id('first', 'alice')
+        N.mark_read(file, self.alice, notification)
+        snapshot = file.store.snapshot()
+        original = self.file.read_bytes()
+        center = N.Notifications.at(self.file)
+        with self.assertRaises(StoreError):
+            center.store.snapshot()
+        for expected in ('Initialized PostgreSQL notification storage.', 'The snapshot is already imported.'):
+            output = io.StringIO()
+            call_command('import_notifications', self.file, stdout=output)
+            self.assertIn(expected, output.getvalue())
+        self.assertEqual(center.store.snapshot(), snapshot)
+        self.assertFalse(N.get_preferences(center, self.bob)['email_enabled'])
+        self.assertTrue(N.list_notifications(center, self.alice)['items'][0]['read'])
+        self.assertFalse(N.list_notifications(center, self.bob)['items'][0]['read'])
+        account = get_user_model().objects.create_user('alice')
+        Identity.objects.create(user=account, role='participant', roster_user_id=self.alice.user_id)
+        self.client.force_login(account)
+        response = self.client.get('/api/v1/notifications/')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([item['id'] for item in response.json()['items']], [notification])
+
+        sent = []
+        N.deliver_emails(center, lambda message: sent.append(message['idempotency_key']) or 'receipt',
+                         lambda _user: 'local@example.org')
+        restart = N.Notifications.at(self.file)
+        self.assertEqual(N.delivery_status(restart, self.admin, notification)['provider_message_id'], 'receipt')
+        self.assertEqual(sent, [notification])
+        with self.assertRaises(CommandError):
+            call_command('import_notifications', self.file)
+        self.assertEqual(self.file.read_bytes(), original)
+
+    def test_concurrent_publication_deduplicates_and_preserves_both_events(self):
+        call_command('import_notifications', '--empty', stdout=io.StringIO())
+        center = N.Notifications.at(self.file)
+        with ThreadPoolExecutor(max_workers=3) as threads:
+            submissions = [threads.submit(self.notify, center, key) for key in ('shared', 'shared', 'another')]
+            self.assertCountEqual([future.result(timeout=10)['created'] for future in submissions], [0, 1, 1])
+        state = center.store.snapshot()
+        ids = {N.notification_id(key, 'alice') for key in ('shared', 'another')}
+        self.assertEqual(set(state['inbox']['alice']), ids)
+        self.assertEqual(set(state['deliveries']), ids)
+
+    def test_exiting_before_commit_leaves_the_complete_notice_retryable(self):
+        call_command('import_notifications', '--empty', stdout=io.StringIO())
+        child = '''
+import os
+import sys
+from contextlib import contextmanager
+
+import psycopg
+from backend.notifications import notifications as N
+
+connect = psycopg.connect
+
+@contextmanager
+def exit_before_commit(*args, **kwargs):
+    with connect(*args, **kwargs) as connection:
+        yield connection
+        os._exit(73)
+
+psycopg.connect = exit_before_commit
+N.notify(N.Notifications.at(sys.argv[1]), 'team_excluded', 'cup', ['alice'], {'team': 'ta'}, event_key='retry')
+'''
+        result = subprocess.run(
+            [sys.executable, '-c', child, str(self.file)], cwd=Path(__file__).resolve().parents[2],
+            capture_output=True, text=True, timeout=10,
+        )
+        self.assertEqual(result.returncode, 73, result.stderr)
+        store = PostgresNotificationStore(self.dsn)
+        self.assertEqual(store.snapshot()['notifications'], {})
+        self.assertEqual(store.snapshot()['deliveries'], {})
+        self.assertEqual(self.notify(N.Notifications(store), 'retry')['created'], 1)
+        self.assertEqual(self.notify(N.Notifications(store), 'retry')['created'], 0)
