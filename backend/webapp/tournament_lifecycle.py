@@ -145,6 +145,7 @@ def tournaments(request):
         tid = uuid5(NAMESPACE_URL, f'battle-it-out:tournament:{user.pk}:{key}').hex
         if who.role == 'organizer':
             assign_creator(user, tid)
+            who = D.actor(user)
         record = T.create(D.runtime().tournaments, who, tid, **data, idempotency_key=key)
         if record['status'] == T.DELETED:
             raise NotFound()

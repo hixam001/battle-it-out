@@ -19,7 +19,7 @@ from backend.tournaments import tournaments as T
 from backend.work_queue import jobs as J
 
 ADMIN = R.Actor("adm", "admin", frozenset(), frozenset(), frozenset())
-ORG = R.Actor("org1", "organizer", frozenset(), frozenset(), frozenset())
+ORG = R.Actor("org1", "organizer", tournament_ids=frozenset({"t1", "t2"}))
 REG_D = DEADLINE - 50_000
 
 

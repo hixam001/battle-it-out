@@ -36,7 +36,7 @@ def actor(user, role, tournaments=()):
 
 
 ADMIN = actor("adm", "admin")
-ORG = actor("org1", "organizer")                      # creates t1
+ORG = actor("org1", "organizer")
 ORG_ASSIGNED = actor("org2", "organizer", ("t1",))
 ORG_OTHER = actor("org3", "organizer", ("t9",))
 PART = R.Actor("p0", "participant")
@@ -221,7 +221,10 @@ class Authority(Base):
         for who, exc in ((PART, G.Forbidden), (None, G.Forbidden), (ORG_OTHER, G.NotFound)):
             with self.subTest(who=who), self.assertRaises(exc):
                 self.imp(who=who)
-        G.import_roster(self.reg, ORG, "t1o", [row("a@uni.edu")], now=self.clock)       # the creating Organizer
+        with self.assertRaises(G.NotFound):
+            G.import_roster(self.reg, ORG, "t1o", [row("a@uni.edu")], now=self.clock)
+        assigned_creator = actor(ORG.user_id, "organizer", ("t1o",))
+        G.import_roster(self.reg, assigned_creator, "t1o", [row("a@uni.edu")], now=self.clock)
 
     def test_unknown_or_unsafe_tournament_ids(self):
         with self.assertRaises(G.NotFound):

@@ -2,14 +2,18 @@
 
 The tournament record, its approval and deadlines, and the timer that acts on them (BIO-EPIC-06; `docs/CHANGE_NOTICES.md` CN-019; PRD 6.1, API contract section 3). The other libraries take "the tournament" and "the deadline" as arguments; this is where those come from. Standard library only. It authenticates nobody: the caller passes a `registry.Actor` (`user_id`, `role`, and for Organizers and participants the tournament ids they may see). Times are epoch seconds; the API layer converts from and to ISO-8601 UTC.
 
+The web API records the initial assignment during Organizer draft creation.
+Other trusted callers supply the current assignment when replaying creation,
+reading the draft or managing the tournament.
+
 ```python
 from backend.tournaments import tournaments as T, scheduler as S
 reg = T.Tournaments.at("data/tournaments.json")
 
 T.create(reg, organizer, "t1", "INNOFEST", "text", registration_deadline, submission_deadline, idempotency_key=k)
-T.submit_for_approval(reg, organizer, "t1")            # the creating Organizer
+T.submit_for_approval(reg, assigned_creator, "t1")   # creator with a current t1 assignment
 T.approve(reg, admin, "t1", confirm=True)              # or T.reject(reg, admin, "t1", "reason")
-T.edit(reg, organizer, "t1", {"map_pool_id": "pool1"}, expected_version=3)
+T.edit(reg, assigned_creator, "t1", {"map_pool_id": "pool1"}, expected_version=3)
 T.open_registration(reg, admin, "t1")
 T.extend_deadline(reg, admin, "t1", "submission", later, "reason", confirm=True)   # -> {"tournament", "notice"}
 T.emergency_override(reg, admin, "t1", "name", "x", "reason", confirm=True)        # -> {"tournament", "notice"}
@@ -23,7 +27,7 @@ T.delete(reg, admin, "t1", "reason", confirm=True)     # keeps the id, the histo
 | Step | Who | Refused when |
 |---|---|---|
 | `create` | Admin, Organizer | participant; id exists; deadline in the past; registration after submission |
-| `submit_for_approval` | creating Organizer | not draft or rejected; registration deadline passed |
+| `submit_for_approval` | currently assigned creating Organizer | not draft or rejected; registration deadline passed |
 | `approve` / `reject` | Admin | not pending (an Admin's own draft may be approved directly); no `confirm`; no reason |
 | `edit` | Admin, managing Organizer | pending, running or later; the field's deadline passed (`DeadlineLocked`); stale `expected_version` |
 | `extend_deadline` | Admin | no confirm or reason; not later than now and than the current value; bracket already drawn |
