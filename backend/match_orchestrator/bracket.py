@@ -147,8 +147,7 @@ def create_bracket(store: JsonFileStore, bracket_id: str, teams: list[dict], map
 
 
 def get_bracket(store: JsonFileStore, bracket_id: str) -> dict:
-    with store.transaction() as state:
-        return copy.deepcopy(_get(state, bracket_id))
+    return _get(store.snapshot(), bracket_id)
 
 
 def _settle_in(state: dict, b: dict, t: float) -> None:

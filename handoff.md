@@ -2464,3 +2464,17 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Updated API contract, service and recovery runbooks, test plan, coverage,
   Jira, CN-136, changelog and memory. All nine backlog categories and
   42 Jira items remain. Production monitoring and rollout stay open.
+
+- PR #144 merged into `main` at `0fcf421` after its hosted checks passed.
+
+### 2026-11-29 — BIO-403 / BIO-802 Consistent PostgreSQL snapshots
+
+- Started `BIO-403-read-postgres-snapshots-without-writer-lock` at
+  `71b995d` and incorporated `0fcf421`. Read-only snapshots use
+  repeatable reads; mutation and import ownership use the state row lock.
+- All 191 Django cases and schema checks passed. Tests hold a writer lock
+  during a read and commit a queue job between the reader's two queries.
+  Match, bracket and series lookups also read through a held writer lock.
+  The native worker lifecycle passed with all eight SQL stores enabled.
+- Updated the data model, coverage, test plan, Jira, CN-137, changelog
+  and memory. All nine backlog categories and 42 Jira items remain.

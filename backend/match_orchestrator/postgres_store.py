@@ -84,9 +84,11 @@ class PostgresRecordStore:
         if not self._validate(state):
             raise StoreError("Unrecognized PostgreSQL state layout")
 
-    def _load_locked(self, connection):
-        # A single transaction lock keeps the state and record queries on the same version.
-        row = connection.execute(self._query("SELECT metadata FROM {state} WHERE id = 1 FOR UPDATE")).fetchone()
+    def _load(self, connection, *, for_update: bool = False):
+        statement = "SELECT metadata FROM {state} WHERE id = 1"
+        if for_update:
+            statement += " FOR UPDATE"
+        row = connection.execute(self._query(statement)).fetchone()
         if row is None:
             raise StoreError("Initialize the PostgreSQL store with an explicit import")
         metadata, = row
@@ -137,7 +139,7 @@ class PostgresRecordStore:
                 (self._json(metadata),),
             ).rowcount
             if not inserted:
-                if self._load_locked(connection) != state:
+                if self._load(connection, for_update=True) != state:
                     raise StoreError("The PostgreSQL store already contains different state")
                 return False
             self._save(connection, state, metadata)
@@ -146,7 +148,7 @@ class PostgresRecordStore:
     @contextmanager
     def transaction(self):
         with store_connection(self._dsn) as connection:
-            state = self._load_locked(connection)
+            state = self._load(connection, for_update=True)
             previous = copy.deepcopy(state)
             yield state
             if state != previous:
@@ -155,4 +157,6 @@ class PostgresRecordStore:
 
     def snapshot(self) -> dict:
         with store_connection(self._dsn) as connection:
-            return self._load_locked(connection)
+            # Keep both queries on one committed version while allowing concurrent writers.
+            connection.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+            return self._load(connection)

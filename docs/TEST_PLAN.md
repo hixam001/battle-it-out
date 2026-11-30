@@ -493,6 +493,12 @@ prevent duplicate live jobs. A worker process exits before committing a claim,
 and the replacement gets the original job on its first attempt. The
 real-service rehearsal also runs with PostgreSQL queue and notifications.
 
+CN-137 holds the PostgreSQL queue state row lock while a separate
+connection takes a snapshot. That snapshot returns the last committed
+state. A producer also commits between the reader's metadata and record
+queries. The first snapshot remains internally consistent and the next
+snapshot includes the new job.
+
 CN-126 imports a tournament with a pending deadline notice and compares
 the full restored state. It checks notice publication, an idempotent retry,
 concurrent draft creation and an exit before commit. The native worker drain

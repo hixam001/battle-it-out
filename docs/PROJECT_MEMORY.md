@@ -22,7 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-403 / CN-137 keeps PostgreSQL record snapshots consistent during concurrent writes.
 - BIO-409 / CN-136 checks the configured worker PostgreSQL stores during preflight.
+  PR #144 merged into `main` at `0fcf421` after its hosted checks passed.
 - BIO-802 / CN-135 verifies worker-loss recovery across PostgreSQL queue and match leases.
   PR #143 merged into `main` at `640c280` after its hosted checks passed.
 - BIO-803 / CN-134 restores all eight PostgreSQL stores and the private file archive.
@@ -556,8 +558,9 @@ configuration remain BIO-804 work.
    CN-127 migrates roster, invitations, memberships and claim-attempt state.
    CN-130 migrates submission metadata and retains private source files.
    CN-132 brings the eight migrated stores together with PostgreSQL match,
-   bracket and series state. Production cutover and full relational
-   normalization remain open.
+   bracket and series state. CN-137 uses repeatable-read transactions
+   for snapshots of the configured PostgreSQL record stores. Production
+   cutover and full relational normalization remain open.
    CN-026's full administration
    proposal remains open. CN-051 adds a PostgreSQL readiness probe with
    verified unavailable/recovery behavior. Worker and deployment monitoring
@@ -2564,3 +2567,20 @@ Python family also passed 20 service units with the native case tested
 separately. All 42 open Jira items, 91 requirement rows and nine backlog
 categories remain. Target deployment, supervision and alert delivery
 still require their production decisions and acceptance.
+
+PR #144 merged into `main` at `0fcf421` after its hosted checks passed.
+
+## CN-137 continuation evidence
+
+BIO-403 starts `BIO-403-read-postgres-snapshots-without-writer-lock` at
+`71b995d` and incorporates `0fcf421`. The PostgreSQL record
+adapter uses a read-only repeatable-read transaction for snapshots.
+A second database connection verifies that a held state row lock
+does not block a snapshot, and a write between its metadata and
+record queries becomes visible on the next snapshot.
+
+All 191 Django cases plus system and migration checks passed. The
+native worker drain, restart and archive passed with all eight
+PostgreSQL stores (60.905 seconds). All 42 open Jira items,
+nine categories and 91 requirement rows remain. Capacity benchmarks,
+relational normalization and production rollout stay open.

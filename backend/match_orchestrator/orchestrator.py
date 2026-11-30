@@ -422,8 +422,7 @@ def deliver_alerts(store: JsonFileStore, alert: Callable[[dict], None] | None,
 
 
 def get_match(store: JsonFileStore, match_id: str) -> dict:
-    with store.transaction() as state:
-        return copy.deepcopy(_get(state, match_id))
+    return _get(store.snapshot(), match_id)
 
 
 def default_backoff(failures: int) -> float:
