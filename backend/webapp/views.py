@@ -32,7 +32,6 @@ from backend.services.storage_readiness import service_postgres_targets
 from backend.submission_registry import registry as R
 from backend.submission_bundle import bundle as BU
 from backend.tournament_flow import flow as F
-from backend.work_queue import jobs as J
 from backend.notifications import notifications as N
 from backend.tournaments import tournaments as T
 from . import domain as D
@@ -574,19 +573,3 @@ def dispute_detail(request, tid, did):
         AuditEvent.objects.create(actor_id_text=str(request.user.pk), tournament_id=tid, action='dispute_updated', detail={'id': str(item.id), 'version': item.version, 'status': item.status})
         return dispute_view(item, True), 200
     return mutate(request, tid, action)
-
-
-@api_view(['GET'])
-def operations(request):
-    if not request.user.is_superuser:
-        raise PermissionDenied('Admin access is required.')
-    rt = D.runtime()
-    incidents = []
-    for kind, store in (('matches', rt.flow.store), ('queue', rt.flow.queue.store), ('replays', rt.vault.index)):
-        for inc in store.snapshot()['incidents']:
-            if inc['status'] == 'open':
-                incidents.append({'source': kind, **{k: inc.get(k) for k in ('id', 'incident_type', 'job_id', 'match_id', 'tournament_id', 'attempt_count', 'alerted_admin_at')}})
-    return private({'status': rt.status(), 'incidents': incidents,
-                    'dead_jobs': [{k: j[k] for k in ('id', 'kind', 'failures')} for j in J.list_jobs(rt.flow.queue, J.DEAD)],
-                    'audit': [{'action': a.action, 'tournament_id': a.tournament_id, 'created_at': a.created_at.isoformat(), 'detail': a.detail}
-                              for a in AuditEvent.objects.order_by('-pk')[:100]]})

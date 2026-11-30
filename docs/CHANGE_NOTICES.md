@@ -1512,3 +1512,14 @@ Decisions from the owner that change or narrow what the requirement documents (P
   Match, bracket and series lookups use those snapshots. Service writes and explicit imports serialize with the existing row lock.
 - A PostgreSQL regression holds a writer's lock during a snapshot and
   commits a queue change between the reader's two queries.
+
+## CN-138 — Admin incident recovery (2026-11-30)
+
+- **BIO-604 / BIO-613 / BIO-707:** Only current Admins can confirm recovery
+  of an official paused match or a dead job for active work. Actions bind to
+  the currently open incident and record the reason with the actor and time.
+- A match resume grants a fresh 10-attempt budget for the same game and
+  queues the already-started round. Dead job revival reuses the job and its
+  deduplication key. Both paths refuse overlapping live work.
+- The owner will handle the Supabase migration and email integration later.
+  Local backlog work uses the current stack.

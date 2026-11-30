@@ -9,8 +9,9 @@
 Sign in with the provisioned platform Admin account and open **Operations**.
 The page shows service counts, current incidents, dead jobs and recent feature
 audit events. Use the [interim operations runbook](OPERATIONS_RUNBOOK.md) for
-triage, deadline requests, purge checks and a staging recovery rehearsal. The
-console is read-only for those operational incidents. Use **Approvals** to
+triage, deadline requests, purge checks and a staging recovery rehearsal.
+After resolving an incident's cause, select **Resume match** or **Revive job**
+on the eligible row, enter a reason and confirm. Use **Approvals** to
 approve or reject Organizer-submitted tournaments. **Match disputes** lets
 you review cases in the selected tournament and record a resolution.
 **Post announcement** sends a dashboard notice to the verified roster of
@@ -118,7 +119,7 @@ worker jobs along with pending, sending, sent, failed and skipped email.
 |---|---|---|---|
 | Bot crash, timeout, or limit violation | A game result | Bot loses; opponent advances; no rematch | None; explain if asked |
 | Engine or worker failure | A platform incident | Retry with the same map and pinned bot versions. Engine seed control is open | Watch for the cap |
-| Retry cap reached (current default 10 total attempts) | Operational problem | Automatic retry stops, you are alerted, the match pauses | Follow the incident runbook. Resume authority and the authenticated mutation route remain open |
+| Retry cap reached (current default 10 total attempts) | Operational problem | Automatic retry stops, you are alerted, the match pauses | Use **Resume match** after addressing the cause. The worker queues the same game with a fresh retry budget |
 | Replay missing before archive | Processing failure | Participants see "unavailable"; staff incident created | Check storage and worker logs |
 
 ### 5.3 Ties

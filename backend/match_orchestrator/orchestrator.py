@@ -376,22 +376,29 @@ def take_advancement(store: JsonFileStore, match_id: str, now: Callable[[], floa
 
 def resume_paused(store: JsonFileStore, match_id: str, actor: str, extra_attempts: int = DEFAULT_MAX_ATTEMPTS, *,
                   now: Callable[[], float] = time.time) -> str:
-    """Operator action: give a paused match more attempts and queue it again. Who may do this is an open decision."""
+    """Trusted operator action: give a paused match more attempts."""
+    with store.transaction() as state:
+        return _resume_in(state, match_id, actor, extra_attempts, now())
+
+
+def _resume_in(state, match_id, actor, extra_attempts, t, *, incident_id=None, reason=None):
     if not isinstance(extra_attempts, int) or isinstance(extra_attempts, bool) or not 1 <= extra_attempts <= 100:
         raise OrchestratorError("extra_attempts must be an integer from 1 to 100")
     if not isinstance(actor, str) or not REF_RE.match(actor):
         raise OrchestratorError(f"actor must match {REF_RE.pattern}")
-    with store.transaction() as state:
-        match = _get(state, match_id)
-        if match["status"] != PAUSED:
-            raise OrchestratorError(f"match {match_id} is {match['status']}, not paused")
-        t = now()
-        match["max_attempts"] = _platform_failures(match) + extra_attempts
-        for inc in state["incidents"]:
-            if inc["match_id"] == match_id and inc["status"] == "open":
-                inc.update({"status": "resolved", "resolved_at": _now_iso(t), "resolved_by": actor})
-        _move(match, RETRY_QUEUED, t, f"resumed by {actor}")
-        return match["status"]
+    match = _get(state, match_id)
+    if match["status"] != PAUSED:
+        raise OrchestratorError(f"match {match_id} is {match['status']}, not paused")
+    incidents = [inc for inc in state["incidents"] if inc.get("match_id") == match_id and inc["status"] == "open"]
+    if incident_id is not None and not any(inc["id"] == incident_id for inc in incidents):
+        raise OrchestratorError("The match incident is no longer open.")
+    match["max_attempts"] = _platform_failures(match) + extra_attempts
+    for inc in incidents:
+        inc.update(status="resolved", resolved_at=_now_iso(t), resolved_by=actor)
+        if reason is not None:
+            inc["resolution_reason"] = reason
+    _move(match, RETRY_QUEUED, t, f"resumed by {actor}")
+    return match["status"]
 
 
 def deliver_alerts(store: JsonFileStore, alert: Callable[[dict], None] | None,

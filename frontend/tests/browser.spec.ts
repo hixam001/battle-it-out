@@ -184,7 +184,7 @@ test("Admin sees paused-match incidents, dead jobs and recent audit", async ({
   await page.getByRole("link", { name: "Operations", exact: true }).click();
   await expect(page).toHaveURL("/admin");
   await expect(page.getByRole("heading", { name: "Operations", exact: true })).toBeVisible();
-  const match = page.getByRole("table", { name: "Open incidents" }).getByRole("row", { name: /paused-fixture-match/ });
+  const match = page.getByRole("table", { name: "Open incidents" }).getByRole("row", { name: /paused-fixture/ });
   await expect(match.getByRole("rowheader")).toHaveText("retry cap reached");
   await expect(match.getByRole("cell", { name: "1", exact: true })).toBeVisible();
   await expect(match.getByRole("cell", { name: "Pending", exact: true })).toBeVisible();
@@ -224,6 +224,24 @@ test("Admin sees paused-match incidents, dead jobs and recent audit", async ({
   await incidents.press("ArrowRight");
   await expect.poll(() => incidents.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
   await page.screenshot({ path: test.info().outputPath("operations-mobile.png"), fullPage: true });
+
+  const resume = match.getByRole("button", { name: "Resume match" });
+  await resume.click();
+  const reason = page.getByRole("textbox", { name: "Recovery reason" });
+  await expect(reason).toBeFocused();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(resume).toBeFocused();
+  await resume.click();
+  await reason.fill("Restored the fixture worker.");
+  await page.getByRole("button", { name: "Confirm resume" }).click();
+  await expect(page.getByText(/Round queued as job j\d+/)).toBeVisible();
+  await expect(match).toHaveCount(0);
+
+  await job.getByRole("button", { name: "Revive job" }).click();
+  await reason.fill("Restored the fixture engine.");
+  await page.getByRole("button", { name: "Confirm revival" }).click();
+  await expect(page.getByText(/Job j\d+ returned to the queue/)).toBeVisible();
+  await expect(page.getByText("No dead jobs.")).toBeVisible();
 });
 
 test("participant sees tournament notices and manages a private inbox on mobile", async ({ page, browser }) => {

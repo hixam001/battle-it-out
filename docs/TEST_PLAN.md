@@ -686,6 +686,12 @@ either console address.
 CN-099 compares each worker and email status row to the refreshed Admin
 operations response and checks navigation and layout at a mobile viewport.
 
+CN-138 confirms both recovery actions from Operations, including keyboard
+focus and cancellation. HTTP regression cases check Admin scope, CSRF,
+confirmation, a stale incident, a live round job and rollback after the queue
+write. A worker completes the resumed game with the original map and pins and
+advances the bracket once. Dead job revival preserves the job ID and key.
+
 ### Participant account settings (BIO-702 / CN-069)
 
 The browser opens `/account/settings` as a linked participant, changes the

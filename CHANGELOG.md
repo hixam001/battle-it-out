@@ -6,6 +6,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- **Admin incident recovery (BIO-604, CN-138)** resumes paused matches and
+  revives dead jobs from Operations with a confirmed reason and audit history.
+
 - **PostgreSQL worker preflight (BIO-409, CN-136)** checks the enabled
   worker stores and their required initialization before service startup.
 

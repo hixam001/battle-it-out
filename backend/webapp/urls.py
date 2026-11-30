@@ -11,6 +11,7 @@ from . import audit
 from . import roster
 from . import match_logs
 from . import announcements
+from . import operations
 urlpatterns = [
     path('api/v1/health/', V.health),
     path('api/v1/ready/', V.readiness),
@@ -24,7 +25,9 @@ urlpatterns = [
     path('api/v1/tournaments/<str:tid>/approve/', tournament_lifecycle.transition, {'action': 'approve'}),
     path('api/v1/tournaments/<str:tid>/reject/', tournament_lifecycle.transition, {'action': 'reject'}),
     path('api/v1/tournaments/<str:tid>/open-registration/', tournament_lifecycle.transition, {'action': 'open-registration'}),
-    path('api/v1/dependencies/', V.dependencies), path('api/v1/admin/operations/', V.operations),
+    path('api/v1/dependencies/', V.dependencies), path('api/v1/admin/operations/', operations.operations),
+    path('api/v1/admin/operations/matches/<str:target>/resume/', operations.recover, {'operation': 'resume'}),
+    path('api/v1/admin/operations/jobs/<str:target>/revive/', operations.recover, {'operation': 'revive'}),
     path('api/v1/admin/audit-logs/', audit.admin_audit),
     path('api/v1/matches/<str:mid>/replay/', V.replay),
     path('api/v1/matches/<str:mid>/replay-status/', results.replay_status),
