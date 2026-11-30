@@ -198,10 +198,8 @@ def _who(actor, roles=("admin", "organizer")) -> R.Actor:
 
 
 def _manages(actor: R.Actor, rec: dict) -> bool:
-    """Admin, or an Organizer assigned to the tournament (or who created it: the assignment record does not
-    exist yet, and a creator who could not edit their own draft would make the approval flow unusable)."""
-    return actor.role == "admin" or (actor.role == "organizer" and (
-        rec["id"] in actor.tournament_ids or rec["created_by"] == actor.user_id))
+    """Admin or currently assigned Organizer."""
+    return actor.role == "admin" or (actor.role == "organizer" and rec["id"] in actor.tournament_ids)
 
 
 def manages(actor: R.Actor, rec: dict) -> bool:
@@ -285,9 +283,11 @@ def _check_version(rec: dict, expected_version: int | None) -> None:
 def create(reg: Tournaments, actor: R.Actor | None, tournament_id: str, name: str, description: str,
            registration_deadline: float, submission_deadline: float, *, idempotency_key: str,
            now: Callable[[], float] = time.time) -> dict:
-    """A new draft (`POST /tournaments`). Repeating the same call (same key and content) returns the same
-    tournament; the same key with other content, or an id that exists, is a conflict. Both deadlines must be
-    in the future."""
+    """Create a draft. Replaying the same key and content requires current access to that draft.
+
+    The caller provisions the initial Organizer assignment. Both deadlines must be in the future
+    on creation. The same key with different content or an existing ID with a new key conflicts.
+    """
     actor = _who(actor)
     tid = _id(tournament_id)
     if not isinstance(idempotency_key, str) or not R.KEY_RE.fullmatch(idempotency_key):
@@ -301,9 +301,9 @@ def create(reg: Tournaments, actor: R.Actor | None, tournament_id: str, name: st
         key = f"{actor.user_id}/{idempotency_key}"
         seen = state["idempotency"].get(key)
         if seen is not None:
+            rec = _visible_rec(state, actor, seen["tournament"])
             if seen["tournament"] != tid or seen["fields"] != fields:
                 raise Conflict("this idempotency key was used for a different tournament")
-            rec = state["tournaments"][tid]
             if rec["created_by_role"] != actor.role:
                 raise Forbidden("the creating role is required to retry this request")
             return _view(rec, actor)

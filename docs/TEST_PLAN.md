@@ -233,6 +233,12 @@ Documentation checks cannot satisfy the API permission exit gate.
 | AC-13 | Fail audit/outbox persistence during role/assignment mutation, then retry; delete tournament afterward | No unaudited committed change; at most one transition/event; redacted permanent audit survives tournament deletion |
 | AC-14 | Assigned Organizer reads source then attempts upload/activation, code replacement or approval | Read is allowed and staff source read audited; forbidden mutation remains forbidden despite assignment |
 
+CN-139 exercises the creator revocation rules in AC-10. The shared library
+refuses listing, reading, editing, approval submission, roster import and
+creation retries without a current assignment. The session tests confirm
+hidden responses after revocation and successful retry after an interrupted
+initial assignment write.
+
 #### Implemented audit read subset (BIO-610 / CN-042)
 
 PostgreSQL HTTP checks cover own-team submissions and disputes, currently

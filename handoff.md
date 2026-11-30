@@ -2499,3 +2499,21 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   is 20 implemented scopes and 39 open items. An interrupted match write
   and stale incident requests were exercised locally. Target-host recovery
   remains open. Supabase migration and email are deferred to the owner.
+
+- PR #146 merged into `main` at `749f9a5` after hosted checks passed.
+
+### 2026-11-30 — BIO-406 Current Organizer assignment enforcement
+
+- Started `BIO-406-enforce-current-organizer-assignments` at `b7a3f2d`
+  and incorporated `749f9a5`. The owner authorized merging verified PRs
+  against `main` during the backlog run.
+- Tournament and roster libraries require a current assignment even for
+  creators. Draft creation records the assignment, and a retry recovers
+  an interrupted assignment write. Revocation blocks subsequent reads,
+  edits, approval submissions and creation retries.
+- Updated library and Django regressions, browser fixtures, the contract,
+  coverage, Jira and CN-139. The backend ran 810 cases with 48 expected
+  integration skips. All 21 service cases passed with native integration.
+  All 192 Django tests, system and migration checks passed. The 39 open
+  items and nine backlog categories remain, including the global role and
+  assignment administration routes.

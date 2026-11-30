@@ -1523,3 +1523,13 @@ Decisions from the owner that change or narrow what the requirement documents (P
   deduplication key. Both paths refuse overlapping live work.
 - The owner will handle the Supabase migration and email integration later.
   Local backlog work uses the current stack.
+
+## CN-139 — Current Organizer scope in the shared libraries (2026-11-30)
+
+- **BIO-406:** Tournament and roster operations check current assignments
+  for Organizers. An Organizer can create a draft. The web API loads their
+  newly recorded assignment for the creation response and subsequent reads
+  and retries. A revoked creator cannot recover access through that key.
+- Approval submission still requires the currently assigned creator.
+  Admin scope remains global. The user/role and assignment administration
+  routes and access revisions remain open.

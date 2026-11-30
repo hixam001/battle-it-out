@@ -131,7 +131,8 @@ def main():
                 tournaments.create(fixture.rt.tournaments, organizer, tid, f'Fixture to {suffix}',
                                    'An Organizer-created fixture for the approval queue.',
                                    fixture.now + 7200, fixture.now + 10800, idempotency_key=tid)
-                tournaments.submit_for_approval(fixture.rt.tournaments, organizer, tid)
+                assigned = registry.Actor(organizer.user_id, 'organizer', tournament_ids=frozenset({tid}))
+                tournaments.submit_for_approval(fixture.rt.tournaments, assigned, tid)
             tournaments.create(fixture.rt.tournaments, ADM, 'retired-fixture', 'Retired fixture', '',
                                fixture.now + 7200, fixture.now + 10800, idempotency_key='retired-fixture')
             tournaments.delete(fixture.rt.tournaments, ADM, 'retired-fixture',

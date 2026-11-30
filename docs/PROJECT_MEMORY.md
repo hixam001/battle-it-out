@@ -22,7 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-406 / CN-139 enforces current Organizer assignments in tournament and roster operations.
 - BIO-604 / CN-138 adds confirmed Admin match and dead-job recovery to Operations.
+  PR #146 merged into `main` at `749f9a5` after all hosted checks passed.
 - BIO-403 / CN-137 keeps PostgreSQL record snapshots consistent during concurrent writes.
   PR #145 merged into `main` at `b7a3f2d`.
 - BIO-409 / CN-136 checks the configured worker PostgreSQL stores during preflight.
@@ -569,9 +571,9 @@ configuration remain BIO-804 work.
    remain open. CN-086 verifies model table visibility on the configured
    connection. CN-094 verifies the active append-only history guards on
    the same connection. CN-128 checks enabled PostgreSQL service stores and
-   required initialization without taking a writer lock. Legacy creator
-   fallback remains outside these scoped
-   feature routes and must be replaced before the full role API is implemented.
+   required initialization without taking a writer lock. CN-139 requires
+   current Organizer assignments across the shared tournament and roster
+   libraries and checks current scope before draft creation retries.
    CN-042 reads current-role scoped audit across the existing stores. Permanent
    migration remains open. CN-048 and CN-050 add official series history and
    Admin-only match, queue and replay incidents to the existing feeds. Retention
@@ -776,9 +778,9 @@ responses and mutation commit, separate user/tournament access revisions,
 atomic access/audit writes, and concurrent last-active-Admin protection.
 Organizer creation would record an explicit assignment; revocation would
 remove creator access and role restoration would not revive old assignments.
-These are **proposals for review**, not newly approved requirements or
-running defaults. Current `tournaments._manages` still grants creator access;
-clearing an Actor's assignment scope alone cannot implement revocation.
+CN-139 implements current creator scope in the shared libraries. Global
+role and assignment administration, access revisions and the last-Admin
+policy remain proposed.
 
 BIO-406 documentation verification on 2026-11-26: JSON examples, local links,
 unique method/path pairs (seven new routes), 14 unique planned TC-07 cases,
@@ -2612,3 +2614,19 @@ Python 3.15.2 and JDK 21. The local Jira tally
 is 20 implemented scopes and 39 open items across the nine backlog
 categories. All 91 requirement statuses are retained. Target-host recovery
 remains open. The owner will handle Supabase migration and email later.
+
+## CN-139 continuation evidence
+
+BIO-406 starts `BIO-406-enforce-current-organizer-assignments` at `b7a3f2d`
+and incorporates `749f9a5`. Tournament and roster authorization uses the
+current Organizer assignment for creators, including for creation retries.
+The existing draft assignment and its interrupted-write retry still work.
+The normal approval submission remains with the currently assigned creator.
+
+The three regression cases failed before the library change. The backend
+ran 810 cases on Python 3.15.2 with 762 passes and 48 expected integration
+skips. All 21 service cases passed with native engine integration, and all
+192 Django tests, system and migration checks passed. The 39 open items,
+nine backlog categories and 91 requirement statuses remain. Access revision
+and administration routes remain BIO-406 work. The owner authorized merging
+verified PRs targeting `main` for the backlog run.

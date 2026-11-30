@@ -77,6 +77,9 @@ class TournamentLifecycleAPI(TestCase):
         self.assertEqual(creator.get(self.collection).json()['items'], [])
         self.assertEqual(creator.get(f'{self.collection}{tid}/').status_code, 404)
         self.assertEqual(self.send(creator, self.collection, self.draft).status_code, 404)
+        path = f'{self.collection}{tid}/'
+        self.assertEqual(self.send(creator, path, {'name': 'Hidden', 'expected_version': 1}, method='PATCH').status_code, 404)
+        self.assertEqual(self.send(creator, path+'submit-for-approval/', {'expected_version': 1}).status_code, 404)
         self.assertFalse(OrganizerAssignment.objects.filter(tournament_id=tid, active=True).exists())
 
     def test_approval_rejection_version_and_manual_registration(self):

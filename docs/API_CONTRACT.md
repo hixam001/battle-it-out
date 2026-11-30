@@ -206,10 +206,11 @@ elimination/tournament end.\
 
 ### 2.1 Identity and authorization rules --- BIO-406
 
-**Proposal, not implemented or owner-approved:** §2.1–2.3 close the
-contract gap identified in CN-024. CN-026 records the proposed choices.
-The role/scope requirements remain PRD §6.6 and DATA_MODEL §7. DEC-11
-still gates API implementation; no auth mechanism is selected here.
+CN-026 proposes the user, role and assignment administration routes below.
+The current application uses Django sessions and active assignments. CN-139
+enforces that scope in the tournament and registration libraries, including
+draft creation retries. Role and assignment administration remain proposed.
+See PRD §6.6 and DATA_MODEL §7 for the role and scope requirements.
 
 - Authenticate to a server-owned `User.id`, then load current account
   status, effective role grants, active Organizer assignments and verified
@@ -381,18 +382,16 @@ unchanged revision and `audit_event_id:null`.\
 **Errors:** `400`, `401`, `403`, `404` missing or cross-tournament
 assignment, `409` stale revision or key conflict.
 
-**Creator and revocation rules (proposed):** creating an Organizer draft
-also creates that Organizer's assignment and its audit event atomically.
-The creator remains subject to Admin approval. Creation is the only
-automatic assignment; after revocation, `created_by` remains history and
-cannot grant access, including edit/resubmit. Removing the `ORGANIZER`
-role revokes assignments and increments each affected tournament's
+**Creator and revocation rules:** the web API records the initial assignment
+and audit event when an Organizer creates a draft. If the assignment write
+rolls back, an identical creation retry repairs it. A revoked assignment
+blocks the retry, and management requires a current assignment even for the
+creator. An assigned creator can submit a draft or rejected tournament for
+Admin approval. The rest of CN-026 is proposed. Removing the `ORGANIZER`
+role would revoke assignments and increment each affected tournament's
 `access_version`; role and assignment mutations must serialize with each
 other. Reassignment never revives old records. Tournament deletion removes
 operational assignments while retaining their permanent redacted audit.
-The current `tournaments._manages` creator fallback must be replaced when
-BIO-406 is implemented; constructing an empty-scope `Actor` alone cannot
-enforce creator revocation. No current library behavior changes here.
 
 ## 3. Tournament administration --- BIO-EPIC-06
 

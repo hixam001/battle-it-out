@@ -34,7 +34,7 @@ def actor(user, role, tournaments=(), teams=()):
 
 ADMIN = actor("adm", "admin")
 ADMIN2 = actor("adm2", "admin")
-ORG = actor("org1", "organizer")                    # creates t1
+ORG = actor("org1", "organizer", ("t1", "t2"))      # creates both drafts and holds their assignments
 ORG_ASSIGNED = actor("org2", "organizer", ("t1",))   # assigned by an Admin
 ORG_OTHER = actor("org3", "organizer", ("t9",))
 PART = actor("p1", "participant", ("t1",), ("ta",))
@@ -103,6 +103,13 @@ class Create(Base):
         with self.assertRaises(T.Conflict):
             T.create(self.reg, ORG, "t1", "Other", "d", REG_D, SUB_D, idempotency_key="same", now=self.clock)
         self.assertEqual(len(self.state()["tournaments"]), 1)
+
+    def test_draft_creation_is_allowed_before_assignment_but_replay_requires_current_scope(self):
+        creator = actor(ORG.user_id, "organizer")
+        draft = self.make(creator, key="creator-retry")
+        with self.assertRaises(T.NotFound):
+            self.make(creator, key="creator-retry")
+        self.assertEqual(self.make(ORG, key="creator-retry"), draft)
 
     def test_an_existing_id_is_a_conflict_even_with_a_new_key(self):
         self.make()
@@ -508,6 +515,19 @@ class ArchiveAndDelete(Base):
 
 
 class Visibility(Base):
+    def test_the_unassigned_creator_has_no_read_or_management_access(self):
+        self.make()
+        revoked = actor(ORG.user_id, "organizer")
+        self.assertEqual(T.list_visible(self.reg, revoked), [])
+        before = self.state()
+        with self.assertRaises(T.NotFound):
+            T.get(self.reg, revoked, "t1")
+        with self.assertRaises(T.NotFound):
+            T.edit(self.reg, revoked, "t1", {"name": "Revoked edit"}, now=self.clock)
+        with self.assertRaises(T.NotFound):
+            T.submit_for_approval(self.reg, revoked, "t1", now=self.clock)
+        self.assertEqual(self.state(), before)
+
     def test_who_sees_what(self):
         self.make()                                   # t1 draft by ORG
         self.opened("t2")                             # t2 registration_open (created by ORG)
