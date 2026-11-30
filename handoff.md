@@ -2478,3 +2478,24 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   The native worker lifecycle passed with all eight SQL stores enabled.
 - Updated the data model, coverage, test plan, Jira, CN-137, changelog
   and memory. All nine backlog categories and 42 Jira items remain.
+
+- PR #145 merged into `main` at `b7a3f2d`.
+
+### 2026-11-30 — BIO-604 / BIO-613 / BIO-707 Admin incident recovery
+
+- Started `BIO-604-admin-incident-recovery` from merged `b7a3f2d`.
+- Admin Operations can resume an official paused match with 10 additional
+  attempts or revive an eligible dead job under its existing ID and key.
+  Both actions confirm the current incident and record a reason with the
+  Admin and timestamp. A live job blocks duplicate queueing.
+- Added the web routes, match and queue recovery integration, Admin audit
+  projection, React controls, regressions and operator instructions.
+  Django passed all 192 tests with system and migration checks. Chromium
+  passed all 35 cases with PostgreSQL match and queue storage. The frontend
+  build passed and Python 3.15.2 ran 808 unit-mode cases with 48 expected
+  integration skips. All 44 targeted bracket and queue cases passed with
+  native integration enabled on Python 3.15.2 and JDK 21.
+- Updated CN-138, requirement coverage and the full backlog. The local tally
+  is 20 implemented scopes and 39 open items. An interrupted match write
+  and stale incident requests were exercised locally. Target-host recovery
+  remains open. Supabase migration and email are deferred to the owner.

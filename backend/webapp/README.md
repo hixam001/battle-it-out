@@ -119,6 +119,8 @@ Canonical paths use a trailing slash, except the CSV export.
 | GET/POST | `/tournaments/{id}/disputes/{uuid}/` | Team/staff comments and review transitions with optimistic revision |
 | GET | `/tournaments/{id}/dispute-notices/` | Up to three recent filings for staff or own-team review updates for participants |
 | GET | `/admin/operations/` | Admin-only counts, safe incident metadata, dead jobs and recent feature audit events |
+| POST | `/admin/operations/matches/{id}/resume/` | Admin confirms a paused game incident and queues its round for another attempt |
+| POST | `/admin/operations/jobs/{id}/revive/` | Admin confirms a dead job incident and returns the same job to the queue |
 | GET | `/tournaments/{id}/audit-logs/` | Current tournament scope, role-specific redacted audit, bounded pages |
 | GET | `/admin/audit-logs/` | Admin-only audit with bounded pages and optional tournament filter, including deleted tournament history |
 

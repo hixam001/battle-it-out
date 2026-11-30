@@ -1,17 +1,22 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Session-scoped map selection, bracket generation and round start."""
 import json
+from unittest.mock import patch
 
 from django.test import Client, TestCase, override_settings
 
 from backend.match_orchestrator import bracket as B, maps as M
+from backend.match_orchestrator import orchestrator as O
+from backend.match_orchestrator.store import JsonFileStore, StoreUnavailable
 from backend.match_orchestrator.tests.test_maps import ENGINE, FILES, GOOD, make_jar
-from backend.match_orchestrator.tests.test_tiebreak import PLATFORM
+from backend.match_orchestrator.tests.test_tiebreak import PLATFORM, won
 from backend.notifications import notifications as N
 from backend.registration import registration as G
 from backend.submission_registry import registry as R
 from backend.tournaments import tournaments as T
 from backend.work_queue import jobs as J
+from backend.work_queue.handlers import run_round_handler
+from backend.work_queue.worker import Worker
 from .models import OrganizerAssignment
 from .tests import BOT, FeatureAPI, verdict
 
@@ -28,6 +33,9 @@ class RoundActionsAPI(TestCase):
         self.addCleanup(fixture.doCleanups)
         self.fixture = fixture
         self.rt = fixture.rt
+        # The shared fixture plays its cup directly, leaving the corresponding
+        # job in the queue. Settle it before testing other rounds with a worker.
+        J.complete(self.rt.flow.queue, J.claim_next(self.rt.flow.queue, 'fixture-worker'), {})
         self.tid = 'staff-draw'
         self.prefix = f'/api/v1/tournaments/{self.tid}/'
         OrganizerAssignment.objects.create(user=self.org, tournament_id=self.tid)
@@ -152,7 +160,7 @@ class RoundActionsAPI(TestCase):
         OrganizerAssignment.objects.filter(user=self.org, tournament_id=self.tid).update(active=False)
         self.assertEqual(self.send(organizer, start, body).status_code, 404)
 
-    def test_paused_round_cannot_be_requeued_through_start(self):
+    def test_paused_round_requires_confirmed_admin_recovery_and_preserves_pinned_game(self):
         organizer = self.session(self.org)
         self.select(organizer)
         self.close_window()
@@ -163,6 +171,88 @@ class RoundActionsAPI(TestCase):
         body = {'confirm': True, 'idempotency_key': 'paused-round'}
         self.assertEqual(self.send(organizer, 'rounds/1/start/', body).status_code, 409)
         self.assertEqual(self.jobs(), [])
+
+        admin = self.session(self.admin)
+        base = '/api/v1/admin/operations/'
+        incident, = admin.get(base).json()['incidents']
+        mid = incident['match_id']
+        path = f'{base}matches/{mid}/resume/'
+        self.assertTrue(incident['can_resume'])
+        self.assertEqual((incident['tournament_id'], incident['round_number']), (self.tid, 1))
+        body = {'confirm': True, 'incident_id': incident['id'], 'reason': 'Restored the worker runtime.'}
+        self.assertEqual(organizer.post(path, body, content_type='application/json',
+                                        HTTP_X_CSRFTOKEN=organizer.csrftoken).status_code, 403)
+        self.assertEqual(admin.post(path, body, content_type='application/json').status_code, 403)
+
+        def recover(data):
+            return admin.post(path, data, content_type='application/json', HTTP_X_CSRFTOKEN=admin.csrftoken)
+
+        self.assertEqual(recover({**body, 'confirm': False}).status_code, 400)
+        self.assertEqual(recover({**body, 'incident_id': '0' * 32}).status_code, 409)
+        original = self.rt.flow.store.snapshot()
+        existing_job = J.enqueue_round(self.rt.flow.queue, self.tid, 1)
+        self.assertEqual(recover(body).status_code, 409)
+        self.assertEqual(self.rt.flow.store.snapshot(), original)
+        worker = Worker(self.rt.flow.queue, {J.RUN_ROUND: run_round_handler(self.rt.flow.store, lambda _: won('A'))})
+        self.assertEqual(worker.run_once()['job'], existing_job['id'])
+
+        save = JsonFileStore._save
+
+        def fail_match_save(store, state):
+            if store.path == self.rt.flow.store.path:
+                raise StoreUnavailable('Fixture interrupted match commit')
+            save(store, state)
+
+        with patch.object(JsonFileStore, '_save', fail_match_save):
+            self.assertEqual(recover(body).status_code, 503)
+        self.assertEqual(worker.run_once()['outcome'], J.DONE)
+        self.assertEqual(self.rt.flow.store.snapshot(), original)
+
+        response = recover(body)
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()['status'], O.RETRY_QUEUED)
+        self.assertEqual(recover(body).status_code, 409)
+        self.assertEqual(worker.run_once()['job'], response.json()['job_id'])
+        self.assertIsNone(worker.run_once())
+        finished = self.rt.flow.store.snapshot()
+        initial_match, final_match = original['matches'][mid], finished['matches'][mid]
+        for field in ('submission_a', 'submission_b', 'map'):
+            self.assertEqual(final_match[field], initial_match[field])
+        self.assertEqual(final_match['attempts'][:-1], initial_match['attempts'])
+        self.assertEqual(final_match['status'], O.COMPLETED)
+        self.assertEqual(sum(event['event'] == 'advanced' for event in finished['brackets'][self.tid]['history']), 1)
+        audit = admin.get('/api/v1/admin/audit-logs/').json()['items']
+        resolution, = [item for item in audit if item['action'] == 'incident_resolved']
+        self.assertEqual((resolution['actor_id'], resolution['detail']['resolution_reason']),
+                         (str(self.admin.pk), body['reason']))
+
+    def test_dead_job_revival_uses_current_incident_and_preserves_queue_identity(self):
+        organizer = self.session(self.org)
+        self.select(organizer)
+        self.close_window()
+        self.assertEqual(self.draw(organizer).status_code, 200)
+        B.start_round(self.rt.flow.store, self.tid, 1, 'fixture-organizer')
+        queue = self.rt.flow.queue
+        job = J.enqueue_round(queue, self.tid, 1)
+        J.fail(queue, J.claim_next(queue, 'fixture-worker'), 'Fixture failure', permanent=True)
+        admin = self.session(self.admin)
+        base = '/api/v1/admin/operations/'
+        path = f'{base}jobs/{job["id"]}/revive/'
+        dead, = admin.get(base).json()['dead_jobs']
+        body = {'confirm': True, 'reason': 'Restored engine access.', 'incident_id': dead['revive_incident_id']}
+
+        def revive(data):
+            return admin.post(path, data, content_type='application/json', HTTP_X_CSRFTOKEN=admin.csrftoken)
+
+        self.assertEqual(revive({**body, 'reason': '   '}).status_code, 400)
+        self.assertEqual(revive(body).json(), {'job_id': job['id'], 'status': J.QUEUED})
+        revived, = self.jobs()
+        self.assertEqual((revived['key'], revived['attempts'], revived['failures']), (job['key'], 1, 0))
+        J.fail(queue, J.claim_next(queue, 'fixture-worker'), 'A later failure', permanent=True)
+        self.assertEqual(revive(body).status_code, 409)
+        dead, = admin.get(base).json()['dead_jobs']
+        self.assertNotEqual(dead['revive_incident_id'], body['incident_id'])
+        self.assertEqual(revive({**body, 'incident_id': dead['revive_incident_id']}).status_code, 200)
 
     def test_round_start_can_retry_after_restoring_the_pinned_maps(self):
         organizer = self.session(self.org)

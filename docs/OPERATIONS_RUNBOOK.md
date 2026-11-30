@@ -63,17 +63,14 @@ release, service account and config path before adopting them on a managed host.
 
 | Signal | Check | Recovery handoff |
 | --- | --- | --- |
-| `retry_cap_reached` and paused match | Read the incident and exact match/attempt IDs. Check the pinned engine, shared host lock, map, pinned submissions, sandbox prerequisites and engine logs. The current default is 10 total attempts; bots that forfeit have a recorded game result. | Preserve the recorded result and pinned versions. Escalate paused matches with the incident and diagnosis. The current console has no authenticated resume action and resume authority is pending. |
-| Dead submission-check job | Read the job kind and failure count. Check registry bytes, runtime verification, reference bot and disk space. A queue job failure alone does not determine the submission verdict. | Preserve the submission record. Ask the operator responsible for recovery to inspect the specific job and current state. |
-| Dead round job | Inspect the corresponding bracket, round, active leases and results. Check whether there is a paused game or a queue/worker problem. | Fix the diagnosed problem before considering a retry. Completed games and advancement remain recorded. |
+| `retry_cap_reached` and paused match | Read the incident and exact match/attempt IDs. Check the pinned engine, shared host lock, map, pinned submissions, sandbox prerequisites and engine logs. | Once the cause is fixed, select **Resume match**, record a reason and confirm. The same game gets 10 additional attempts and the round returns to the queue. |
+| Dead submission-check job | Read the job kind and failure count. Check registry bytes, runtime verification, reference bot and disk space. | Select **Revive job** for a check in an open or running tournament. The job keeps its ID and gets a fresh failure count. |
+| Dead round job | Inspect the corresponding bracket, round, active leases and results. | Use **Revive job** for a running round. For a paused round use **Resume match** on the affected game. |
 
-The recovery implementation hooks are
-`match_orchestrator.resume_paused` and `work_queue.jobs.revive`. Both are
-trusted library calls, and queue/rerun authority still needs an authenticated
-integration. Preserve leases and the original deduplication key. Avoid deleting
-lock files, editing JSON by hand or starting a second worker to force progress.
-Confirm any approved recovery against authoritative status, one result per
-game and one advancement per winner.
+Only a current Admin can confirm these actions. If a round still has an
+active job, let it settle before refreshing Operations and retrying. Check
+the resulting job, the official bracket and the resolution in **Global audit
+log**. Confirm one result per game and one advancement per winner.
 
 ## Email delivery stopped or failed
 

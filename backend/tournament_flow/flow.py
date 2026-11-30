@@ -29,6 +29,7 @@ from backend.match_orchestrator import bracket as B
 from backend.match_orchestrator import maps as M
 from backend.match_orchestrator import orchestrator as O
 from backend.match_orchestrator import replays as P
+from backend.match_orchestrator import tiebreak as TB
 from backend.match_orchestrator.match_store import PostgresMatchStore
 from backend.match_orchestrator.store import JsonFileStore
 from backend.submission_registry import registry as R
@@ -172,6 +173,31 @@ def start_round(flow: Flow, bracket_id: str, round_no: int, actor: str, *,
         return {"round": rd, "job": None}
     job = J.enqueue_round(flow.queue, bracket_id, round_no, now=now)
     return {"round": rd, "job": job["id"]}
+
+
+def resume_round_match(flow: Flow, bracket_id: str, round_no: int, series_id: str, match_id: str,
+                       actor: str, incident_id: str, reason: str, *, now: Callable[[], float] = time.time) -> dict:
+    """Resume the current game and publish a fresh job for its already-started round."""
+    with flow.store.transaction() as state:
+        bracket = B._get(state, bracket_id)
+        round_record = bracket["rounds"][round_no - 1]
+        series = state["series"][series_id]
+        if (round_record["status"] != B.PAUSED or series["games"][-1]["match_id"] != match_id
+                or not any(pair["series_id"] == series_id for pair in round_record["matches"])):
+            raise FlowError("The game is no longer paused in this round.")
+        t = now()
+        status = O._resume_in(state, match_id, actor, O.DEFAULT_MAX_ATTEMPTS, t,
+                              incident_id=incident_id, reason=reason)
+        series["status"] = TB.IN_PROGRESS
+        TB._note(series, t, "in_progress", f"resumed game {match_id}")
+        B._settle_in(state, bracket, t)
+        # The new worker waits for this match lock. If this commit fails, that job
+        # sees the original pause and stops. An old live job could already have
+        # observed the pause, so it must settle before we authorize a retry.
+        job = J.enqueue_round(flow.queue, bracket_id, round_no, now=now)
+        if not job["created"]:
+            raise FlowError("A round job is still active. Wait for it to finish, then retry.")
+    return {"match_id": match_id, "status": status, "job_id": job["id"]}
 
 
 # ---------------------------------------------------------------------------------------------- upkeep

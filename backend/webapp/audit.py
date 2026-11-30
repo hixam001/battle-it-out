@@ -151,8 +151,11 @@ def _incident_rows(incidents, source, resolve_tournament, tid):
         yield _item('incident', f'{incident_id}-0', parse_datetime(incident['created_at']), event_tid,
                     'incident_opened', None, detail)
         if incident.get('resolved_at'):
-            yield _item('incident', f'{incident_id}-1', parse_datetime(incident['resolved_at']), event_tid,
-                        'incident_resolved', incident.get('resolved_by'), detail)
+            key, item = _item('incident', f'{incident_id}-1', parse_datetime(incident['resolved_at']), event_tid,
+                              'incident_resolved', incident.get('resolved_by'), detail)
+            if source in ('match', 'queue') and isinstance(incident.get('resolution_reason'), str):
+                item['detail']['resolution_reason'] = incident['resolution_reason']
+            yield key, item
 
 
 def _worker_incidents(rt, state, submissions, match_tournaments, tid):

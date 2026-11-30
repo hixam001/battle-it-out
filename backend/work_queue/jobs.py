@@ -324,7 +324,8 @@ def stats(q: JobQueue) -> dict:
     return out
 
 
-def revive(q: JobQueue, job_id: str, actor: str, *, now: Callable[[], float] = time.time) -> dict:
+def revive(q: JobQueue, job_id: str, actor: str, *, incident_id: str | None = None,
+           reason: str | None = None, now: Callable[[], float] = time.time) -> dict:
     """An operator puts a dead job back in the queue with a fresh failure count (after fixing the cause).
     Who may call this is the API's decision; the actor is recorded."""
     if not isinstance(actor, str) or not REF_RE.match(actor):
@@ -339,11 +340,15 @@ def revive(q: JobQueue, job_id: str, actor: str, *, now: Callable[[], float] = t
         for other in state["jobs"].values():
             if other is not job and other["key"] == job["key"] and other["status"] in (QUEUED, RUNNING):
                 raise QueueError(f"job {other['id']} already does this work")
+        incidents = [inc for inc in state["incidents"] if inc["job_id"] == job_id and inc["status"] == "open"]
+        if incident_id is not None and not any(inc["id"] == incident_id for inc in incidents):
+            raise QueueError("The job incident is no longer open.")
         job.update(status=QUEUED, failures=0, deferrals=0, not_before=t, claim=None, finished_at=None)
         _note(job, t, "revived", actor)
-        for inc in state["incidents"]:
-            if inc["job_id"] == job_id and inc["status"] == "open":
-                inc.update(status="resolved", resolved_at=_iso(t), resolved_by=actor)
+        for inc in incidents:
+            inc.update(status="resolved", resolved_at=_iso(t), resolved_by=actor)
+            if reason is not None:
+                inc["resolution_reason"] = reason
         return _view(job)
 
 

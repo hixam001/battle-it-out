@@ -3,7 +3,7 @@ id: battle-it-out-project-memory
 type: project
 status: active
 created: 2026-11-26
-updated: 2026-11-29
+updated: 2026-11-30
 confidence: high
 source: Claude project memory and sessions, repository sources, and GitHub PR status
 tags:
@@ -22,7 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-604 / CN-138 adds confirmed Admin match and dead-job recovery to Operations.
 - BIO-403 / CN-137 keeps PostgreSQL record snapshots consistent during concurrent writes.
+  PR #145 merged into `main` at `b7a3f2d`.
 - BIO-409 / CN-136 checks the configured worker PostgreSQL stores during preflight.
   PR #144 merged into `main` at `0fcf421` after its hosted checks passed.
 - BIO-802 / CN-135 verifies worker-loss recovery across PostgreSQL queue and match leases.
@@ -537,8 +539,8 @@ in temporary directories; existing user replays were preserved.
 
 This list reconciles Claude's `project-unimplemented-backlog.md` after CN-025
 with current code and the coverage matrix. The local Jira table has 59 keys,
-including 17 implemented scopes and 42 open items. BIO-102 and BIO-304
-are among the 17 implemented scopes. Production runtime approval and Java
+including 20 implemented scopes and 39 open items. CN-138 completes the
+local BIO-604, BIO-613 and BIO-707 scopes. Production runtime approval and Java
 configuration remain BIO-804 work.
 
 1. **Backend foundation (epic 04):** full schema/migrations and replacement
@@ -581,8 +583,9 @@ configuration remain BIO-804 work.
    target-host restart/outage drills; pinned worker/container image and runtime
    digest; secure production database/configuration/TLS. The systemd template is
    validated syntax, not deployed supervision. One-host/fixed-port assumptions,
-   the nonrenewed 2400-second match-attempt lease, resume authority and final
-   retry-cap policy remain. Live adapter compilation needs the pinned JAR/JDK;
+   the nonrenewed 2400-second match-attempt lease and final automatic
+   retry-cap policy remain. CN-138 uses Admin-only manual recovery.
+   Live adapter compilation needs the pinned JAR/JDK;
    operational failed-email alert receipt retention still needs policy. CN-121
    adds optional PostgreSQL receipt storage and an idempotent import.
    CN-083 exercises replacement across both expired leases with fixture games.
@@ -635,8 +638,7 @@ configuration remain BIO-804 work.
    additional languages follow compatibility work, and arbitrary participant
    installs/custom runtimes remain unapproved.
 5. **Tournament operations and deletion:** remaining management screens
-   and cross-store deletion; raw engine point display
-   and paused-job mutation controls; queued/
+   and cross-store deletion; raw engine point display; queued/
    cancelable account deletion, historical-roster removal without changed
    results, captain transfer/no successor (DEC-07), team delete/restore after
    archive, permanent tournament deletion across every legacy/new package with
@@ -645,8 +647,9 @@ configuration remain BIO-804 work.
    correction policy remain. CN-089 adds current-scope dashboard notices for
    new filings and team review updates. The Admin operations reader
    includes attempt and alert details and dead jobs (CN-068), plus queue and
-   delivery counts from the same snapshot (CN-099). Recovery
-   action controls await their policy. CN-034 delivers
+   delivery counts (CN-099). CN-138 adds confirmed recovery for official
+   paused matches and eligible dead jobs, with the reason in Admin audit.
+   Target-host operation remains open. CN-034 delivers
    current-scope bracket and game result reads, including archived history. CN-035 adds confirmed archive for current
    Admins and assigned Organizers. CN-054 adds bracket, game details and
    recorded tie resolution in the console. CN-081 shows the stored main and
@@ -748,6 +751,8 @@ configuration remain BIO-804 work.
 
 ## Decision register and next work
 
+The owner will handle the Supabase migration and email integration later.
+Prioritize finishing local backlog items that can use the current stack.
 The owner selected **React/TypeScript + Django/DRF + PostgreSQL** for the
 activated features (CN-028). DEC-11 / BIO-401 is **partially decided**: hosting,
 email, object storage, replacement of legacy persistence and remaining production
@@ -786,7 +791,7 @@ not rerun for this docs-only change. No HTTP permission result is claimed.
 | DEC-01, DEC-02 | Per-participant codes and captain-only uploads implemented as defaults; not silently promoted to final owner approval |
 | DEC-03 | Pinned/tested versions above; owner confirmation of production patch/OS matrix and fallback remains |
 | DEC-04 | Global limits provisional, not benchmark-approved; trial map/count and upload cap also need confirmation |
-| DEC-05 | 10 total attempts default; interpretation and resume policy remain interim |
+| DEC-05 | 10 total attempts default remains interim. CN-138 allows a current Admin to grant a fresh 10-attempt budget after a verified pause |
 | DEC-06, DEC-14 | House bots and qualification draw unbuilt pending algorithms/inputs/audit |
 | DEC-07 | Captain deletion with no successor unresolved |
 | DEC-08 | Separate config-freeze deadline undecided |
@@ -2584,3 +2589,26 @@ native worker drain, restart and archive passed with all eight
 PostgreSQL stores (60.905 seconds). All 42 open Jira items,
 nine categories and 91 requirement rows remain. Capacity benchmarks,
 relational normalization and production rollout stay open.
+
+PR #145 merged into `main` at `b7a3f2d`.
+
+## CN-138 continuation evidence
+
+BIO-604 starts `BIO-604-admin-incident-recovery` from merged `b7a3f2d`.
+Current Admins can resume an official paused match, or return an eligible
+dead job to the queue, after confirming the current incident and giving a
+reason. Match recovery grants a fresh 10-attempt budget and queues the
+already-started round. The audit feed records the actor, time and reason.
+The existing worker preserves the pinned map, bot versions, attempts and
+winner advancement. A queued recovery job observes the original pause
+if the match write fails before commit.
+
+All 192 Django tests and schema checks passed. All 35 Chromium cases passed
+with PostgreSQL match and queue stores enabled. The frontend production
+build passed. The backend unit command ran 808 cases on Python 3.15.2,
+with 760 passing and 48 expected integration skips. The selected bracket
+and queue suites passed all 44 cases with native integration enabled on
+Python 3.15.2 and JDK 21. The local Jira tally
+is 20 implemented scopes and 39 open items across the nine backlog
+categories. All 91 requirement statuses are retained. Target-host recovery
+remains open. The owner will handle Supabase migration and email later.
