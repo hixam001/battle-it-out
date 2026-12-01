@@ -2631,3 +2631,11 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Django, the frontend build and 39 Playwright cases passed.
 - Open: role administration, role-removal cascade, assignment cleanup on
   permanent deletion and the last-Admin rule.
+
+### 2026-12-01 — BIO-708 Accessibility checks for new screens
+
+- Started `BIO-708-new-screen-accessibility` after the assignment screen.
+- Added pinned `axe-core` 4.14.1 and `frontend/tests/z-accessibility.spec.ts`.
+- 41 Playwright cases and the build passed; reverting the contrast fix made the
+  new checks fail, so they detect real faults.
+- Manual screen reader, zoom and formal audit work remain.

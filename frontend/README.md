@@ -8,6 +8,9 @@ dashboard, a personal inbox and an Admin operations reader. It uses the real
 [Django API](../backend/webapp/README.md),
 not localStorage authentication or fabricated results.
 
+The browser suite also runs automated accessibility checks
+(`tests/z-accessibility.spec.ts`, CN-148). They do not replace a manual audit.
+
 ```bash
 npm ci --prefix frontend
 npm run dev --prefix frontend

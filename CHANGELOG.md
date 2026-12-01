@@ -6,6 +6,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- **Accessibility regression checks (BIO-708, CN-148)** scan the account, team
+  and assignment screens in the browser suite.
+
 - **Organizer assignment screen (BIO-406, CN-147)** lets Admins assign and
   revoke tournament Organizers in the console.
 
