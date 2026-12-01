@@ -47,6 +47,13 @@ remaining backlog after every task.
   the other features of this run also pass with all eight PostgreSQL stores (41
   browser cases, the acceptance tournament and 59 per-test web cases). No defect
   was found. Library-suite parity on PostgreSQL remains open.
+- **Checkpoint 2026-12-01 (second):** PRs #163–#178 (CN-154 to CN-167) merged
+  into `main` at `2a0e4ab`, with no open PRs. On that tree, with integration on:
+  260 Django tests and 834 backend unit cases on Python 3.15.2 with no skips,
+  the frontend build and 47 Chromium cases passed.
+- BIO-403 probe (2026-12-01): the library tests also passed with file-store
+  records returned in reversed and seven shuffled orders, as PostgreSQL may
+  return them. This is not a library-suite run on PostgreSQL.
 - **Checkpoint 2026-12-01:** PRs #149–#162 (CN-141 to CN-153) merged into
   `main` at `028555f`, with no open PRs. On that code: 238 Django tests
   including the real-engine web acceptance run with no skips, 827 backend unit
@@ -824,10 +831,14 @@ configuration remain BIO-804 work.
 
 ## Decision register and next work
 
-On 2026-12-01 the owner approved every recommended decision (CN-154). To build
-from that: captainless deletion (DEC-07), permanent tournament deletion (CN-150
-D1–D4), CN-026 role administration with one role per account, a replay text
-review and WCAG 2.2 AA checks. Still waiting on the owner: house-bot
+On 2026-12-01 the owner approved every recommended decision (CN-154). What it
+asked to build is built: captainless deletion (DEC-07), permanent tournament
+deletion (CN-150 D1–D4), CN-026 role administration with one role per account,
+a replay text review and automated WCAG 2.2 AA checks. Manual accessibility
+review remains. Local work not waiting on the owner: paging the tournament,
+roster, code and submission lists (BIO-404), raw engine score fields (SRD-028),
+a review of what server logs expose (BIO-NFR-10) and library suites on
+PostgreSQL stores (BIO-403). Still waiting on the owner: house-bot
 confirmation (CN-154), DEC-14, hosting, benchmark, retention periods, recovery
 targets, an outside reviewer, the legal items and the `workflow` scope for the
 web acceptance CI step.
