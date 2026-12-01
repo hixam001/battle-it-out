@@ -1536,3 +1536,47 @@ test("a rostered participant registers with an invitation, verifies and signs in
   await expect(page).toHaveURL("/dashboard");
   await expect(page.getByRole("heading", { name: "Signup browser fixture" })).toBeVisible();
 });
+
+test("an Organizer deletes an archived team and only an Admin restores it", async ({ page, browser, useSession }) => {
+  await useSession(page, "organizer");
+  await page.goto("/organizer/tournaments/zz-team-archive/teams");
+  const panel = page.getByRole("region", { name: "Delete team profile" });
+  const remove = panel.getByRole("button", { name: "Delete team profile" });
+  await expect(remove).toBeDisabled();
+  await panel.getByLabel("Reason").fill("Browser fixture withdrawal");
+  await panel.getByRole("checkbox", { name: "Confirm deleting retiring-team" }).check();
+  await remove.click();
+  const deleted = page.getByRole("region", { name: "Deleted team" });
+  await expect(deleted.getByRole("status")).toHaveText("Team profile deleted.");
+  await expect(deleted.getByRole("heading", { name: "Deleted team" })).toBeFocused();
+  await expect(deleted.getByText("Only an Admin can restore it.")).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: test.info().outputPath("deleted-team-mobile.png"), fullPage: true });
+
+  const member = await browser.newContext({ baseURL: test.info().project.use.baseURL });
+  try {
+    const captain = await member.newPage();
+    await useSession(captain, "captain-a");
+    const profile = "/api/v1/tournaments/zz-team-archive/teams/retiring-team/";
+    expect((await captain.request.get(profile)).status()).toBe(404);
+
+    const admin = await member.browser()!.newContext({ baseURL: test.info().project.use.baseURL });
+    try {
+      const staff = await admin.newPage();
+      await useSession(staff, "admin");
+      await staff.goto("/admin/manage-tournaments/zz-team-archive/teams");
+      const restore = staff.getByRole("region", { name: "Deleted team" });
+      await restore.getByLabel("Reason").fill("Browser fixture restore");
+      await restore.getByRole("checkbox", { name: "Confirm restoring retiring-team" }).check();
+      await restore.getByRole("button", { name: "Restore team" }).click();
+      await expect(staff.getByRole("region", { name: "Delete team profile" }).getByRole("status"))
+        .toHaveText("Team profile restored.");
+    } finally {
+      await admin.close();
+    }
+    expect((await captain.request.get(profile)).status()).toBe(200);
+  } finally {
+    await member.close();
+  }
+});

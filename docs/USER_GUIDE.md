@@ -95,6 +95,9 @@ read match metadata or your team's output. Assigned Organizers can see
 both teams' output. Authorized viewers can still read retained logs after
 archive.
 
+If staff delete your team after the tournament is archived, you can still read
+the bracket and results, but not that team's roster, bot files or logs.
+
 ## 4. Notifications and account lifecycle
 
 Open **Notifications** to read personal notices, filter to unread, mark a notice

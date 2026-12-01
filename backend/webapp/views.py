@@ -159,21 +159,11 @@ def profile(request):
         return private(result)
     result['memberships'] = [
         {'tournament_id': member['tournament_id'], 'team_id': member['team_id']}
-        for member in G.memberships(rt.registration, recipient.user_id)
-        if member['registration_status'] == G.REGISTERED and member['tournament_id'] in current
+        for member in G.active_memberships(rt.registration, recipient.user_id)
+        if member['tournament_id'] in current
     ]
     result['notification_preferences'] = N.get_preferences(rt.notifications, recipient)
     return private(result)
-
-
-@api_view(['GET'])
-def team_profile(request, tid, team):
-    who, _ = D.tournament(request.user, tid)
-    try:
-        profile = G.team_view(D.runtime().registration, who, tid, team)
-    except G.NotFound as exc:
-        raise NotFound() from exc
-    return private(profile)
 
 
 @api_view(['GET'])

@@ -6,6 +6,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- **Archived team deletion (BIO-609, CN-145)** lets staff delete a team after
+  archive and an Admin restore it, keeping results and audit.
+
 - **Whole-tournament acceptance run (BIO-708, CN-144)** registers teams, checks
   bots, plays a bracket with the real engine and archives it, all over the web
   API. It is an on-demand test.

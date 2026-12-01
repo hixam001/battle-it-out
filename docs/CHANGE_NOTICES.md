@@ -1613,3 +1613,18 @@ Decisions from the owner that change or narrow what the requirement documents (P
 - Not covered: browser screens in this run, bot forfeits, platform failures,
   tie-breaks by design, deadline extension, deletion, production services and a
   scripted human usability walk.
+
+## CN-145 — Archived team deletion and restore (2026-12-01)
+
+- **BIO-609 / SRD-068:** Admins and assigned Organizers delete a team of an
+  archived tournament with confirmation and a reason; only an Admin restores it.
+  `DELETE /tournaments/{id}/teams/{team}/` and `POST …/restore/` replace the
+  proposed `/teams/{id}` paths, because team keys are tournament scoped.
+- **D1:** deletion hides the team. Members lose its roster profile, bot history
+  and downloads, own-team logs and disputes, and result links in notices. They
+  keep the tournament bracket and results. Staff keep access, with a
+  `deleted_at` field on the team profile.
+- **D2:** roster entries, bot files, results and audit are retained, so restore
+  is complete. Retention of bot files at team deletion stays `[DECIDE]`.
+- **D3:** restore also takes confirmation and a reason for the audit record.
+- Not built: permanent tournament deletion and account deletion.

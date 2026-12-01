@@ -171,6 +171,11 @@ def main():
                                              idempotency_key=f'fixture-{team}', deadline_at=fixture.now - 1800,
                                              now=fixture.clock)
                 registry.record_verdict(stored, registry.claim_check(stored, submission['id']), verdict(BOT))
+            fixture.make_cup('zz-team-archive', fixture.now - 3600, fixture.now - 1800)
+            fixture.register('zz-team-archive', [('a', 'retiring-team')])
+            with fixture.rt.tournaments.store.transaction() as data:
+                data['tournaments']['zz-team-archive']['status'] = tournaments.ARCHIVED
+            OrganizerAssignment.objects.create(user=FeatureAPI.org, tournament_id='zz-team-archive')
             for i in range(1, 24):
                 cup = 'cup' if i <= 22 else 'historical'
                 title = f'Fixture notice {i:02d}' if i <= 22 else 'Historical fixture notice'

@@ -151,6 +151,11 @@ the retained results from the same panel.
 
 **Recommended:** before archiving, confirm the results and bracket are final and that nobody still needs replays; before permanent deletion, confirm there is no pending dispute. Source-code retention after deletion is `[DECIDE]`.
 
+After archive, open the tournament's team view and select a team to delete its
+profile (Admin or assigned Organizer, reason and confirmation). Its members lose
+the team's roster and bot files and keep the results. Only an Admin restores it
+from the same panel (CN-145).
+
 ## 7. Audit, notifications and privacy
 
 - **Audit logs:** open **Audit log** for the global feed, or filter by an

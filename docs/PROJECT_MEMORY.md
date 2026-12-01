@@ -22,6 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-609 / CN-145 adds archived team deletion and Admin-only restore with the
+  staff screen. SRD-068 is DONE and BIO-REQ-18 is PARTIAL.
+  PR #152 (CN-144) merged into `main` after its hosted checks passed.
 - BIO-708 / BIO-802 / CN-144 runs a whole tournament over HTTP with the real
   worker and engine on demand. Its engine-smoke step waits unpushed on local
   branch `BIO-804-web-acceptance-ci`: the owner must grant the `workflow` scope
@@ -353,7 +356,7 @@ remaining backlog after every task.
   ran 20 times each on 3.13 and 3.15, totaling 120 real matches. Unit mode
   skips integration cases; three engine-dependent tests need the project venv.
   These are Claude's recorded results, not a new four-version run by Codex.
-- Coverage currently records **26 DONE / 56 PARTIAL / 9 TODO / 0 DEFERRED**
+- Coverage currently records **27 DONE / 57 PARTIAL / 7 TODO / 0 DEFERRED**
   across **91** requirements. DONE denotes the documented library/tool scope,
   not owner acceptance or an independent security review. Counts and row-level
   gaps live in [REQUIREMENTS_COVERAGE.md](REQUIREMENTS_COVERAGE.md).
@@ -655,10 +658,9 @@ configuration remain BIO-804 work.
    additional languages follow compatibility work, and arbitrary participant
    installs/custom runtimes remain unapproved.
 5. **Tournament operations and deletion:** remaining management screens
-   and cross-store deletion; raw engine point display; queued/
+   and cross-store deletion (archived team delete/restore added in CN-145); raw engine point display; queued/
    cancelable account deletion, historical-roster removal without changed
-   results, captain transfer/no successor (DEC-07), team delete/restore after
-   archive, permanent tournament deletion across every legacy/new package with
+   results, captain transfer/no successor (DEC-07), permanent tournament deletion across every legacy/new package with
    audit retained. Feature match disputes now support private comments/staff
    review/version/idempotency and immutable history; appeals/reopening/outcome
    correction policy remain. CN-089 adds current-scope dashboard notices for
@@ -2700,3 +2702,10 @@ The acceptance run passed locally on Python 3.15.2, JDK 21 and a disposable
 PostgreSQL 18.7 cluster in 82 seconds: registration through two real rounds,
 archive and audit with no open incidents or dead jobs. The permission matrix PR
 is #151, merged into `main` after its hosted checks passed. The 39 open items, nine categories and 91 requirement statuses remain.
+
+## CN-145 continuation evidence
+
+All 226 Django tests (the web acceptance case skipped), 815 backend unit cases
+on Python 3.15.2 with 48 expected integration skips, the production build and 37
+Chromium cases passed. SRD-068 moved to DONE and BIO-REQ-18 to PARTIAL: 27
+DONE, 57 PARTIAL, 7 TODO. The 39 open items and nine categories remain.

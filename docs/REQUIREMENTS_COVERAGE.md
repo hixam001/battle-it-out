@@ -17,11 +17,11 @@ It does **not** provide: users, roles, tournaments, brackets, byes, house bots, 
 
 | Status | Count | Meaning |
 |---|---|---|
-| DONE | 26 | built and tested here (library or tool level), nothing material missing |
-| PARTIAL | 56 | built in part; the gap column says what is still ours to develop |
-| TODO | 9 | not built; no code exists |
+| DONE | 27 | built and tested here (library or tool level), nothing material missing |
+| PARTIAL | 57 | built in part; the gap column says what is still ours to develop |
+| TODO | 7 | not built; no code exists |
 | DEFERRED | 0 | No whole requirement remains deferred; owner activated BIO-REQ-19–23 (CN-028) |
-| **Total** | **91** | 89 requirements are not wholly provided by Battlecode, so they are ours; 65 of the 91 still need development work |
+| **Total** | **91** | 89 requirements are not wholly provided by Battlecode, so they are ours; 64 of the 91 still need development work |
 
 Reading this honestly: the execution libraries and configured service processes exist. CN-028 adds a Django/PostgreSQL feature API, session/scope adapter and React landing/feature console. Many core endpoints, the legacy-store migration, deletion lifecycle, full website/replay flows and production deployment remain open. The five former P2 features are active partial implementations, not five completed launch features. 'DONE' does not mean accepted by the owner or reviewed independently.
 
@@ -84,7 +84,7 @@ Battlecode column: `Provides` we reuse it; `Partly` it does something related th
 | SRD-065 | Deletion request queued while team competes; cancellable | None | **TODO** | BIO-EPIC-06 | - |
 | SRD-066 | Deleted participant removed from rosters; results unchanged | None | **TODO** | BIO-EPIC-06 | - |
 | SRD-067 | Captaincy transfers on captain deletion | None | **TODO** | BIO-EPIC-06 | DEC-07 (no successor) |
-| SRD-068 | Team deletion after archive; Admin-only restore | None | **TODO** | BIO-EPIC-06 | - |
+| SRD-068 | Team deletion after archive; Admin-only restore | None | **DONE** | Archived-only soft delete and Admin restore in the roster library, API and staff screen, with confirmation, reason and audit (CN-145) | Bot file retention at team deletion is `[DECIDE]`; files are retained |
 | SRD-069 | Permanent tournament deletion, Admin only, audit kept | None | **TODO** | BIO-EPIC-06 | - |
 | SRD-070 | Archive deletes replays, keeps results and history | None (engine only writes the replay file) | **PARTIAL** | Serialized purge and staff receipts (CN-012/027/035/066); browser `410` and unchanged results (CN-074); restored-file cleanup and continued maintenance across concurrent archive (CN-079/082/084). Concurrent collectors preserve the first committed replay and its metadata (CN-129). PostgreSQL indexing preserves archive and purge state, including when an archived artifact is restored (CN-131) | Production schedule, worker-output retention, vault backups and target-host restore drill |
 | BIO-REQ-01 | Audit the Battlecode repository and scaffold | None | **DONE** | Docs, handoff, scaffold findings | - |
@@ -104,7 +104,7 @@ Battlecode column: `Provides` we reuse it; `Partly` it does something related th
 | BIO-REQ-15 | Admin and Organizer tournament operations | None | **PARTIAL** | Scoped lifecycle, bracket and audit APIs (CN-028/038/041/042/047). Staff console covers approvals, deadlines, invitations, roster, rounds, teams, archive, incident triage and service counts (CN-055/056/058–068/099). Admins can resume paused matches and revive eligible dead jobs (CN-138) | Full production operations |
 | BIO-REQ-16 | Email and dashboard notifications | None | **PARTIAL** | Feed/preferences/outbox and service wiring (CN-022/023/027), participant API/inbox (CN-030/031), deadline/override/announcement publication (CN-041/052/057), scoped dashboard approval and dispute notices (CN-088/089) | General staff inbox, real provider/channel, production deployment and mandatory security-email policy |
 | BIO-REQ-17 | Participant dashboard, bracket and results views, replay access | Partly (desktop replay client only) | **PARTIAL** | Feature console and participant dashboard/inbox (CN-028/031), scoped bracket, match details and native replay download (CN-054), result notice links (CN-091) | Browser replay player, raw engine score fields and production deployment |
-| BIO-REQ-18 | Team and account deletion lifecycle and retention | None | **TODO** | BIO-EPIC-06 | - |
+| BIO-REQ-18 | Team and account deletion lifecycle and retention | None | **PARTIAL** | Archived team deletion and Admin restore (CN-145) | Account deletion, captain transfer, permanent tournament deletion and retention of private files |
 | BIO-REQ-19 | Public landing and marketing site | None | **PARTIAL** | Public React landing page, competition/rules content, labeled illustration, responsive/keyboard browser verification (BIO-709; CN-028) | Public hosting/deployment, branding acceptance and formal accessibility review |
 | BIO-REQ-20 | Private live match viewing (owner activated; CN-028) | Partly (engine streams to its client) | **PARTIAL** | Original engine numeric snapshots, authenticated per-poll scope, React board and counters, live/baseline and archive tests (CN-028), serialized polling with timeout and stale-state clearing (CN-095), keyboard-accessible board snapshots and tile inspection (CN-101/112), decoded team counts (CN-107), server-side delay status (CN-108) the cheese mine overlay (CN-115) and damaged-frame handling (CN-117) | Production deployment/load/reconnect drills and full upstream viewer overlays/animations |
 | BIO-REQ-21 | Expanded submissions: Python multi-file and curated dependencies first; languages follow compatibility work | Partly (native flat Python module loader) | **PARTIAL** | Native flat-module ZIP validation, aggregate hashes, exact-release biohelpers digest verification and reproducible exports, immutable activation/pins and real-engine trials (BIO-509/510; CN-028/039) | Additional languages remain follow-up compatibility work; further curated dependencies and custom-environment policy are not enabled |

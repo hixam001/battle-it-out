@@ -135,6 +135,8 @@ Canonical paths use a trailing slash, except the CSV export.
 | GET | `/matches/{match_id}/` | Current-scope game and enclosing series result, including pinned version IDs and stored coin flip |
 | GET | `/tournaments/{id}/analytics.csv` | Authorized team CSV with formula escaping |
 | GET | `/tournaments/{id}/teams/{team}/` | Team member/assigned Organizer/Admin profile with verified slots and captain, private/no-store |
+| DELETE | `/tournaments/{id}/teams/{team}/` | Admin/assigned Organizer, archived tournament, confirmation and reason: hide the team from its members |
+| POST | `/tournaments/{id}/teams/{team}/restore/` | Admin only, confirmation and reason |
 | GET/POST | `/tournaments/{id}/teams/{team}/submissions/` | Team-private history with game references; one multipart bot.py or bounded flat ZIP, current captain and stored deadline, idempotent queued validation |
 | GET | `/tournaments/{id}/submissions/{version}/validation/` | Current validation status and ordered check details for a visible version |
 | GET | `/tournaments/{id}/submissions/{version}/download/` | Streams verified source or an exported ZIP after scope checks. Staff reads are audited. Private/no-store. |

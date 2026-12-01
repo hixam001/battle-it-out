@@ -799,6 +799,78 @@ class Views(Base):
         self.assertEqual(G.registered_teams(self.reg, "nope"), [])
 
 
+class TeamDeletion(Base):
+    def archived(self):
+        codes = self.ready()
+        for email, user in (("cap@uni.edu", "u1"), ("two@uni.edu", "u2"), ("bob@uni.edu", "u3")):
+            self.claim(email, codes[email], user=user)
+            G.confirm_email(self.reg, "t1", user, now=self.clock)
+        with self.treg.store.transaction() as state:
+            state["tournaments"]["t1"]["status"] = T.ARCHIVED
+
+    def delete(self, who=ADMIN, team="alpha", reason="withdrew", **kw):
+        return G.delete_team(self.reg, who, "t1", team, reason, confirm=kw.pop("confirm", True), now=self.clock, **kw)
+
+    def restore(self, who=ADMIN, team="alpha"):
+        return G.restore_team(self.reg, who, "t1", team, "mistake", confirm=True, now=self.clock)
+
+    def test_a_deleted_team_gives_no_access_and_keeps_the_roster_and_history(self):
+        self.archived()
+        before = self.entries()
+        out = self.delete()
+        self.assertEqual((out["status"], out["team_id"]), ("deleted", "alpha"))
+        actor = G.actor_for(self.reg, "u1")
+        self.assertEqual((actor.team_ids, actor.captain_of), (frozenset(), frozenset()))
+        self.assertEqual(actor.tournament_ids, frozenset({"t1"}))
+        self.assertEqual(G.registered_teams(self.reg, "t1"), ["beta"])
+        self.assertEqual(G.active_memberships(self.reg, "u1"), [])
+        self.assertEqual(len(G.memberships(self.reg, "u1")), 1)
+        self.assertEqual(G.actor_for(self.reg, "u3").team_ids, frozenset({"beta"}))
+        with self.assertRaises(G.NotFound):
+            G.team_view(self.reg, actor, "t1", "alpha")
+        self.assertIn("deleted_at", G.team_view(self.reg, ADMIN, "t1", "alpha"))
+        self.assertEqual(G.report(self.reg, ADMIN, "t1", now=self.clock)["deleted_teams"], ["alpha"])
+        self.assertEqual(self.entries(), before)
+
+    def test_repeating_delete_keeps_the_first_record_and_restore_returns_access(self):
+        self.archived()
+        first = self.delete()
+        self.clock.t += 100
+        self.assertEqual(self.delete(reason="again"), first)
+        self.assertEqual(G.deleted_teams(self.reg, "t1")["alpha"]["reason"], "withdrew")
+        self.assertEqual(self.restore()["status"], "active")
+        self.assertEqual(self.restore()["status"], "active")
+        self.assertEqual(G.actor_for(self.reg, "u1").captain_of, frozenset({"alpha"}))
+        self.assertEqual(G.registered_teams(self.reg, "t1"), ["alpha", "beta"])
+        actions = [a["action"] for a in self.state()["audit"] if a["action"].startswith("team_")]
+        self.assertEqual(actions, ["team_delete", "team_restore"])
+
+    def test_only_staff_delete_and_only_an_admin_restores(self):
+        self.archived()
+        for who in (PART, ORG_OTHER, None):
+            with self.subTest(who=who), self.assertRaises((G.Forbidden, G.NotFound)):
+                self.delete(who=who)
+        self.assertEqual(self.delete(who=ORG_ASSIGNED)["status"], "deleted")
+        with self.assertRaises(G.Forbidden):
+            self.restore(who=ORG_ASSIGNED)
+        self.assertEqual(self.restore()["status"], "active")
+
+    def test_it_needs_an_archived_tournament_a_known_team_a_reason_and_confirmation(self):
+        codes = self.ready()
+        self.claim("cap@uni.edu", codes["cap@uni.edu"])
+        with self.assertRaises(G.Conflict):
+            self.delete()
+        with self.treg.store.transaction() as state:
+            state["tournaments"]["t1"]["status"] = T.ARCHIVED
+        with self.assertRaises(G.NotFound):
+            self.delete(team="nobody")
+        with self.assertRaises(G.Invalid):
+            self.delete(confirm=False)
+        with self.assertRaises(G.Invalid):
+            self.delete(reason="  ")
+        self.assertEqual(G.deleted_teams(self.reg, "t1"), {})
+
+
 class Purge(Base):
     def test_purge_refuses_unless_confirmed_admin_and_deleted(self):
         codes = self.ready()
