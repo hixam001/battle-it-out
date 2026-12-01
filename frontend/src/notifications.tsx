@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, api } from "./api";
+import { AccountDeletion } from "./account-deletion";
 import { matchPath } from "./results";
 
 type Notice = {
@@ -259,6 +260,7 @@ export function AccountSettings() {
       <div className="workspace-heading"><h1>Account settings</h1></div>
       {blocked ? <section className="panel"><p role="alert">{NO_ACCESS}</p></section>
         : <EmailPreference onDenied={onDenied} />}
+      <AccountDeletion />
     </>
   );
 }

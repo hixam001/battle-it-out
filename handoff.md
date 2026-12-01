@@ -2604,3 +2604,19 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   build and 37 Playwright cases passed.
 - SRD-068 is DONE and BIO-REQ-18 PARTIAL. Permanent tournament deletion and
   account deletion remain.
+
+- PR #153 merged into `main` after hosted checks passed.
+
+### 2026-12-01 — BIO-608 Participant account deletion
+
+- Started `BIO-608-account-deletion` after the team deletion work and rebased it
+  onto merged `main`.
+- Added `removal_blockers`/`remove_account`, `forget_recipient`, the
+  `AccountDeletion` model (migration `0013`), the request routes, the
+  processing command and the Account settings panel.
+- Decisions (CN-146): interim meaning of competing, lowest member number
+  succeeds, no-successor requests held (DEC-07), account row anonymised.
+- 233 Django tests, 820 backend unit cases (48 expected skips), the frontend
+  build and 38 Playwright cases passed.
+- Open: deployed schedule, held-request screen, permanent tournament deletion
+  and retention of participant-written text.

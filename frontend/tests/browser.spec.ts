@@ -1580,3 +1580,26 @@ test("an Organizer deletes an archived team and only an Admin restores it", asyn
     await member.close();
   }
 });
+
+test("a competing participant queues account deletion by keyboard and cancels it", async ({ page, useSession }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await useSession(page, "captain-a");
+  await page.goto("/account/settings");
+  const panel = page.getByRole("region", { name: "Delete account" });
+  const request = panel.getByRole("button", { name: "Request deletion" });
+  await expect(request).toBeDisabled();
+  await panel.getByRole("checkbox", { name: "I want to delete my account" }).focus();
+  await page.keyboard.press("Space");
+  await request.focus();
+  await page.keyboard.press("Enter");
+  await expect(panel.getByRole("status")).toHaveText("Deletion requested.");
+  await expect(panel.getByRole("heading", { name: "Delete account" })).toBeFocused();
+  await expect(panel.getByText(/^Waiting while your team competes in /)).toBeVisible();
+  await page.reload();
+  await expect(panel.getByText(/^Waiting while your team competes in /)).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: test.info().outputPath("deletion-queued-mobile.png"), fullPage: true });
+  await panel.getByRole("button", { name: "Cancel deletion request" }).click();
+  await expect(panel.getByRole("status")).toHaveText("Deletion request cancelled.");
+  await expect(request).toBeDisabled();
+});

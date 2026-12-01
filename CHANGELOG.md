@@ -6,6 +6,10 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- **Account deletion (BIO-608, CN-146)** queues a participant's request while
+  their team competes, transfers captaincy and removes personal records while
+  keeping results.
+
 - **Archived team deletion (BIO-609, CN-145)** lets staff delete a team after
   archive and an Admin restore it, keeping results and audit.
 

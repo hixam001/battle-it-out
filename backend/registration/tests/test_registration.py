@@ -871,6 +871,68 @@ class TeamDeletion(Base):
         self.assertEqual(G.deleted_teams(self.reg, "t1"), {})
 
 
+class AccountRemoval(Base):
+    def places(self, status=T.COMPLETED):
+        codes = self.ready()
+        for email, user in (("cap@uni.edu", "u1"), ("two@uni.edu", "u2"), ("bob@uni.edu", "u3")):
+            self.claim(email, codes[email], user=user)
+            G.confirm_email(self.reg, "t1", user, now=self.clock)
+        self.status(status)
+
+    def status(self, value):
+        with self.treg.store.transaction() as state:
+            state["tournaments"]["t1"]["status"] = value
+
+    def remove(self, user, lost=()):
+        return G.remove_account(self.reg, user, eliminated=lambda t, k: k in lost, now=self.clock)
+
+    def blockers(self, user, lost=()):
+        return G.removal_blockers(self.reg, user, eliminated=lambda t, k: k in lost)
+
+    def test_a_competing_team_blocks_until_it_is_eliminated_or_the_tournament_ends(self):
+        self.places(T.OPEN)
+        self.assertEqual(self.blockers("u2"), {"competing": ["t1"], "no_successor": []})
+        with self.assertRaises(G.StillNeeded):
+            self.remove("u2")
+        self.status(T.RUNNING)
+        self.assertEqual(self.blockers("u2", lost=("beta",))["competing"], ["t1"])
+        self.assertEqual(self.blockers("u2", lost=("alpha",))["competing"], [])
+        for ended in (T.COMPLETED, T.ARCHIVED):
+            self.status(ended)
+            self.assertEqual(self.blockers("u2")["competing"], [])
+        self.assertEqual(len(self.entries()), 3)
+
+    def test_removal_leaves_no_placeholder_code_or_email_and_repeats_safely(self):
+        self.places()
+        self.assertEqual(self.remove("u2"), {"entries": 1, "captaincies": 0})
+        self.assertEqual(sorted(self.entries()), ["bob@uni.edu", "cap@uni.edu"])
+        self.assertNotIn("two@uni.edu", json.dumps(self.state()))
+        self.assertEqual({c["entry_id"] for c in self.state()["tournaments"]["t1"]["codes"].values()},
+                         {e["id"] for e in self.entries().values()})
+        self.assertEqual(self.remove("u2"), {"entries": 0, "captaincies": 0})
+        self.assertEqual(G.memberships(self.reg, "u2"), [])
+
+    def test_captaincy_passes_to_the_lowest_verified_member(self):
+        self.places()
+        self.assertEqual(self.remove("u1"), {"entries": 1, "captaincies": 1})
+        self.assertEqual(G.actor_for(self.reg, "u2").captain_of, frozenset({"alpha"}))
+        self.assertIn("captain_transfer", [a["action"] for a in self.state()["audit"]])
+
+    def test_a_captain_nobody_can_succeed_is_held(self):
+        self.places()
+        self.assertEqual(self.blockers("u3")["no_successor"], [{"tournament_id": "t1", "team_id": "beta"}])
+        with self.assertRaises(G.StillNeeded):
+            self.remove("u3")
+        self.assertIn("bob@uni.edu", self.entries())
+
+    def test_an_unclaimed_entry_with_the_same_email_is_removed_too(self):
+        self.places()
+        self.tournament("t2")
+        self.imp([row("two@uni.edu", "gamma", "Gamma", 1, "member")], tid="t2")
+        self.assertEqual(self.remove("u2")["entries"], 2)
+        self.assertEqual(self.entries("t2"), {})
+
+
 class Purge(Base):
     def test_purge_refuses_unless_confirmed_admin_and_deleted(self):
         codes = self.ready()

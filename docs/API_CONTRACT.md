@@ -202,24 +202,30 @@ for other accounts. The route returns `401` without a session and uses
 `Cache-Control: private, no-store`. Access revisions and multiple role grants
 remain tied to the global role policy.
 
-### POST `/me/deletion-request`
+### GET `/me/deletion-request/`
+
+**Purpose:** Current deletion request (BIO-608 / CN-146).\
+**Access:** Participant.\
+**Success:** `{"status":"none"}`, or `queued`, `held`, `scheduled` or
+`executing` with `requested_at`, `can_cancel`, `competing_tournaments` and
+`teams_without_successor`.
+
+### POST `/me/deletion-request/`
 
 **Purpose:** Request account deletion.\
-**Access:** Participant.\
+**Access:** Participant, with session CSRF.\
 **Request:** `{"confirm":true}`\
-**Success:**
-`{"status":"queued","execute_after":"...","can_cancel":true}` or
-`{"status":"scheduled","execute_after":"..."}`.\
-**Rules:** If team actively competing, queue until
-elimination/tournament end.\
-**Errors:** `403`, `409`.
+**Success:** the request as above. Repeating returns the unfinished request.\
+**Rules:** `queued` while the team competes; `held` for a captain nobody can
+succeed (DEC-07); otherwise `scheduled` for the next processing run.\
+**Errors:** `400`, `403`.
 
-### DELETE `/me/deletion-request`
+### DELETE `/me/deletion-request/`
 
 **Purpose:** Cancel a pending deletion request.\
 **Access:** Requesting participant only.\
 **Success:** `{"status":"cancelled"}`.\
-**Errors:** `409` if already executed/not cancellable.
+**Errors:** `409` if there is no pending request or execution has started.
 
 ### 2.1 Identity and authorization rules --- BIO-406
 

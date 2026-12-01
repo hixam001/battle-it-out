@@ -103,6 +103,20 @@ class Receipt(models.Model):
     class Meta:
         constraints = [models.UniqueConstraint(fields=['user', 'key'], name='one_request_receipt')]
 
+class AccountDeletion(models.Model):
+    """A participant's request to delete their account (SRD-065). One unfinished request per account."""
+    PENDING, EXECUTING, EXECUTED, CANCELLED = 'pending', 'executing', 'executed', 'cancelled'
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    status = models.CharField(max_length=16, default=PENDING, choices=[
+        (value, value.title()) for value in (PENDING, EXECUTING, EXECUTED, CANCELLED)])
+    requested_at = models.DateTimeField(auto_now_add=True)
+    finished_at = models.DateTimeField(null=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(
+            fields=['user'], condition=Q(status__in=('pending', 'executing')), name='one_unfinished_account_deletion')]
+
+
 class LoginAttempt(models.Model):
     key = models.CharField(max_length=64, db_index=True)
     at = models.DateTimeField(auto_now_add=True)

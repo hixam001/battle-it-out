@@ -16,8 +16,8 @@ tournament ID, official email, invitation code and a new password. Then open the
 verification link and enter the same password. A link lasts 48 hours, and
 registering again with the same password creates a new one. Until email delivery
 is configured, your Organizer delivers the link. Ask your Organizer for
-password help or a roster correction. Password recovery and account deletion
-are planned account features.
+password help or a roster correction. Password recovery is a planned account
+feature.
 
 Choose your tournament from **Tournament**. You can see only the tournaments
 where your registration or assignment grants access. **Dashboard** shows the
@@ -108,7 +108,12 @@ series and its last game. The link follows your current team access.
 the same email control. The inbox is available to linked participant accounts
 and includes past notices. Dashboard notices stay
 available when email is disabled. Email delivery depends on the event's provider
-configuration. Self-service account requests and deletion are planned.
+configuration.
+
+**Account settings** also lets you request account deletion and cancel it before
+it runs. The request waits while your team is competing. If you captain a team
+and no other registered member can take over, it waits for your Organizer.
+Deletion removes your roster place and notices; match results stay.
 
 ## 5. For Organizers
 

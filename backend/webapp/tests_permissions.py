@@ -33,6 +33,7 @@ TOURNAMENT_ADMIN = 'tournament-admin'  # Admin only, addressed through a tournam
 TEAM = 'team'              # one team's members and tournament staff
 RECIPIENT = 'recipient'    # a linked participant's own inbox
 ORGANIZER = 'organizer'    # accounts with the Organizer role
+PARTICIPANT = 'participant'  # participant accounts, about themselves
 
 CONFIRM = {'confirm': True, 'reason': 'Matrix fixture'}
 ACCESS = {**CONFIRM, 'expected_version': 1}
@@ -51,6 +52,7 @@ ROUTES = {
         'tournament_id': 'cup', 'email': 'nobody@uni.edu', 'invitation_code': 'x', 'password': PASSWORD}}),
     'api/v1/auth/verify-email/': (PUBLIC, {'POST': {'token': 'x', 'password': PASSWORD}}),
     'api/v1/me/': (SESSION, {'GET': None}),
+    'api/v1/me/deletion-request/': (PARTICIPANT, {'GET': None, 'POST': {'confirm': True}, 'DELETE': {}}),
     'api/v1/dependencies/': (PUBLIC, {'GET': None}),
     'api/v1/tournaments/': (SESSION, {'GET': None, 'POST': {
         'name': 'Matrix', 'description': '', 'registration_deadline': '2099-01-01T00:00:00Z',
@@ -283,12 +285,12 @@ class PermissionMatrix(TestCase):
             self.assertEqual(self.stored(), before)
 
     def test_unrelated_accounts_are_refused_everything_beyond_their_own_account(self):
-        self.refused(self.outsider, {PUBLIC, SESSION}, label='outsider')
+        self.refused(self.outsider, {PUBLIC, SESSION, PARTICIPANT}, label='outsider')
         session = self.browser(self.outsider)
         self.assertEqual(self.send(session, 'api/v1/tournaments/', 'GET', None).json()['items'], [])
 
     def test_team_members_are_refused_staff_and_admin_operations(self):
-        self.refused(self.a, {PUBLIC, SESSION, MEMBER, TEAM, RECIPIENT}, label='captain')
+        self.refused(self.a, {PUBLIC, SESSION, PARTICIPANT, MEMBER, TEAM, RECIPIENT}, label='captain')
         response = self.send(self.browser(self.a), 'api/v1/tournaments/', 'POST', ROUTES['api/v1/tournaments/'][1]['POST'])
         self.assertEqual(response.status_code, 403, detail(response))
 
@@ -312,7 +314,8 @@ class PermissionMatrix(TestCase):
 
     def test_the_intended_role_can_read_each_route(self):
         """The refusals above mean something only if the right account gets through."""
-        readers = {PUBLIC: self.a, SESSION: self.a, MEMBER: self.a, TEAM: self.a, RECIPIENT: self.a,
+        readers = {PUBLIC: self.a, SESSION: self.a, PARTICIPANT: self.a, MEMBER: self.a, TEAM: self.a,
+                   RECIPIENT: self.a,
                    STAFF: self.org, ORGANIZER: self.org, ADMIN: self.admin, TOURNAMENT_ADMIN: self.admin}
         sessions = {}
         for route, method, body, access in operations():

@@ -1628,3 +1628,26 @@ Decisions from the owner that change or narrow what the requirement documents (P
   is complete. Retention of bot files at team deletion stays `[DECIDE]`.
 - **D3:** restore also takes confirmation and a reason for the audit record.
 - Not built: permanent tournament deletion and account deletion.
+
+## CN-146 — Participant account deletion (2026-12-01)
+
+- **BIO-608 / SRD-065..067:** `GET`, `POST` and `DELETE`
+  `/api/v1/me/deletion-request/` and the Account settings panel request, show
+  and cancel deletion. `process_account_deletions` executes eligible requests.
+- **D1 (interim): “competing”** is a verified place in an approved or open
+  tournament, or in a running one while the team has lost no recorded match.
+  Completed, archived and deleted tournaments, and deleted teams, do not block.
+- **D2:** a captain with another verified member passes the captaincy to the
+  lowest member number. With no such member the request is **held**; that case
+  is still DEC-07 and nothing is removed.
+- **D3:** execution removes the account's roster entries and their codes,
+  unclaimed entries with the same email, the inbox, queued email and
+  preference, the account link and request receipts. The account row is renamed
+  `deleted-account-{id}`, loses its email, name and password and is disabled.
+- **D4:** match results, brackets, bot files, disputes and append-only audit
+  records stay and refer to pseudonymous identifiers. Free text a participant
+  wrote in a dispute is retained with that history.
+- No grace period is defined: an eligible request can be cancelled until the
+  command runs. The response carries no `execute_after`.
+- Not built: a deployed schedule for the command, an Admin screen for held
+  requests, staff account deletion and permanent tournament deletion.
