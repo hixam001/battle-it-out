@@ -225,6 +225,11 @@ function TeamSubmissions({ cup, team, captain, refreshTournament }: {
             !captain ? <p>Only the team captain can upload a bot.</p> : (
               <>
                 <p>Upload <code>bot.py</code> or a flat Python ZIP bundle. The entry point is <code>turn()</code>.</p>
+                <p>
+                  Replays keep the text your bot passes to <code>set_indicator_string</code> and{" "}
+                  <code>set_timeline_marker</code>. Other participants can download replays until the tournament
+                  is archived.
+                </p>
                 <form onSubmit={upload}>
                   <label className="file-label">
                     Python bot or bundle

@@ -53,6 +53,10 @@ Organizer for help with a permission error. Other teams' source stays private.
 
 ## 3. Follow games and request review
 
+Replays are shared within a tournament until archive. Any text your bot passes
+to `set_indicator_string` or `set_timeline_marker` is visible to whoever
+downloads them. Your source, `log()` output and tracebacks are not in a replay.
+
 - **Match room** shows recorded matches and private live numeric boards when
   board data is available. It marks delays and retries a stalled request.
   Team cards show live kings and rats, cheese reserve, transfers and cat damage.

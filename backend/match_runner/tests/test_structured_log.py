@@ -6,6 +6,7 @@ setup_env.py, Gradle offline and bubblewrap.
 
     BIO_INTEGRATION=1 python3 -m unittest backend.match_runner.tests.test_structured_log -v
 """
+import gzip
 import json
 import os
 import shutil
@@ -397,7 +398,7 @@ class MatchesProduceLogs(unittest.TestCase):
         cls.bots = Path(cls.tmp.name) / "bots"
         cls.bots.mkdir()
         shutil.copytree(EXAMPLE_BOT, cls.bots / "examplefuncsplayer_py")
-        for name in ("inject_py", "injectexc_py", "crash_py", "badparam_py"):
+        for name in ("inject_py", "injectexc_py", "crash_py", "badparam_py", "replaytext_py"):
             shutil.copytree(HERE / "bots" / name, cls.bots / name)
         cls.py = L.resolve_python(None, None, L.load_lock())
 
@@ -409,6 +410,17 @@ class MatchesProduceLogs(unittest.TestCase):
         out = Path(tempfile.mkdtemp(prefix="bio-test-", dir=self.tmp.name))
         r = L.run_match(L.DEFAULT_SCAFFOLD, self.py, self.bots, a, b, "DefaultSmall", out, 90, True, True, **kw)
         return r, M.read_jsonl(r["structured_log"]["path"])
+
+    def test_a_replay_carries_only_indicator_and_timeline_text_from_a_bot(self):
+        # Every tournament participant may download a replay until archive, so what it holds is public to them.
+        r, _ = self.match("replaytext_py", "examplefuncsplayer_py")
+        self.assertEqual(r["classification"], "normal", r)
+        replay = gzip.decompress(Path(r["replay"]).read_bytes())
+        for shared in (b"MARKINDICATOR", b"MARKTIMELINE"):
+            self.assertIn(shared, replay)
+        for private in (b"MARKSOURCECOMMENT", b"MARKVARIABLE", b"MARKSOURCELITERAL", b"MARKLOG", b"MARKEXCEPTION",
+                        b"Traceback", str(self.tmp.name).encode(), str(L.HERE.parents[1]).encode(), b"/home/"):
+            self.assertNotIn(private, replay)
 
     def test_normal_match_log(self):
         r, ev = self.match("examplefuncsplayer_py", "examplefuncsplayer_py", match_id="M-1", attempt=3,

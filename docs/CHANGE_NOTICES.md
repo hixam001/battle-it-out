@@ -1834,3 +1834,20 @@ recommended, or the action is the owner's.
   team profile. The participant sees which teams will lose their captain.
 - A team becomes active again if staff add a member while the roster is
   editable.
+
+## CN-156 — What replays disclose (2026-12-01)
+
+- **BIO-305, review approved in CN-154 (item 29):** a replay recorded with
+  engine 1.2.6 holds team names, the map, the game, and bot-supplied indicator
+  strings and timeline markers. A probe match found no source text, comments,
+  literals, `log()` output, exception text or host paths in it.
+- Every verified participant of a tournament can download any of its replays
+  until archive (PRD 6.4), so those two strings are readable by opponents.
+- Replays are left as the engine writes them. The upload screen, bot policy and
+  user guide now say so. A real-engine test fails if the disclosed set changes
+  for the probed channels.
+- Not checked: indicator dots and lines (numbers and positions only in the API),
+  squeaks and shared-array values, other engine versions, and a binary
+  field-by-field review of the replay format.
+- Owner option: strip or withhold the two text fields. That would rewrite the
+  engine artifact and is not built.
