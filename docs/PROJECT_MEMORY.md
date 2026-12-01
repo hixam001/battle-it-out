@@ -22,6 +22,13 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- **Checkpoint 2026-12-01:** PRs #149–#162 (CN-141 to CN-153) merged into
+  `main` at `028555f`, with no open PRs. On that code: 238 Django tests
+  including the real-engine web acceptance run with no skips, 827 backend unit
+  cases on Python 3.15.2 (49 integration skips), the frontend build and 41
+  Chromium cases passed. Per-entry notes below that omit a merge line are
+  covered by this one. One earlier `main` engine run (merge of #152) failed on
+  an HTTP 429 from Maven Central while resolving dependencies.
 - BIO-205 / CN-153 fixes a fairness defect (SR-07): a badly typed move could get
   the sender's opponent forfeited. Engine exceptions are now staff evidence.
 - BIO-604 / CN-152 lists unfinished and held deletion requests on Operations.
@@ -581,9 +588,9 @@ configuration remain BIO-804 work.
 
 1. **Backend foundation (epic 04):** full schema/migrations and replacement
    of legacy JSON stores; pagination/global idempotency/concurrency, remaining
-   core routes and dependency readiness/production health monitoring; public
-   invitation-linked account registration, verification
-   email, password recovery and account lifecycle; global user/role/assignment
+   core routes and dependency readiness/production health monitoring;
+   verification email delivery, password recovery and the remaining account
+   lifecycle (registration CN-141 and deletion CN-146 exist); global user/role
    API and role-composition/revision/last-Admin policy; unified permanent audit
    and production private file delivery. Django/DRF, PostgreSQL and React/TS are
    approved; hosting/email/object storage and other production choices are not.
@@ -619,7 +626,9 @@ configuration remain BIO-804 work.
 2. **Service operation:** deploy/supervise the CN-027/028 worker, maintenance,
    email, alert and web processes; approve/implement real email/Admin adapters;
    target-host restart/outage drills; pinned worker/container image and runtime
-   digest; secure production database/configuration/TLS. The systemd template is
+   digest; secure production database/configuration/TLS. The whole-tournament
+   web acceptance run (CN-144) has no CI step until its workflow change is
+   pushed with a `workflow`-scoped credential. The systemd template is
    validated syntax, not deployed supervision. One-host/fixed-port assumptions,
    the nonrenewed 2400-second match-attempt lease and final automatic
    retry-cap policy remain. CN-138 uses Admin-only manual recovery.
@@ -675,12 +684,13 @@ configuration remain BIO-804 work.
    (BIO-510). More packages require source and module collision review and pins,
    additional languages follow compatibility work, and arbitrary participant
    installs/custom runtimes remain unapproved.
-5. **Tournament operations and deletion:** remaining management screens
-   and cross-store deletion (archived team delete/restore added in CN-145, participant account deletion in
-   CN-146); raw engine point display; queued/
-   deployed deletion schedule and held-request screen, no-successor captains
-   (DEC-07), permanent tournament deletion across every legacy/new package with
-   audit retained. Feature match disputes now support private comments/staff
+5. **Tournament operations and deletion:** remaining management screens;
+   raw engine point display; a deployed account deletion schedule; captains
+   with no successor (DEC-07); staff account deletion; and permanent tournament
+   deletion across every legacy and new store with audit retained (proposed in
+   CN-150, awaiting D1–D5). Archived team delete/restore (CN-145), participant
+   account deletion (CN-146) and the Admin view of held requests (CN-152)
+   exist. Feature match disputes now support private comments/staff
    review/version/idempotency and immutable history; appeals/reopening/outcome
    correction policy remain. CN-089 adds current-scope dashboard notices for
    new filings and team review updates. The Admin operations reader
@@ -754,7 +764,7 @@ configuration remain BIO-804 work.
    verifies archive purge while the map catalogue is unavailable.
    Production retention of worker-side artifacts, raw native
    indicator text review and browser playback remain open.
-8. **Website and launch:** remaining registration/account lifecycle,
+8. **Website and launch:** password recovery and remaining account screens,
    incident controls, browser replay playback and remaining
    Admin mutation screens. Public landing and the private
    live/analytics/submission/dispute/operations console now exist. CN-053 adds
@@ -766,6 +776,7 @@ configuration remain BIO-804 work.
    CN-112 adds keyboard inspection of terrain and occupants at a coordinate.
    CN-103 adds browser checks for staff deadline entry across a clock change.
    CN-119 fixes automated contrast, target size and incident table focus.
+   CN-148 adds automated checks of the account, team and assignment screens.
    Manual accessibility checks remain open.
    Branding,
    usability, formal accessibility/nonvisual play-by-play and full FLOW-01–08
@@ -793,7 +804,8 @@ Waiting on the owner as of 2026-12-01: DEC-07 (captain without a successor now
 blocks real deletion requests, CN-146/149), CN-150 D1–D5 for permanent
 tournament deletion, and the `workflow` scope needed to push the web
 acceptance CI step. Interim defaults to review: CN-141 D1–D5, CN-145 D1–D3,
-CN-146 D1–D4.
+CN-146 D1–D4, and CN-153 D1 (nobody is charged when the engine's exception
+contradicts the runner that ended first).
 
 The owner will handle the Supabase migration and email integration later.
 Prioritize finishing local backlog items that can use the current stack.
