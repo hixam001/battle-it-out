@@ -6,6 +6,10 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- **Participant registration API (BIO-405 / BIO-502, CN-141)** claims a roster
+  entry with an official email and invitation code, then activates the account
+  after email verification.
+
 - **Organizer assignment API (BIO-406, CN-140)** lets Admins list, grant and
   revoke tournament assignments with revision checks, history and audit.
 

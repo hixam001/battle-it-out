@@ -654,7 +654,7 @@ def _membership(entry: dict) -> dict:
 
 
 def claim(reg: Registration, tournament_id: str, email: str, code: str, user_id: str, *, source: str | None = None,
-          now: Callable[[], float] = time.time) -> dict:
+          admit: Callable[[], None] | None = None, now: Callable[[], float] = time.time) -> dict:
     """Register with the official email and a code (`POST /auth/register`, the roster half). `user_id` is the
     account the caller has just created (or will create: retrying with the same user is safe).
 
@@ -664,7 +664,10 @@ def claim(reg: Registration, tournament_id: str, email: str, code: str, user_id:
     code. Only the right pair gets a different answer: a revoked code is `CodeUnavailable`, a code used by
     another account `AlreadyRegistered`. The same account repeating a successful claim gets the same result.
     A success consumes the code, binds the account to the entry, and locks the entry; the member counts as
-    registered after `confirm_email`."""
+    registered after `confirm_email`.
+
+    `admit` is the account layer's own check. It runs only for a right pair, before anything changes (and before a
+    repeated claim is answered); whatever it raises refuses the claim and leaves the code unused."""
     tid = _tid(tournament_id)
     email = normalize_email(email)
     user = _user(user_id)
@@ -699,11 +702,15 @@ def claim(reg: Registration, tournament_id: str, email: str, code: str, user_id:
             refusal = CodeUnavailable("this code is no longer valid; ask the Organizer or an Admin")
         elif match["status"] == CONSUMED:
             if entry["user_id"] == user:
+                if admit is not None:
+                    admit()
                 return {**_membership(entry), "tournament_id": tid}
             refusal = AlreadyRegistered("this code has already been used")
         elif any(o["user_id"] == user for o in bucket["entries"].values()):
             refusal = AlreadyRegistered("this account already belongs to this tournament")
         else:
+            if admit is not None:
+                admit()
             match.update({"status": CONSUMED, "consumed_at": _iso(t)})
             entry.update({"status": PENDING, "user_id": user, "locked_at": _iso(t), "version": entry["version"] + 1})
             _audit(state, t, user, "register_claim", tid, entry=entry["id"], code=match["id"], team=entry["team_key"])

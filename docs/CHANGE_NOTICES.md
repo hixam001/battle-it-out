@@ -1550,3 +1550,27 @@ Decisions from the owner that change or narrow what the requirement documents (P
   is nothing to revoke.
 - User and role administration, the role-removal cascade, assignment cleanup on
   tournament deletion, a console screen and last-Admin protection remain open.
+
+## CN-141 — Public participant registration and email verification (2026-12-01)
+
+- **BIO-405 / BIO-502:** `POST /api/v1/auth/register/` claims the official roster
+  entry and creates an inactive account. `POST /api/v1/auth/verify-email/`
+  completes it. Both need session CSRF. See API_CONTRACT §2.
+- **D1:** registration takes `tournament_id` with the email, code and password.
+  Codes and roster entries belong to one tournament.
+- **D2:** verification takes the token **and the password chosen at
+  registration**. A person who learns a code cannot have their password
+  activated by the real owner opening the link.
+- **D3:** the account name is the lower-case official email. A verified account
+  joins a later tournament at once after its password is confirmed.
+- **D4 (interim):** a link is valid for 48 hours and stops working after a
+  password change. Registering again with the same password sends a new link.
+- **D5:** no email provider is chosen. `BIO_VERIFICATION_SENDER` names an
+  optional sender function. Without it the account stays pending, and an
+  operator can run `verification_link` and deliver the result to the official
+  address.
+- Staff, suspended and ambiguous accounts are refused without using the code.
+  Password checks during registration share the sign-in failure limit.
+- Not built: password recovery (DEC-13), resetting a pending claim whose
+  password is unknown, a real email provider, and removal of abandoned pending
+  accounts.

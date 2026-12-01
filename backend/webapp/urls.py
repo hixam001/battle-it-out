@@ -13,11 +13,14 @@ from . import match_logs
 from . import announcements
 from . import operations
 from . import assignments
+from . import accounts
 urlpatterns = [
     path('api/v1/health/', V.health),
     path('api/v1/ready/', V.readiness),
     path('api/v1/auth/session/', V.session), path('api/v1/auth/login/', V.login_view),
     path('api/v1/auth/logout/', V.logout_view),
+    path('api/v1/auth/register/', accounts.register),
+    path('api/v1/auth/verify-email/', accounts.verify_email),
     path('api/v1/me/', V.profile),
     path('api/v1/tournaments/', tournament_lifecycle.tournaments),
     path('api/v1/organizer/approval-notices/', tournament_lifecycle.approval_notices),

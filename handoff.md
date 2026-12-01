@@ -2532,3 +2532,19 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Updated the contract, data model, guides, coverage, test plan, Jira, CN-140,
   changelog and memory. The 39 open items and nine categories remain, including
   user and role administration, deletion cleanup and an assignment console.
+
+### 2026-12-01 — BIO-405 / BIO-502 Public registration and email verification
+
+- Started `BIO-405-public-registration` from merged `16b3cfa` (PR #148).
+- Added `/auth/register/` and `/auth/verify-email/`, the `AccountVerification`
+  model (migration `0012`), the shared password limiter module, the
+  `verification_link` operator command and the optional
+  `BIO_VERIFICATION_SENDER` hook. Email sign-in now ignores letter case.
+- Decisions (CN-141): tournament ID in the request, password required again at
+  verification, 48-hour interim link, no provider chosen.
+- Django passed all 213 tests with system and migration checks. The backend ran
+  811 cases on Python 3.15.2 with 48 expected integration skips.
+- Risks: a pending claim whose password is lost has no reset tool, abandoned
+  accounts are not removed, and the source limit trusts the connection address.
+- Updated the contract, data model, guides, coverage, test plan, Jira, CN-141,
+  changelog and memory. The 39 open items and nine categories remain.
