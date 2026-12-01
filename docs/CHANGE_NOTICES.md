@@ -1851,3 +1851,19 @@ recommended, or the action is the owner's.
   field-by-field review of the replay format.
 - Owner option: strip or withhold the two text fields. That would rewrite the
   engine artifact and is not built.
+
+## CN-157 — User and role administration (2026-12-01)
+
+- **BIO-406, CN-026 D1–D3 approved in CN-154:** Admins list accounts and replace
+  the single role. Role changes serialise on one PostgreSQL advisory lock, check
+  `access_version`, and write their audit event in the same transaction.
+- Removing the Organizer role revokes every active assignment and advances each
+  tournament's revision; restoring it restores nothing. The last active Admin
+  cannot lose the role.
+- The roster link of a participant account is kept across role changes; only a
+  verified roster membership grants participant access.
+- Accounts that are pending, suspended, deleted or awaiting deletion are
+  refused. Summaries add `username` to the proposed fields.
+- Not built: an account screen, account creation or suspension over the API,
+  assignment cleanup on tournament deletion, and a last-Admin safeguard for
+  operator commands.

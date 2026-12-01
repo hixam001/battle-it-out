@@ -2739,3 +2739,13 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   opponents; source, logs, exceptions and paths were absent.
 - Added a real-engine test, an upload-screen notice and policy wording. Dots,
   lines, squeaks and shared arrays were not probed.
+
+### 2026-12-01 — BIO-406 User and role administration
+
+- Started `BIO-406-role-administration` after the replay review.
+- Added `/users/`, `/roles/`, role replacement, `UserAccess` (migration `0014`)
+  and `access_version` on `/me/`.
+- The two-Admin race test failed five of five times without the role lock and
+  passed five of five with it.
+- Open: account screen, assignment cleanup on deletion, operator-command
+  safeguard. BIO-406 is implemented locally (22 scopes, 37 open).

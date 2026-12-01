@@ -254,6 +254,12 @@ creation retries without a current assignment. The session tests confirm
 hidden responses after revocation and successful retry after an interrupted
 initial assignment write.
 
+CN-157 executes AC-02, AC-04, AC-05, AC-06 (two Admins stepping down at once on
+PostgreSQL), AC-11 and the role part of AC-13, with one role per account; AC-01
+is covered by the route matrix. AC-03 rests on strict request fields, and AC-12
+and AC-14 on the existing registration and submission tests. AC-11's grant race
+is serialised by the account row lock and has no dedicated concurrent test.
+
 CN-140 executes the assignment parts of AC-07, AC-08, AC-09 and AC-13 over the
 Django API: grant, no-op, retry, revoke and reassignment; hidden and forbidden
 requests; cross-tournament, ineligible and deleted targets; and rollback when the

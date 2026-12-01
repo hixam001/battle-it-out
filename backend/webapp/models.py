@@ -31,6 +31,12 @@ class OrganizerAssignment(models.Model):
         constraints = [models.UniqueConstraint(fields=['user', 'tournament_id'], condition=Q(active=True), name='one_live_assignment')]
 
 
+class UserAccess(models.Model):
+    """Revision of one account's role grant, compared with `expected_version` on replacement."""
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, primary_key=True)
+    version = models.PositiveIntegerField(default=1)
+
+
 class TournamentAccess(models.Model):
     tournament_id = models.CharField(max_length=128, primary_key=True)
     version = models.PositiveIntegerField(default=1)

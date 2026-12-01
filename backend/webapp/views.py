@@ -36,7 +36,7 @@ from backend.tournaments import tournaments as T
 from . import attempts
 from . import domain as D
 from . import results as Results
-from .models import AuditEvent, Dispute, DisputeEvent, Receipt
+from .models import AuditEvent, Dispute, DisputeEvent, Receipt, UserAccess
 
 
 def private(body, status=200):
@@ -140,6 +140,7 @@ def profile(request):
         'id': request.user.pk,
         'username': request.user.username,
         'roles': [who.role],
+        'access_version': UserAccess.objects.filter(user=request.user).values_list('version', flat=True).first() or 1,
         'memberships': [],
         'organizer_tournament_ids': [],
         'notification_preferences': None,
