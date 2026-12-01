@@ -6,6 +6,10 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Fixed
 
+- **Unfair forfeit (BIO-205, CN-153):** a bot sending a badly typed move could
+  occasionally get its opponent recorded as the loser. Java engine errors also
+  no longer appear in a team's own output.
+
 - **Team membership reads (BIO-609)** use one registration snapshot, so a
   concurrent tournament purge can no longer raise a server error.
 

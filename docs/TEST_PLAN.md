@@ -800,6 +800,13 @@ real provider ran.
 HTTP checks cover each waiting state, the held team list without contact data
 and the truncation flag. The browser reads the queued count as Admin.
 
+### Engine exceptions and blame (BIO-205 / CN-153)
+
+Decision-table tests cover agreement, conflict, shared team names, unknown
+threads and unaffected router verdicts. Real matches with a hostile bot assert
+that the opponent is never charged, on both sides. Repeat stress runs after a
+change to this logic: at least 20 per side on two Python versions.
+
 ### Structured match log view (BIO-705 / CN-071)
 
 The browser opens a selected game's log, checks the latest recorded attempt,

@@ -16,7 +16,8 @@ engineer's default under the owner's delegation (docs/CHANGE_NOTICES.md CN-007) 
 Trust: bot-written text reaches the log only through the engine's own `log(...)` output. The router
 rewrites every line break in that text (sandbox.py `sanitise_text`), so a line that starts with
 `[A: #3@2] ` is the engine writing for robot 3 of team A and a line that starts with `[server` is the
-engine itself. A bot cannot start a line of either kind. That is what `parse_server_log` relies on.
+engine itself. A bot cannot start a line of either kind. That is what `parse_server_log` relies on. A line starting
+`Exception in thread "` is likewise the Java server's own and starts a staff entry (SR-06).
 
 Redaction (`Redactor`) is best effort: known host paths, home directories, e-mail addresses, IP
 addresses, bearer/JWT/well-known tokens, `password=...` style pairs and long mixed tokens. It is a
@@ -45,6 +46,7 @@ MAX_SERVER_LINES = 60
 BOT_LINE = re.compile(r"^\[(A|B): #(\d+)@(\d+)\] ?(.*)$")
 SERVER_LINE = re.compile(r"^\[server(?::(?:warning|error))?\]")
 FINISHED_LINE = re.compile(r"^\[server\] -+ Match Finished -+\s*$")
+JAVA_EXCEPTION_LINE = re.compile(r'^Exception in thread "')
 REF_RE = re.compile(r"^[A-Za-z0-9._:-]{1,64}$")
 
 
@@ -144,7 +146,9 @@ def parse_server_log(text: str) -> dict:
                        "round": int(m.group(3)), "lines": [m.group(4)]}
             teams[m.group(1)].append(current)
             continue
-        if SERVER_LINE.match(line):
+        # An uncaught Java exception has no prefix. It and its stack lines belong to the engine (staff only), not
+        # to whichever team happened to log last.
+        if SERVER_LINE.match(line) or JAVA_EXCEPTION_LINE.match(line):
             current = {"kind": "server", "lines": [line]}
             server.append(current)
             if FINISHED_LINE.match(line):
@@ -301,6 +305,8 @@ def build_events(result: dict, ctx: dict, server_log_text: str, redact: Redactor
         "rounds_per_second": result.get("rounds_per_second"),
         "replay": {"bytes": result.get("replay_bytes"), "sha256": result.get("replay_sha256")},
         "server_errors": [_clip(redact(e)) for e in (result.get("server_errors") or [])][:20],
+        "server_exceptions": [_clip(redact(e)) for e in (result.get("server_exceptions") or [])][:20],
+        "server_exception_count": _num(result.get("server_exception_count")),
         "engine_lines": [_clip(redact(ln)) for ln in parsed["server_lines"][:MAX_SERVER_LINES]],
         "rewritten_texts": ((result.get("router") or {}).get("text_rewrites")),
     })

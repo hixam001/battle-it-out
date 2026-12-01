@@ -1754,3 +1754,17 @@ Deletion cannot be undone, so the choices below are for the owner.
   by account ID with the teams that lack a successor. The Operations screen
   shows them. At most the oldest 500 requests are counted (`truncated`).
 - Read-only. No Admin action removes or overrides a held request.
+
+## CN-153 — Engine exceptions and unfair forfeits (2026-12-01)
+
+- **BIO-205 / SR-06 / SR-07:** uncaught Java exceptions in the server log are
+  recorded as staff diagnostics, with their count in the Admin match log view,
+  and no longer appear inside a team's output.
+- **D1 (interim, owner review):** an exception never selects a loser. When the
+  runner that ended first is not exactly the team whose robot thread threw, no
+  team is charged and the match is retried as `platform_failure`
+  (`engine_exception_conflict`). This changes the CN-006 rule that the first
+  runner to end is always charged.
+- Reason: a real run charged the opponent of the bot that sent the bad frame
+  (SECURITY_REVIEW SR-07).
+- Whether to charge the engine-named team instead is open.

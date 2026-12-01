@@ -22,6 +22,8 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-205 / CN-153 fixes a fairness defect (SR-07): a badly typed move could get
+  the sender's opponent forfeited. Engine exceptions are now staff evidence.
 - BIO-604 / CN-152 lists unfinished and held deletion requests on Operations.
 - BIO-609 reads memberships and deleted teams from one registration snapshot,
   fixing a race introduced with CN-145.
@@ -642,8 +644,8 @@ configuration remain BIO-804 work.
    native worker drain, restart and archive with all PostgreSQL adapters
    enabled in routine CI.
 3. **Execution gates:** realistic target-hardware limits benchmark (DEC-04),
-   independent sandbox/security review, SR-06 Java-exception classification and
-   SR-03 parameter-type residual, engine seed control or accepted TC-04 waiver,
+   independent sandbox/security review, the SR-07 policy choice (retry or charge
+   the engine-named team after a bad parameter, CN-153), engine seed control or accepted TC-04 waiver,
    house-bot algorithm (DEC-06), qualification-cutoff draw/audit (DEC-14), and
    complete TC-05 including these scenarios. The round-start route and
    configured worker re-verify pinned map pools (CN-080). The shared catalogue reader

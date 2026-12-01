@@ -1,4 +1,4 @@
-# Security review of the match runner (SR-01 to SR-06)
+# Security review of the match runner (SR-01 to SR-07)
 
 - **Date:** 2026-11-24. **Branch:** `BIO-EPIC-02-match-runner-security-review`. **Change notice:** CN-008.
 - **Scope:** `backend/match_runner/` (launcher, sandbox and router, guard, runner entry, structured log) and `backend/bot_validator/validator.py`, at the commit that followed BIO-206.
@@ -14,7 +14,8 @@
 | SR-03 | A bot could send an engine method number that does not exist; the Java server crashed and the match was labelled `platform_failure` (a free replay) | Medium | Fixed and tested |
 | SR-04 | The validator, which runs on the host on uploaded files, followed symlinks, blocked on FIFOs, read any size into memory and crashed on deeply nested source | Medium (latent: no upload endpoint exists yet) | Fixed and tested |
 | SR-05 | Team folder names were not checked, so `../x` reached the bind-mount and Gradle arguments | Low | Fixed and tested |
-| SR-06 | A Java exception printed by the engine server is not counted as a server error, so a match that finished after one is `normal` | Informational | Open (residual) |
+| SR-06 | A Java exception printed by the engine server is not counted as a server error, so a match that finished after one is `normal` | Informational | Recorded as staff evidence (CN-153); a finished match stays `normal` |
+| SR-07 | A move with a badly typed parameter crashes the engine, which stops both runners; the **opponent** could be charged with the loss | **High** | No longer charges the opponent (CN-153) |
 
 Severity follows the skill's anchors; likelihood and impact are stated for each finding. SR-01 is rated High because it changes who wins a match. SR-02 and SR-03 are Medium because they need the retry loop (BIO-306, not built) to turn into repeated free replays, and the PRD's retry cap and Admin alert limit the damage.
 
@@ -80,3 +81,12 @@ The launcher counts only `[server:error]` / `[server:warning]` lines. The Java s
 ## How to re-run
 
 `BIO_INTEGRATION=1 python3 -m unittest backend.match_runner.tests.test_security_review -v` (26 tests; 3 are real sandboxed matches and need bubblewrap, `ss`, Gradle offline and the primary Python environment). The hostile bots are `backend/match_runner/tests/bots/{oot_py,stop_py,badmethod_py}`.
+
+## SR-07: the opponent charged after a bad parameter (High, 2026-12-01)
+
+- **This corrects the SR-03 residual,** which expected at worst a `platform_failure`.
+- **Reproduction (before):** `tests/bots/badparam_py` sends `RC_MOVE` with a string. The server throws in that robot's thread, then crashes, and tells both runners to stop (both exit 0). `router.first_end` names whichever closes first. In one of 16 local matches the opposing runner closed first and the **opponent** was recorded as the loser, while the engine's own line named the sender's thread.
+- **Fix:** the launcher reads the thread names of uncaught robot-thread exceptions. When a runner would be charged and those names are not exactly that team (or both sides share a name), the result is `platform_failure` (`engine_exception_conflict`) with no loser. The router's deadline and protocol-violation verdicts are unchanged.
+- **After the fix:** 80 hostile matches on Python 3.15 and 3.13: the sender was charged in 77 and nobody in 3. The opponent was never charged. 40 normal matches stayed `normal` with no recorded exception.
+- **Residual, for the owner:** in the unlucky ordering the sender gets a retry instead of a loss. The retry cap and Admin incident limit repetition. Charging the team named by the engine would close this, but it relies on the engine's thread naming and is a policy choice.
+- Also fixed here: a Java stack trace in the server log was attached to whichever team had logged last; it is now staff evidence only.
