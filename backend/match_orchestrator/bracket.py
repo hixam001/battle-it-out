@@ -16,10 +16,10 @@ What it does
     "result recorded" and "winner advanced" cannot advance anyone twice or lose a winner: `settle` is
     idempotent.
 
-NOT here: HOUSE BOTS (SRD-022). The placement algorithm is not defined (DEC-06: "needs approval and
-proof-of-concept testing") and inventing one would decide who can win a tournament. A team that is not a
-plain human team is refused. Also not here: who may start a round (the API checks that), qualification,
-tournament and map storage, notifications.
+HOUSE BOTS (SRD-022) are never placed (DEC-06, CN-168). Human teams receive byes first, and the smallest
+bracket always has fewer gaps than teams, so no gap is left to fill. A team that is not a plain human team is
+refused, which also means a house bot can never advance or win. Not here: who may start a round (the API checks
+that), qualification, tournament and map storage, notifications.
 """
 from __future__ import annotations
 
@@ -85,7 +85,7 @@ def create_bracket(store: JsonFileStore, bracket_id: str, teams: list[dict], map
         if not isinstance(t, dict) or set(t) - {"team", "submission", "kind"}:
             raise BracketError("each team is {'team': ref, 'submission': ref}")
         if t.get("kind", "human") != "human":
-            raise BracketError("house bots are not supported yet: their placement algorithm is undecided (DEC-06)")
+            raise BracketError("house bots are never placed: every gap is a bye for a human team (DEC-06)")
         for k in ("team", "submission"):
             if not isinstance(t.get(k), str) or not REF_RE.match(t[k]):
                 raise BracketError(f"{k} must match {REF_RE.pattern}")

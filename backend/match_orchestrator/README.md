@@ -110,5 +110,5 @@ BIO_INTEGRATION=1 backend/.venvs/py3.15/bin/python -m unittest backend.match_orc
 - **`take_advancement` is only the first guard.** If the caller crashes after taking it and before advancing the bracket, the claim is lost. BIO-303 must make advancement idempotent on the match id.
 - **No heartbeat during a game.** The lease restarts once, at the start; a game that outlives it is taken over (see above).
 - **One match per host at a time** (the engine's fixed port). The host lock serialises matches in this package; two hosts need two engines.
-- **Not here:** house bots (DEC-06), custom maps and where the chosen pool is stored, the qualification-cutoff draw (DEC-14), replay endpoint, object storage and a player (the vault, access rule and purge are `replays.py`), the real Admin notification channel, who may resume a paused match, scheduling and the web API.
+- **Not here:** custom maps and where the chosen pool is stored, the qualification-cutoff draw (DEC-14), replay endpoint, object storage and a player (the vault, access rule and purge are `replays.py`), the real Admin notification channel, who may resume a paused match, scheduling and the web API.
 - **No independent review.** Written and tested by the same assistant; the tests encode my reading of PRD SRD-010/011 and TC-04.

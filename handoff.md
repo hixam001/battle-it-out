@@ -2864,3 +2864,15 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - The web acceptance CI step stays on local branch `BIO-804-web-acceptance-ci`
   until the `gh` token has the `workflow` scope.
 - Coverage: 32 DONE, 56 PARTIAL, 3 TODO.
+
+### 2026-12-01 — BIO-EPIC-00 House bots closed and remaining decisions recorded
+
+- The owner answered: close house bots as proposed (CN-168) and go with the
+  assistant's recommendation for the still-open items (CN-169).
+- No house bot is placed; the bracket message and tests say so. SRD-021 and
+  SRD-022 are DONE: 34 DONE, 55 PARTIAL, 2 TODO.
+- To build from CN-169: qualification draw (DEC-14), password reset and
+  verification resend (DEC-13), source code link.
+- Owner only: hosting, email and storage, benchmark, outside reviewer, engine
+  permission and copyright holder, participant terms, branding, launch.
+- 835 backend unit cases passed (50 skipped).

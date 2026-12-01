@@ -22,6 +22,7 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-303 / CN-168 closes house bots; CN-169 records the remaining decisions.
 - BIO-708 / CN-167 walks every screen with the keyboard.
 - BIO-306 / CN-166 restarts the match lease when the game begins.
 - BIO-708 / CN-165 checks the screens with widened text spacing.
@@ -413,7 +414,7 @@ remaining backlog after every task.
   ran 20 times each on 3.13 and 3.15, totaling 120 real matches. Unit mode
   skips integration cases; three engine-dependent tests need the project venv.
   These are Claude's recorded results, not a new four-version run by Codex.
-- Coverage currently records **32 DONE / 56 PARTIAL / 3 TODO / 0 DEFERRED**
+- Coverage currently records **34 DONE / 55 PARTIAL / 2 TODO / 0 DEFERRED**
   across **91** requirements. DONE denotes the documented library/tool scope,
   not owner acceptance or an independent security review. Counts and row-level
   gaps live in [REQUIREMENTS_COVERAGE.md](REQUIREMENTS_COVERAGE.md).
@@ -528,7 +529,7 @@ archive. `email-alerts.json` records successful failed-email alert handoffs.
 - A game decided by the engine's unseeded coin flip counts as tied for our
   series. Normal tie: one map; final tie: all three predefined maps, majority
   of map wins; still tied: one stored `secrets` coin flip, never redrawn.
-  Winners advance once. House bots are deliberately refused until DEC-06.
+  Winners advance once. No house bot is placed (CN-168).
 - Only the highest valid version becomes active. An invalid or inconclusive
   replacement, or a late older verdict, cannot displace a newer valid one.
   At/after deadline, upload stores nothing. Pending trials delay drawing.
@@ -687,7 +688,7 @@ configuration remain BIO-804 work.
 3. **Execution gates:** realistic target-hardware limits benchmark (DEC-04),
    independent sandbox/security review, the SR-07 policy choice (retry or charge
    the engine-named team after a bad parameter, CN-153), engine seed control or accepted TC-04 waiver,
-   house-bot algorithm (DEC-06), qualification-cutoff draw/audit (DEC-14), and
+   the qualification-cutoff draw (DEC-14, decided in CN-169), and
    complete TC-05 including these scenarios. The round-start route and
    configured worker re-verify pinned map pools (CN-080). The shared catalogue reader
    reports damage as a failed preflight check (CN-104). Custom-map safety,
@@ -838,10 +839,11 @@ a replay text review and automated WCAG 2.2 AA checks. Manual accessibility
 review remains. Local work not waiting on the owner: paging the tournament,
 roster, code and submission lists (BIO-404), raw engine score fields (SRD-028),
 a review of what server logs expose (BIO-NFR-10) and library suites on
-PostgreSQL stores (BIO-403). Still waiting on the owner: house-bot
-confirmation (CN-154), DEC-14, hosting, benchmark, retention periods, recovery
-targets, an outside reviewer, the legal items and the `workflow` scope for the
-web acceptance CI step.
+PostgreSQL stores (BIO-403). CN-168 closes house bots. CN-169 takes the
+remaining decisions on the assistant's recommendation: build the qualification
+draw, password reset with verification resend and a source code link. Still
+waiting on the owner: hosting, email and storage providers, the benchmark, an
+outside reviewer, the legal items, branding and launch approvals.
 
 The owner will handle the Supabase migration and email integration later.
 Prioritize finishing local backlog items that can use the current stack.
@@ -885,12 +887,12 @@ not rerun for this docs-only change. No HTTP permission result is claimed.
 | DEC-03 | Approved (CN-154): Python 3.15.2 on Linux x86_64 |
 | DEC-04 | Global limits provisional, not benchmark-approved; the trial map, trial count and upload cap are approved (CN-154) |
 | DEC-05 | Approved (CN-154): 10 total attempts; Admin-only resume (CN-138) |
-| DEC-06, DEC-14 | Byes-first approved; house-bot outcome needs the CN-154 confirmation. Qualification draw still unspecified |
+| DEC-06, DEC-14 | No house bot is placed (CN-168). Qualification draw method decided (CN-169), not built |
 | DEC-07 | Approved (CN-154): no successor leaves the team captainless or inactive |
 | DEC-08 | Approved (CN-154): no separate configuration-freeze deadline |
 | DEC-09 | Owner approved private viewing for signed-in tournament members, assigned Organizers and Admins (CN-028); public spectators not approved |
 | DEC-10, DEC-11 | Engine-native replays first (CN-154). App stack and object-storage direction approved; providers and hosting open |
-| DEC-12, DEC-13 | Team policy and account recovery/retention unresolved; initial private dispute review approved/implemented, appeals and outcome corrections open |
+| DEC-12, DEC-13 | CN-169: current team policy kept; password reset to build; retention values recorded; no appeals or result correction at launch |
 
 Recorded defaults awaiting owner review include CN-005 D1/D2, CN-013 D1/D2,
 CN-018 D4, CN-019 D1–D7, CN-020 D1/D2/D4/D5/D6, CN-021 D1/D3,

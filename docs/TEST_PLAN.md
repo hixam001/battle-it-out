@@ -883,6 +883,12 @@ HTTP checks cover order, both page ends, refused parameters and team scope. The
 browser moves between pages using a rewritten first response; no test creates
 more than one page of real disputes.
 
+### No house bots (BIO-303 / CN-168)
+
+The bracket suite checks for every size up to the limit that gaps are fewer
+than teams and at most one per pair, draws sample sizes, and refuses a
+non-human entry. The TC-05 filler scenarios do not apply.
+
 ### Keyboard walk (BIO-708 / CN-167)
 
 One browser case presses Tab through every listed route and the public screens
