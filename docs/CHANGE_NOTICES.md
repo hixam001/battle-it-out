@@ -1953,9 +1953,10 @@ recommended, or the action is the owner's.
   surrogate pair, both of which JSON can spell.
 - Found: sign-in returned `500` to anyone, signed in or not. With the file
   stores, an Organizer could save a tournament name or description that made
-  `GET /tournaments/` return `500` for every caller, and an Admin's override
-  reason could do the same to match logs. Tournament creation, overrides and
-  dispute titles and comments returned `500`.
+  `GET /tournaments/` return `500` afterwards (confirmed again on the unfixed
+  code). Tournament creation, an override value and dispute titles,
+  descriptions and comments returned `500`. An override or deletion reason with
+  such text was accepted and stored.
 - Fix: one JSON parser, used by every API view, and the plain sign-in,
   registration and verification views refuse such text with `400` before
   anything is stored. Deeply nested JSON is also `400`. Tournament and roster
