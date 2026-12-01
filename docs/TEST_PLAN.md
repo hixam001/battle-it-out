@@ -865,6 +865,12 @@ Admin on the seeded fixture and checks each at two widths. A new route belongs
 in its list. It checks the state each screen loads in, with the automated rules
 only.
 
+### Dispute pages (BIO-404 / CN-163)
+
+HTTP checks cover order, both page ends, refused parameters and team scope. The
+browser moves between pages using a rewritten first response; no test creates
+more than one page of real disputes.
+
 ### Narrow reflow (BIO-708 / CN-162)
 
 The automated screen checks run at 320, 390 and 1280 pixels. The 320-pixel pass

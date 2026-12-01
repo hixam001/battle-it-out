@@ -1394,6 +1394,8 @@ function Analytics({ cup }: { cup: Cup }) {
     </>
   );
 }
+const disputePageSize = 50;
+
 function Disputes({ cup, role }: { cup: Cup; role: string }) {
   const [items, setItems] = useState<Dispute[]>([]),
     [matches, setMatches] = useState<Match[]>([]),
@@ -1404,11 +1406,17 @@ function Disputes({ cup, role }: { cup: Cup; role: string }) {
     [sid, setSid] = useState(""),
     [message, setMessage] = useState(""),
     [status, setStatus] = useState("reviewing"),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    [offset, setOffset] = useState(0),
+    [following, setFollowing] = useState<number | null>(null);
   const staff = role === "admin" || role === "organizer";
-  const load = () =>
-    api(`/tournaments/${cup.id}/disputes/`)
-      .then((d) => setItems(d.items))
+  const load = (from = offset) =>
+    api(`/tournaments/${cup.id}/disputes/?limit=${disputePageSize}&offset=${from}`)
+      .then((d) => {
+        setItems(d.items);
+        setFollowing(d.next_offset);
+        setOffset(from);
+      })
       .catch((e) => setError(e.message));
   const select = (id: string) =>
     api(`/tournaments/${cup.id}/disputes/${id}/`)
@@ -1419,7 +1427,7 @@ function Disputes({ cup, role }: { cup: Cup; role: string }) {
       })
       .catch((e) => setError(e.message));
   useEffect(() => {
-    load();
+    load(0);
     api(`/tournaments/${cup.id}/live/`)
       .then((d) => {
         setMatches(d.items);
@@ -1461,6 +1469,15 @@ function Disputes({ cup, role }: { cup: Cup; role: string }) {
           ) : (
             <p className="muted">No disputes visible to your account.</p>
           )}
+          {(offset > 0 || following !== null) && (
+            <nav className="notice-actions notice-pagination" aria-label="Dispute pages">
+              <button type="button" className="text-button" disabled={offset === 0}
+                onClick={() => load(Math.max(0, offset - disputePageSize))}>Newer</button>
+              <span aria-live="polite">Page {Math.floor(offset / disputePageSize) + 1}</span>
+              <button type="button" className="text-button" disabled={following === null}
+                onClick={() => { if (following !== null) load(following); }}>Older</button>
+            </nav>
+          )}
           {!staff && (
             <form
               className="new-dispute"
@@ -1481,7 +1498,7 @@ function Disputes({ cup, role }: { cup: Cup; role: string }) {
                   setSelected(d);
                   setTitle("");
                   setDescription("");
-                  load();
+                  load(0);
                 } catch (e) {
                   setError((e as Error).message);
                 } finally {

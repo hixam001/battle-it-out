@@ -6,6 +6,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Fixed
 
+- **Older disputes (BIO-404, CN-163)** are no longer hidden after the newest
+  200; the queue is paged.
+
 - **Narrow screens (BIO-708, CN-162):** error messages on the sign-in,
   registration and verification screens no longer force sideways scrolling.
 

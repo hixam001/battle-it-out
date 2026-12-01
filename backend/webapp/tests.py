@@ -420,6 +420,27 @@ class FeatureAPI(TestCase):
         self.assertEqual(self.client.get(self.url(f"disputes/{item['id']}/")).status_code,404)
         self.assertEqual(self.client.get(self.url('disputes/')).data['items'],[])
         self.assertEqual(before,self.rt.flow.store.snapshot())
+    def test_dispute_list_pages_newest_first_within_team_scope(self):
+        opened = []
+        for number in range(3):
+            opened.append(self.post(self.url('disputes/'), {
+                'series_id': self.sid, 'title': f'Review {number}', 'description': 'Paging fixture.',
+            }, f'page-{number}').data['id'])
+        newest = list(reversed(opened))
+        listing = self.url('disputes/')
+        everything = self.client.get(listing).data
+        self.assertEqual(([item['id'] for item in everything['items']], everything['next_offset']), (newest, None))
+        first = self.client.get(listing, {'limit': 2}).data
+        self.assertEqual(([item['id'] for item in first['items']], first['next_offset']), (newest[:2], 2))
+        rest = self.client.get(listing, {'limit': 2, 'offset': 2}).data
+        self.assertEqual(([item['id'] for item in rest['items']], rest['next_offset']), (newest[2:], None))
+        for query in ({'limit': 0}, {'limit': 201}, {'offset': -1}, {'limit': 'two'}, {'cursor': 'x'},
+                      {'limit': [1, 2]}):
+            with self.subTest(query=query):
+                self.assertEqual(self.client.get(listing, query).status_code, 400)
+        self.client.force_authenticate(self.b)
+        self.assertEqual(self.client.get(listing, {'limit': 2}).data, {'items': [], 'next_offset': None})
+
     def test_comments_status_transitions_versions_and_closed_records(self):
         item=self.open();path=self.url(f"disputes/{item['id']}/")
         self.assertEqual(self.post(path,{'expected_version':1,'status':'resolved','resolution':'win'},'bad').status_code,403)

@@ -1,6 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Role-scoped read projection of existing audit records."""
-import re
 from heapq import nlargest
 
 from django.db.models import CharField
@@ -15,6 +14,7 @@ from backend.tournaments import tournaments as T
 from backend.work_queue import jobs as J
 from . import domain as D
 from .models import AuditEvent, Dispute
+from .paging import number
 from .views import private
 
 
@@ -244,20 +244,13 @@ def _rows(rt, who, tid, tournament_state, window):
         yield from _legacy_rows(registration['audit'], 'registration', who, tid)
 
 
-def _number(query, key, default, minimum, maximum):
-    value = query.get(key, str(default))
-    if not re.fullmatch(r'[0-9]{1,10}', value) or not minimum <= int(value) <= maximum:
-        raise ValidationError(f'{key} must be a whole number from {minimum} to {maximum}.')
-    return int(value)
-
-
 def _page(request, who, tid, *, global_audit=False):
     query = request.query_params
     allowed = {'limit', 'offset', 'tournament_id'} if global_audit else {'limit', 'offset'}
     if set(query) - allowed or any(len(query.getlist(key)) != 1 for key in query):
         raise ValidationError('Unsupported or repeated audit query parameters.')
-    limit = _number(query, 'limit', 50, 1, 200)
-    offset = _number(query, 'offset', 0, 0, 2_147_483_647)
+    limit = number(query, 'limit', 50, 1, 200)
+    offset = number(query, 'offset', 0, 0, 2_147_483_647)
     if 'tournament_id' in query:
         tid = query['tournament_id']
         if not R.TOURNAMENT_ID_RE.fullmatch(tid):

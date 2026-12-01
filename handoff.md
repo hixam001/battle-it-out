@@ -2801,3 +2801,13 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - The frontend build and 45 Playwright cases passed.
 - Open: text spacing, text resize, focus obscuring, manual review. Coverage
   counts unchanged: 32 DONE, 56 PARTIAL, 3 TODO.
+
+### 2026-12-01 — BIO-404 Paged dispute queue
+
+- Started `BIO-404-dispute-pages` after the reflow fix (#173).
+- The dispute list dropped everything past the newest 200. It now uses `limit`,
+  `offset` and `next_offset`, with a shared helper and a pager on the screen.
+- 255 Django cases (1 skipped acceptance), the frontend build and 46 Playwright
+  cases passed.
+- Open: paging the tournament, roster, code and submission lists. Coverage
+  counts unchanged: 32 DONE, 56 PARTIAL, 3 TODO.
