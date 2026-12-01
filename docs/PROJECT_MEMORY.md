@@ -22,6 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-708 / CN-160 extends the automated accessibility checks to 32 console
+  screens at two widths and fixes the faults found. Manual review and formal
+  acceptance remain.
 - BIO-609 / CN-159 adds the Admin permanent deletion screen. SRD-069 is DONE.
 - BIO-609 / CN-158 adds permanent tournament deletion with retained audit. A
   restore from backup brings deleted data back; reapply deletions.

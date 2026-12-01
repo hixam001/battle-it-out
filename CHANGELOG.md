@@ -6,6 +6,10 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Fixed
 
+- **Keyboard and phone access (BIO-708, CN-160):** wide tables can be scrolled
+  from the keyboard, the disputes empty message is readable and the roster page
+  no longer scrolls sideways on a phone.
+
 - **Unfair forfeit (BIO-205, CN-153):** a bot sending a badly typed move could
   occasionally get its opponent recorded as the loser. Java engine errors also
   no longer appear in a team's own output.

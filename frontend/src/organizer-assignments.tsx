@@ -123,7 +123,7 @@ function AssignmentManager({ tournament, backPath }: { tournament: Tournament; b
             <h2 id="current-heading">Current access</h2>
             {data.truncated && <p>Only the first 200 accounts are shown.</p>}
             {data.assignments.length === 0 ? <p>No Organizer is assigned to this tournament.</p> : (
-              <div className="table-wrap">
+              <div className="table-wrap" role="region" aria-label="Current assignments table" tabIndex={0}>
                 <table aria-label="Current assignments">
                   <thead><tr><th scope="col">Organizer</th><th scope="col">Assigned</th><th scope="col">Access</th></tr></thead>
                   <tbody>

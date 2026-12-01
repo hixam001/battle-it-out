@@ -77,7 +77,7 @@ export function AuditLog({ tournaments, tournament }: AuditScope) {
         {error ? <p className="error" role="alert">{error}</p> :
           !page ? <p role="status">Loading audit events…</p> :
           page.items.length === 0 ? <p>{filter ? "No audit events match this filter." : "No audit events recorded."}</p> :
-            <div className="table-wrap">
+            <div className="table-wrap" role="region" aria-label={tournament ? "Tournament audit table" : "Global audit table"} tabIndex={0}>
               <table aria-label={tournament ? "Tournament audit events" : "Global audit events"}>
                 <thead><tr>
                   <th scope="col">Date</th><th scope="col">Action</th><th scope="col">Source</th>

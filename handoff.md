@@ -2770,3 +2770,14 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   and an accessibility check of the review state.
 - SRD-069 is DONE, BIO-609 implemented locally: 32 DONE, 56 PARTIAL, 3 TODO;
   23 scopes implemented, 36 open.
+
+### 2026-12-01 — BIO-708 Accessibility checks on every console screen
+
+- Started `BIO-708-all-console-screens` after the deletion screen (#170 merged).
+- Added one browser case over 32 routes (participant, Organizer, Admin) at 390
+  and 1280 pixels. It found keyboard-unreachable scrolling tables, a
+  low-contrast empty message and a 66-pixel sideways scroll on the roster page;
+  all fixed. Every table wrapper is now a named focusable region.
+- The frontend build and 43 Playwright cases passed. Backend code unchanged.
+- Open: manual keyboard and screen-reader review, error states, formal
+  acceptance. Coverage counts unchanged: 32 DONE, 56 PARTIAL, 3 TODO.

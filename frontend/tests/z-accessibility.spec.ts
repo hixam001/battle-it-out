@@ -151,3 +151,42 @@ test("assignment, team deletion and account deletion states pass the automated c
   await cancel.click();
   await expect(request).toBeVisible();
 });
+
+// Every console route, opened by a role that may use it. A new route belongs in this list.
+const ROUTES: Record<string, string[]> = {
+  "captain-a": [
+    "/dashboard", "/notifications", "/account/settings", "/#console", "/#analytics", "/#disputes", "/bracket",
+    "/participant/team", "/participant/submissions", "/matches/{match}", "/matches/{match}/replay",
+    "/matches/{match}/logs",
+  ],
+  organizer: [
+    "/organizer", "/organizer/tournaments/new", "/organizer/tournaments/organizer-draft",
+    "/organizer/tournaments/roster-fixture/roster", "/organizer/tournaments/round-fixture/rounds",
+    "/organizer/tournaments/organizer-archive/teams", "/organizer/tournaments/issue-fixture/audit",
+    "/announcements/new",
+  ],
+  admin: [
+    "/admin", "/admin/approvals", "/admin/audit", "/admin/manage-tournaments", "/admin/manage-tournaments/new",
+    "/admin/manage-tournaments/roster-fixture/settings", "/admin/manage-tournaments/roster-fixture/roster",
+    "/admin/manage-tournaments/roster-fixture/teams", "/admin/manage-tournaments/roster-fixture/audit",
+    "/admin/manage-tournaments/roster-fixture/organizers", "/admin/tournaments/deadline-fixture", "/admin/invitations",
+  ],
+};
+
+test("every console route passes the automated checks", async ({ page }) => {
+  test.setTimeout(240_000);
+  await signIn(page, "admin");
+  const bracket = await (await page.request.get("/api/v1/tournaments/cup/bracket/")).json();
+  const match = bracket.bracket.rounds[0].matches[0].series.games[0].match_id;
+  for (const [user, paths] of Object.entries(ROUTES)) {
+    await signIn(page, user);
+    for (const path of paths) {
+      await page.goto(path.replace("{match}", match));
+      await expect(page.locator("main h1, main h2").first(), `${user} ${path}`).toBeVisible();
+      await expect(page.getByRole("status").filter({ hasText: /Loading|Checking/ }), `${user} ${path}`)
+        .toHaveCount(0);
+      await expect(page.getByText("Access required"), `${user} ${path}`).toHaveCount(0);
+      await scan(page, `${user} ${path}`);
+    }
+  }
+});

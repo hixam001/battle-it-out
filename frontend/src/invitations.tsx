@@ -71,7 +71,7 @@ export function InvitationControls({ tournament }: { tournament: Tournament }) {
         {error ? <p className="error" role="alert">{error}</p> :
           !items ? <p role="status">Loading invitation codes…</p> :
           items.length === 0 ? <p>No codes have been issued for this tournament.</p> : (
-            <div className="table-wrap">
+            <div className="table-wrap" role="region" aria-label="Invitation metadata table" tabIndex={0}>
               <table aria-label="Invitation metadata">
                 <thead><tr>
                   <th scope="col">Code ID</th><th scope="col">Roster entry</th><th scope="col">Status</th>

@@ -87,7 +87,7 @@ function TournamentRoster({ tournament, backPath }: { tournament: Tournament; ba
               <h2>Roster entries</h2>
               {message && <p className="success" role="status">{message}</p>}
               {records.items.length ? (
-                <div className="table-wrap"><table aria-label="Official roster entries">
+                <div className="table-wrap" role="region" aria-label="Official roster table" tabIndex={0}><table aria-label="Official roster entries">
                   <thead><tr><th scope="col">Official email</th><th scope="col">Team</th>
                     <th scope="col">Member</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
                   <tbody>{records.items.map((entry) => (

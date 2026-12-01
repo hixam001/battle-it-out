@@ -114,7 +114,7 @@ function IssueReceipt({ receipt, dismiss }: { receipt: Receipt; dismiss: () => v
               ? "Each code was handed to the email sender. Share a code privately if it does not arrive."
               : "Match each code to its roster entry and share it privately."}
           </p>
-          <div className="table-wrap">
+          <div className="table-wrap" role="region" aria-label="Issued invitation codes table" tabIndex={0}>
             <table aria-label="Issued invitation codes">
               <thead><tr><th scope="col">Roster participant</th><th scope="col">Code ID</th><th scope="col">Code</th>
                 {receipt.issued.some((entry) => entry.delivery) && <th scope="col">Email</th>}</tr></thead>
