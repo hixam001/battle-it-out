@@ -2639,3 +2639,12 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - 41 Playwright cases and the build passed; reverting the contrast fix made the
   new checks fail, so they detect real faults.
 - Manual screen reader, zoom and formal audit work remain.
+
+### 2026-12-01 — BIO-805 Account operations runbook
+
+- Started `BIO-805-account-operations-runbook` after the accessibility checks.
+- Added registration, deletion and post-restore procedures, systemd templates
+  and `reapply_account_deletion`; corrected the held-request guidance.
+- Django passed; templates verified with `systemd-analyze`. Nothing installed.
+- Owner attention: DEC-07 blocks one-person teams from deleting accounts after
+  their roster locks.

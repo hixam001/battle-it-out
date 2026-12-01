@@ -782,6 +782,12 @@ access, revokes it and confirms the tournament is hidden again, at mobile width.
 `npm test --prefix frontend` includes axe-core checks of the account, team and
 assignment states at two widths. A pass covers only the automated rules.
 
+### Deletion reapplication (BIO-805 / CN-149)
+
+The command refuses staff, unknown accounts and a blank reason, queues once,
+records the reason and the normal processor completes it. The unit templates
+were verified with `systemd-analyze`. No restore or timer ran on a target host.
+
 ### Structured match log view (BIO-705 / CN-071)
 
 The browser opens a selected game's log, checks the latest recorded attempt,

@@ -1675,3 +1675,17 @@ Decisions from the owner that change or narrow what the requirement documents (P
   them fail on all three error states.
 - Not covered: the other console screens (last scanned by hand in CN-119),
   screen reader use, zoom and a formal accessibility audit.
+
+## CN-149 — Account and deletion operations (2026-12-01)
+
+- **BIO-805:** the runbook covers registration refusals, verification links,
+  deletion processing, held requests and reapplying changes after a restore.
+- A restore from before a deletion brings that person's data back. The new
+  operator command `reapply_account_deletion` queues it again with a reason and
+  audit entry; the usual blocking checks still apply.
+- Systemd service and daily timer templates are provided and pass
+  `systemd-analyze verify` with local paths. Neither is installed. The interval
+  is also the cancel window and needs the owner's choice.
+- **Owner attention (DEC-07):** a captain with no successor in a tournament
+  whose roster is locked, which includes every ended tournament and any
+  one-person team, cannot be deleted until that decision is made.

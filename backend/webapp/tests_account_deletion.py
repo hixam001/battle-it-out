@@ -5,7 +5,7 @@ import json
 from unittest import mock
 
 from django.contrib.auth import get_user_model
-from django.core.management import call_command
+from django.core.management import CommandError, call_command
 from django.test import Client, TestCase
 
 from backend.notifications import notifications as N
@@ -144,6 +144,24 @@ class AccountDeletionAPI(TestCase):
 
     def test_an_account_with_no_roster_place_is_scheduled_at_once(self):
         self.assertEqual(self.ask(self.session(self.outsider))['status'], 'scheduled')
+        self.assertEqual(self.process()['executed'], 1)
+
+    def test_an_operator_reapplies_a_deletion_lost_by_a_restore(self):
+        self.status(T.COMPLETED)
+
+        def reapply(user_id, reason='Deleted after the restored snapshot'):
+            output = io.StringIO()
+            call_command('reapply_account_deletion', str(user_id), reason=reason, stdout=output)
+            return output.getvalue()
+
+        for user_id, reason in ((self.admin.pk, 'x'), (self.org.pk, 'x'), (999999, 'x'), (self.mate.pk, ' ')):
+            with self.assertRaises(CommandError):
+                reapply(user_id, reason)
+        self.assertIn('Queued', reapply(self.mate.pk))
+        self.assertIn('already unfinished', reapply(self.mate.pk))
+        self.assertEqual(AccountDeletion.objects.count(), 1)
+        self.assertEqual(AuditEvent.objects.get(action='account_deletion_reapplied').detail,
+                         {'user_id': str(self.mate.pk), 'reason': 'Deleted after the restored snapshot'})
         self.assertEqual(self.process()['executed'], 1)
 
     def test_staff_and_unconfirmed_requests_are_refused(self):

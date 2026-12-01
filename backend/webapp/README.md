@@ -105,6 +105,10 @@ backend/.venvs/web/bin/python backend/webapp/manage.py process_account_deletions
 It prints counts of executed, queued, held, skipped and failed requests, plus
 the account IDs held because a captain has no successor. It exits non-zero if a
 request failed; the next run repeats it safely. No schedule is installed.
+Reviewable systemd [service](battle-it-out-account-deletions.service) and
+[timer](battle-it-out-account-deletions.timer) templates are provided. After a
+restore, `reapply_account_deletion USER_ID --reason …` queues a deletion the
+snapshot had lost (CN-149).
 
 ## Implemented routes
 
