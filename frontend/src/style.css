@@ -463,6 +463,8 @@ p {
     700 4rem/1 "Barlow Condensed",
     sans-serif;
   margin: 1rem 0;
+  /* A long word must wrap, not widen a narrow screen, when a reader increases text spacing. */
+  overflow-wrap: anywhere;
 }
 .login-card p {
   color: #a5a6bc;

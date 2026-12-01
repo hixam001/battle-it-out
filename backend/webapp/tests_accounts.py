@@ -29,8 +29,9 @@ def broken_sender(**message):
     raise OSError('provider down for ' + message['email'])
 
 
-@override_settings(BIO_VERIFICATION_SENDER=__name__ + '.record_sender')
-class RegistrationAPI(TestCase):
+class RegistrationHelpers(TestCase):
+    """A roster with one invited participant and the public account requests."""
+
     @classmethod
     def setUpTestData(cls):
         fixtures.FeatureAPI.setUpTestData.__func__(cls)
@@ -77,6 +78,9 @@ class RegistrationAPI(TestCase):
     def users(self):
         return get_user_model().objects.filter(username=EMAIL)
 
+
+@override_settings(BIO_VERIFICATION_SENDER=__name__ + '.record_sender')
+class RegistrationAPI(RegistrationHelpers):
     def test_registration_stays_inactive_until_the_email_and_password_are_proved(self):
         response = self.register(email='  NEW@uni.edu ')
         self.assertEqual(response.status_code, 201, response.content)

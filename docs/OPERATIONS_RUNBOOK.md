@@ -94,8 +94,8 @@ log**. Confirm one result per game and one advancement per winner.
 | Signal | Meaning | Action |
 | --- | --- | --- |
 | `422 ROSTER_MISMATCH` | The email and code do not match the roster. Nothing is consumed. | Check the official roster entry. An Admin replaces a lost code. |
-| `409` about an existing account | The email already has an account and its password was not confirmed, or it is a staff or suspended account. | The participant enters that account's password. Password recovery is not built. |
-| `409` about a used or revoked code | Another account claimed it, or it was revoked. | Check the roster entry and the registration audit. There is no tool to reset a pending claim. |
+| `409` about an existing account | The email already has an account and its password was not confirmed, or it is a staff or suspended account. | The participant enters that account's password, or resets it with a password reset link (CN-172). |
+| `409` about a used or revoked code | Another account claimed it, or it was revoked. | Check the roster entry and the registration audit. A claimant who lost the password resets it with a reset link, which also verifies the claim (CN-172). |
 | `410` | Registration is closed, or the link is older than 48 hours. | An Admin extends the deadline, or the participant registers again with the same password. |
 | `429` | Too many failures for the email, account or connection address. | Wait for the 15-minute window. Behind a proxy, confirm the web process sees real client addresses. |
 | `verification_delivery` is `failed` or `unavailable` | The account is pending and no email left. | Fix the sender, or print a link for that official address. |

@@ -208,3 +208,126 @@ export function VerifyEmail() {
     </AccountShell>
   );
 }
+
+export function ResetPassword() {
+  const [token] = useState(() => new URLSearchParams(location.hash.slice(1)).get("token") ?? "");
+  return <AccountShell>{token ? <ChoosePassword token={token} /> : <RequestReset />}</AccountShell>;
+}
+
+function RequestReset() {
+  const [email, setEmail] = useState(""),
+    [error, setError] = useState(""),
+    [busy, setBusy] = useState(false),
+    [delivery, setDelivery] = useState<"queued" | "unavailable" | null>(null);
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const result = await publicPost<{ delivery: "queued" | "unavailable" }>(
+        "/auth/password-reset/", { email: email.trim() });
+      setDelivery(result.delivery);
+    } catch (error) {
+      setError((error as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (delivery) {
+    return (
+      <Outcome title={delivery === "queued" ? "Check your email." : "Ask your Organizer."}>
+        <p>
+          {delivery === "queued"
+            ? "If a participant account uses that address, a reset link is on its way. It lasts one hour."
+            : "This site does not send email yet. Ask your Organizer for a password reset link."}
+        </p>
+        <a className="primary" href="/login">Back to sign in</a>
+      </Outcome>
+    );
+  }
+  return (
+    <>
+      <h1>Reset your password.</h1>
+      <p>
+        Enter your official email. This also finishes a registration still waiting for verification. Organizer and
+        Admin accounts are recovered by the operator.
+      </p>
+      <form onSubmit={submit}>
+        <label>
+          Official email
+          <input type="email" required maxLength={150} autoComplete="email"
+            value={email} onChange={(e) => setEmail(e.target.value)} />
+        </label>
+        {error && <p className="error" role="alert">{error}</p>}
+        <button className="primary" disabled={busy}>{busy ? "Requesting…" : "Request a reset link"}</button>
+      </form>
+      <p><a href="/login">Back to sign in</a></p>
+    </>
+  );
+}
+
+function ChoosePassword({ token }: { token: string }) {
+  const [password, setPassword] = useState(""),
+    [repeated, setRepeated] = useState(""),
+    [failure, setFailure] = useState<{ status: number; message: string } | null>(null),
+    [busy, setBusy] = useState(false),
+    [done, setDone] = useState(false);
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (password !== repeated) {
+      setFailure({ status: 0, message: "The passwords do not match. Enter the same password twice." });
+      return;
+    }
+    setBusy(true);
+    setFailure(null);
+    try {
+      await publicPost("/auth/password-reset/confirm/", { token, password });
+      // The link has done its work; keep it out of the browser history.
+      history.replaceState(null, "", "/reset-password");
+      setDone(true);
+    } catch (error) {
+      setFailure({
+        status: error instanceof ApiError ? error.status : 0,
+        message: (error as Error).message,
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (done) {
+    return (
+      <Outcome title="Password changed.">
+        <p>Every signed-in session of this account has ended. Sign in with the new password.</p>
+        <a className="primary" href="/login">Sign in</a>
+      </Outcome>
+    );
+  }
+  return (
+    <>
+      <h1>Choose a new password.</h1>
+      <form onSubmit={submit}>
+        <label>
+          New password
+          <input type="password" required minLength={8} maxLength={256} autoComplete="new-password"
+            aria-describedby="password-hint" value={password} onChange={(e) => setPassword(e.target.value)} />
+        </label>
+        <p id="password-hint" className="field-hint">
+          At least 8 characters. Avoid common passwords, only numbers and your email address.
+        </p>
+        <label>
+          Repeat password
+          <input type="password" required maxLength={256} autoComplete="new-password"
+            value={repeated} onChange={(e) => setRepeated(e.target.value)} />
+        </label>
+        {failure && <p className="error" role="alert">{failure.message}</p>}
+        <button className="primary" disabled={busy}>{busy ? "Saving…" : "Save new password"}</button>
+      </form>
+      {(failure?.status === 410 || failure?.message.startsWith("This reset link")) &&
+        <p><a href="/reset-password">Request a new link</a></p>}
+    </>
+  );
+}

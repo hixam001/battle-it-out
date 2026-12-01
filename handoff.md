@@ -2889,3 +2889,13 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 
 - The owner authorised the `workflow` scope. Pushed the held branch and added
   its documentation (CN-170). The step passed in hosted engine smoke on #182.
+
+### 2026-12-02 — BIO-508 Participant password reset
+
+- Started `BIO-508-password-reset`; rebased after #182 (CI acceptance step).
+- Added the request and confirm routes, screens, operator command and optional
+  sender. Fixed a long-heading overflow the spacing check found on narrow
+  screens.
+- 272 Django cases (1 skipped acceptance) and 49 Playwright cases passed.
+- Open: a real email sender. Next: the qualification draw (DEC-14). Coverage
+  counts unchanged: 34 DONE, 55 PARTIAL, 2 TODO; 24 scopes implemented, 35 open.

@@ -32,6 +32,8 @@ BIO_ENGINE_JAR = Path(os.environ['BIO_ENGINE_JAR']) if os.environ.get('BIO_ENGIN
 BIO_VERIFICATION_SENDER = os.environ.get('BIO_VERIFICATION_SENDER') or None
 # Dotted path of `sender(email=..., tournament_id=..., code=..., expires_at=...)`; unset returns codes to staff only.
 BIO_INVITATION_SENDER = os.environ.get('BIO_INVITATION_SENDER') or None
+# Dotted path of `sender(email=..., token=..., expires_in=...)` for password reset links; unset sends nothing.
+BIO_PASSWORD_RESET_SENDER = os.environ.get('BIO_PASSWORD_RESET_SENDER') or None
 
 
 def source_url(value):

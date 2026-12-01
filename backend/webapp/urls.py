@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 from django.urls import path
 from backend.registration import registration as G
+from . import recovery
 from . import results
 from . import round_actions
 from . import views as V
@@ -24,6 +25,8 @@ urlpatterns = [
     path('api/v1/auth/logout/', V.logout_view),
     path('api/v1/auth/register/', accounts.register),
     path('api/v1/auth/verify-email/', accounts.verify_email),
+    path('api/v1/auth/password-reset/', recovery.request_reset),
+    path('api/v1/auth/password-reset/confirm/', recovery.confirm_reset),
     path('api/v1/me/', V.profile),
     path('api/v1/roles/', roles.roles),
     path('api/v1/users/', roles.users),

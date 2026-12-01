@@ -2073,3 +2073,21 @@ list behind CN-154.
   Its first hosted run passed on pull request #182 (one test, 98 seconds).
 - Not covered: the full-integration workflow does not run it, and the browser
   flows are not part of it.
+
+## CN-172 — Participant password reset (2026-12-02)
+
+- **BIO-508 / DEC-13**, from CN-169 items 23 and 40: roster-linked participants
+  ask for a link with their official email and set a new password with it.
+- The link lasts one hour and works once. A new password ends the account's
+  sessions and lifts its sign-in lock. For a claim awaiting verification the
+  link verifies it and replaces the unproven password; if registration has
+  closed nothing changes.
+- Admin and Organizer accounts, unlinked, suspended and deleted accounts get no
+  link. Requests are answered alike for every address and limited to 3 per
+  address and 10 per source in 15 minutes (interim values).
+- `BIO_PASSWORD_RESET_SENDER` is the optional sender;
+  `password_reset_link` is the operator fallback. Audit records hold no token.
+- A separate resend of the verification link was not built: the reset link
+  covers a claimant who needs a new one.
+- Known limit: the sender runs in the request, so a slow sender could reveal by
+  timing that an account exists. It must queue.

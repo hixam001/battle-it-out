@@ -43,6 +43,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- **Password reset (BIO-508, CN-172):** participants set a new password with a
+  single-use emailed link; it also completes a pending verification.
+
 - **Source code link (BIO-701, CN-171):** a configured address is offered to
   every visitor, for the AGPL source obligation.
 

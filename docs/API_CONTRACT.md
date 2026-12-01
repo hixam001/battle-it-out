@@ -167,6 +167,30 @@ registration closed, `409` already verified, `429` repeated wrong passwords.
 The link lasts 48 hours (interim). After the registration deadline it succeeds
 only if an Admin has extended the deadline (CN-141).
 
+### POST `/auth/password-reset/`
+
+**Purpose:** Ask for a password reset link (CN-172).\
+**Access:** Public. Needs the session CSRF token.\
+**Request:** `{"email":"participant@example.org"}`\
+**Success `202`:** `{"status":"requested","delivery":"queued"}`, the same for
+every address; `delivery` is `unavailable` when no sender is configured.\
+**Errors:** `400` unusable email, `429` too many requests from this address or
+source.
+
+A link is produced only for a roster-linked participant who is active or
+awaiting verification.
+
+### POST `/auth/password-reset/confirm/`
+
+**Purpose:** Set a new password with a reset link.\
+**Access:** Public with the token. Needs the session CSRF token.\
+**Request:** `{"token":"...","password":"..."}`\
+**Success `200`:** `{"status":"reset","verified_email":false}`. Every session of
+the account ends. `verified_email` is true when the link also completed a
+pending verification.\
+**Errors:** `400` invalid or used link, or a refused password; `410` expired
+link, or registration closed before a pending claim was verified.
+
 ### POST `/auth/login`
 
 **Purpose:** Authenticate.\

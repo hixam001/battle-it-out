@@ -68,7 +68,7 @@ request once per code, so it should queue. Staff still see each code once.
 A participant registers with the tournament ID, official email, invitation
 code and a new password. The account stays inactive until the verification
 token and that password are submitted. The account name is the lower-case
-email. Password recovery is not built.
+email. A participant resets a forgotten password as described below (CN-172).
 
 No email provider is chosen. Set `BIO_VERIFICATION_SENDER` to the dotted path
 of a function that accepts `email`, `token` and `expires_in` (seconds) and
@@ -82,6 +82,27 @@ backend/.venvs/web/bin/python backend/webapp/manage.py verification_link partici
 The link is a secret. The command records an audit event without the token.
 The limiter counts the address the web process sees, so a reverse proxy needs
 a trusted client-address configuration before launch.
+
+### Password reset (BIO-508 / CN-172)
+
+A roster-linked participant asks for a link with their official email and sets a
+new password with it. A link works once, for one hour, and a new password ends
+every session of that account. For a claim still awaiting verification the link
+also verifies the email. Admin and Organizer accounts are not covered; an
+operator recovers them.
+
+Set `BIO_PASSWORD_RESET_SENDER` to the dotted path of a function accepting
+`email`, `token` and `expires_in`. It runs inside the request only for a real
+account, so it should queue the message and return, or response times can reveal
+which addresses have accounts. The link to send is
+`/reset-password#token=<token>`. Without a sender, an operator prints one and
+delivers it to the official address only:
+
+```bash
+backend/.venvs/web/bin/python backend/webapp/manage.py password_reset_link participant@example.org --reason 'Requested through the Organizer'
+```
+
+Requests are limited to 3 per address and 10 per source in 15 minutes.
 
 Create ordinary Django accounts through trusted operator administration (for
 example the Django shell with `create_user` and an interactively supplied
