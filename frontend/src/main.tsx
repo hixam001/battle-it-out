@@ -206,7 +206,7 @@ function Arena({
     />
   );
 }
-function Landing({ open }: { open: () => void }) {
+function Landing({ open, sourceUrl }: { open: () => void; sourceUrl: string | null }) {
   return (
     <>
       <header className="public-nav">
@@ -392,6 +392,7 @@ function Landing({ open }: { open: () => void }) {
           INNOFEST · Built on Battlecode 2026
           <br />
           An independent competition; no affiliation or endorsement implied.
+          {sourceUrl && <><br /><a href={sourceUrl}>Source code (AGPL-3.0)</a></>}
         </span>
       </footer>
     </>
@@ -474,6 +475,7 @@ function SkipToContent() {
 
 function App() {
   const [user, setUser] = useState<User | null>(null),
+    [sourceUrl, setSourceUrl] = useState<string | null>(null),
     [checking, setChecking] = useState(true),
     [address, setAddress] = useState(() => location.pathname + location.hash);
   const signIn = address.replace(/\/$/, "") === "/login";
@@ -493,6 +495,7 @@ function App() {
       .then((data) => {
         setCsrfToken(data.csrf);
         setUser(data.user);
+        setSourceUrl(data.source_url ?? null);
       })
       .catch(() =>
         setError(
@@ -523,7 +526,7 @@ function App() {
             {error}
           </p>
         )}
-        <Landing open={open} />
+        <Landing open={open} sourceUrl={sourceUrl} />
       </>
     );
   if (checking)
@@ -547,6 +550,7 @@ function App() {
         </p>
       )}
       <Console
+        sourceUrl={sourceUrl}
         user={user}
         route={route}
         navigate={(href) => {
@@ -642,8 +646,8 @@ function Login({ done, back }: { done: (u: User) => void; back: () => void }) {
     </main>
   );
 }
-function Console({ user, route, navigate, logout }: {
-  user: User; route: ConsoleRoute; navigate: (href: string) => void; logout: () => void;
+function Console({ user, route, navigate, logout, sourceUrl }: {
+  user: User; route: ConsoleRoute; navigate: (href: string) => void; logout: () => void; sourceUrl: string | null;
 }) {
   const { page, id } = route;
   const [cups, setCups] = useState<Cup[]>([]),
@@ -748,6 +752,7 @@ function Console({ user, route, navigate, logout }: {
           <strong>{user.username}</strong>
           <span>{label(role)}</span>
           <button onClick={logout}>Sign out</button>
+          {sourceUrl && <a href={sourceUrl}>Source code</a>}
         </div>
       </aside>
       <main className="workspace" id="main-content" tabIndex={-1}>

@@ -1172,7 +1172,7 @@ feature slice; older endpoint groups above remain proposed unless implemented.
 Canonical new paths use a trailing slash except `analytics.csv`.
 
 - GET/HEAD `/health/` checks process liveness and `/ready/` probes PostgreSQL.
-- Session lifecycle: GET `/auth/session/`, POST `/auth/login/`, POST `/auth/logout/`.
+- Session lifecycle: GET `/auth/session/`, POST `/auth/login/`, POST `/auth/logout/`. The session read also carries `source_url`, the configured source address or `null` (CN-171).
 - GET `/tournaments/` lists current accessible records.
 - GET `/dependencies/` is public. It returns `items` with a `name`, exact
   `version`, reviewed `sha256` and `description` for each verified release,
