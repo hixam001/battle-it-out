@@ -15,6 +15,8 @@ import { RoundControls } from "./rounds";
 import { StaffTeams } from "./staff-teams";
 import { Operations } from "./operations";
 import { MatchLogs } from "./match-logs";
+import { Register, VerifyEmail } from "./account";
+import { Mark } from "./mark";
 import "./style.css";
 
 type User = { id: number; username: string; admin: boolean };
@@ -89,16 +91,6 @@ const date = (stamp: number) =>
     timeZoneName: undefined,
   }).format(stamp * 1000);
 
-function Mark() {
-  return (
-    <span className="mark" aria-hidden="true">
-      <i />
-      <i />
-      <i />
-      <i />
-    </span>
-  );
-}
 function Arena({
   board,
   demo = false,
@@ -380,10 +372,13 @@ function Landing({ open }: { open: () => void }) {
           <p className="eyebrow">THE NEXT MOVE IS YOURS</p>
           <h2>Bring a better strategy.</h2>
           <p>
-            Sign in with the account provisioned for your tournament. Contact
-            your Organizer if you need an invitation or account access.
+            Register with your invitation code, or sign in. Contact your
+            Organizer if you need an invitation or account help.
           </p>
-          <a className="primary" href="/login">Sign in</a>
+          <div className="closing-actions">
+            <a className="primary" href="/login">Sign in</a>
+            <a href="/register">Register with an invitation</a>
+          </div>
         </section>
       </main>
       <footer className="public-footer">
@@ -512,6 +507,9 @@ function App() {
     location.hash = "console";
     window.scrollTo(0, 0);
   };
+  const publicPath = address.split("#")[0].replace(/\/$/, "");
+  if (publicPath === "/register") return <Register />;
+  if (publicPath === "/verify-email") return <VerifyEmail key={address} />;
   if (!route)
     return (
       <>
@@ -582,7 +580,7 @@ function Login({ done, back }: { done: (u: User) => void; back: () => void }) {
           <br />
           the arena.
         </h1>
-        <p>Use your provisioned tournament account.</p>
+        <p>Use your official email, or the account provided to you.</p>
         <form
           onSubmit={async (e) => {
             e.preventDefault();
@@ -605,7 +603,7 @@ function Login({ done, back }: { done: (u: User) => void; back: () => void }) {
           }}
         >
           <label>
-            Username
+            Email or username
             <input
               autoComplete="username"
               required
@@ -632,8 +630,9 @@ function Login({ done, back }: { done: (u: User) => void; back: () => void }) {
             {busy ? "Signing in…" : "Sign in"}
           </button>
         </form>
-        <p className="muted">
-          Need account access? Contact your tournament Organizer.
+        <p>
+          Have an invitation code? <a href="/register">Register</a>. For account
+          help, contact your tournament Organizer.
         </p>
       </div>
     </main>

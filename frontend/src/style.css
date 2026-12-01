@@ -403,6 +403,18 @@ p {
 .closing .eyebrow {
   color: #72639b;
 }
+.closing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 1.5rem;
+}
+.closing-actions > a:not(.primary) {
+  font-size: 0.875rem;
+  text-underline-offset: 5px;
+  padding: 0.5rem 0;
+}
 .public-footer {
   background: var(--ink);
   color: white;
@@ -497,6 +509,22 @@ textarea {
 }
 .login-card form {
   margin: 1.5rem 0;
+}
+.login-card p.error {
+  color: #8b302a;
+}
+.login-card .field-hint {
+  margin: -0.5rem 0 0;
+}
+.login-card p a {
+  color: var(--lime);
+  text-underline-offset: 4px;
+}
+.login-card h1:focus {
+  outline: none;
+}
+.login-card .primary {
+  text-align: center;
 }
 .error {
   background: #ffe8e5;

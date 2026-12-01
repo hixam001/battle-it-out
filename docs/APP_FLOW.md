@@ -489,7 +489,9 @@ Account settings provides the email preference for linked participants.
 The deletion request and cancellation described in FLOW-07 are tracked in
 BIO-608.
 
-The session form at `/login` uses the provisioned username and password.
+The session form at `/login` takes the official email of a registered
+participant, or a provisioned username, with the password (CN-142).
+`/register` and `/verify-email` cover FLOW-03 steps 5–8.
 A successful direct sign-in opens the dashboard. Sign-in from a protected
 page returns to that page.
 

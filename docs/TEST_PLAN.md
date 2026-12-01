@@ -728,6 +728,15 @@ opens the dashboard. Invalid credentials keep the sign-in form and display
 the matching API request ID. The suite continues to exercise protected
 deep links through sign-in.
 
+### Registration screens (BIO-702 / CN-142)
+
+At a mobile width the browser opens registration from the landing page, sees a
+password mismatch and the roster mismatch message, then claims a place with a
+code issued over the Admin API. With no email sender it reads the link from the
+`verification_link` command, sees a wrong password refused, verifies, signs in
+with the email and opens the tournament dashboard. The sign-in error colour is
+checked. A formal accessibility pass over these screens remains open.
+
 ### Structured match log view (BIO-705 / CN-071)
 
 The browser opens a selected game's log, checks the latest recorded attempt,

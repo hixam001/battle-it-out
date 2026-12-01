@@ -11,13 +11,13 @@ Open **Sign in** from the landing page. Participants who registered sign in with
 their official email. Organizers use the account provided to them. The
 dashboard opens after you sign in.
 
-Registration needs the tournament ID, your official email, your invitation code
-and a new password (CN-141). The platform then verifies the email: open the
+New participants select **Register with an invitation** and enter the
+tournament ID, official email, invitation code and a new password. Then open the
 verification link and enter the same password. A link lasts 48 hours, and
-registering again with the same password sends a new one. Until email delivery
-is configured, your Organizer delivers the link. The registration screens are
-still being built. Ask your Organizer for password help or a roster correction.
-Password recovery and account deletion are planned account features.
+registering again with the same password creates a new one. Until email delivery
+is configured, your Organizer delivers the link. Ask your Organizer for
+password help or a roster correction. Password recovery and account deletion
+are planned account features.
 
 Choose your tournament from **Tournament**. You can see only the tournaments
 where your registration or assignment grants access. **Dashboard** shows the

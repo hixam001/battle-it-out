@@ -2548,3 +2548,16 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   accounts are not removed, and the source limit trusts the connection address.
 - Updated the contract, data model, guides, coverage, test plan, Jira, CN-141,
   changelog and memory. The 39 open items and nine categories remain.
+
+- PR #149 merged into `main` at `a23c431` after hosted checks passed.
+
+### 2026-12-01 — BIO-702 Registration and verification screens
+
+- Started `BIO-702-registration-screens` on top of the CN-141 branch and rebased
+  it onto merged `main` (`a23c431`).
+- Added `/register` and `/verify-email`, links from the landing page and
+  sign-in, and the “Email or username” label. Fixed low-contrast error text on
+  the sign-in card.
+- The frontend build passed and all 36 Playwright cases passed locally.
+- Open: password recovery, account deletion screens, email provider and a
+  formal accessibility pass. The 39 open items and nine categories remain.

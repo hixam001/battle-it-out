@@ -1574,3 +1574,14 @@ Decisions from the owner that change or narrow what the requirement documents (P
 - Not built: password recovery (DEC-13), resetting a pending claim whose
   password is unknown, a real email provider, and removal of abandoned pending
   accounts.
+
+## CN-142 — Registration and verification screens (2026-12-01)
+
+- **BIO-702:** `/register` and `/verify-email` use the CN-141 endpoints.
+  `/register?tournament={id}` fills in the tournament. Verification links use
+  `/verify-email#token=…`, and the token leaves the address after success.
+- Registration asks for the password twice, so a typing error cannot leave a
+  pending claim with an unknown password.
+- Sign-in labels its field “Email or username”. Error text on the dark sign-in
+  card had inherited a light colour on the pink panel; it is dark red again.
+- Public recovery and account deletion screens remain open.

@@ -6,6 +6,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- **Registration screens (BIO-702, CN-142)** let rostered participants claim a
+  place and verify their email, and fix unreadable sign-in error text.
+
 - **Participant registration API (BIO-405 / BIO-502, CN-141)** claims a roster
   entry with an official email and invitation code, then activates the account
   after email verification.
