@@ -2792,3 +2792,12 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - The frontend build and 45 Playwright cases passed. Backend code unchanged.
 - Open: search, account creation, suspension and recovery. Coverage counts
   unchanged: 32 DONE, 56 PARTIAL, 3 TODO.
+
+### 2026-12-01 — BIO-708 Reflow at 320 pixels
+
+- Started `BIO-708-narrow-reflow` after the account screen (#172 merged).
+- Added a 320-pixel pass to the screen checks. Three sign-in error states
+  scrolled sideways because the request ID could not wrap; messages now wrap.
+- The frontend build and 45 Playwright cases passed.
+- Open: text spacing, text resize, focus obscuring, manual review. Coverage
+  counts unchanged: 32 DONE, 56 PARTIAL, 3 TODO.

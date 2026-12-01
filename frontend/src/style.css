@@ -526,6 +526,11 @@ textarea {
 .login-card .primary {
   text-align: center;
 }
+/* Messages can carry a long request ID, which must wrap on a narrow screen. */
+.error,
+.success {
+  overflow-wrap: anywhere;
+}
 .error {
   background: #ffe8e5;
   color: #8b302a;

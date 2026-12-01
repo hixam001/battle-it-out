@@ -6,7 +6,8 @@ import { createRequire } from "node:module";
 
 const axe = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
-const SIZES = [[390, 844], [1280, 720]];
+// 320 CSS pixels is the width WCAG 1.4.10 (Reflow) requires without sideways scrolling.
+const SIZES = [[320, 640], [390, 844], [1280, 720]];
 
 async function scan(page: Page, state: string) {
   for (const [width, height] of SIZES) {

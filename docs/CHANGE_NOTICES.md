@@ -1921,3 +1921,14 @@ recommended, or the action is the owner's.
   dashboard.
 - Only active accounts offer a change. No server code changed.
 - Not built: search or filtering, account creation, suspension and recovery.
+
+## CN-162 — Reflow at 320 pixels (2026-12-01)
+
+- **BIO-708 / BIO-NFR-12**, WCAG 2.2 AA (approved in CN-154), success criterion
+  1.4.10: the automated screen checks now also run at 320 CSS pixels.
+- Fixed: the sign-in, registration and email verification screens scrolled
+  sideways once an error appeared, because the request ID in the message could
+  not wrap. Error and success messages now wrap anywhere.
+- The 32 console routes passed at the new width without changes.
+- Not covered: text spacing, 200% text resize, focus obscuring and manual
+  review.
