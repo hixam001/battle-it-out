@@ -2715,3 +2715,11 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   hosted workflow applied.
 - Open: library-suite parity on PostgreSQL, relational normalisation and
   production cutover.
+
+### 2026-12-01 — BIO-EPIC-00 Record the owner's decisions
+
+- Started `BIO-EPIC-00-record-owner-decisions` from merged `a53dd40`.
+- CN-154 records the approval of every recommended decision, the TC-04 waiver
+  and what stays open. House bots need one confirmation: the approved bye rule
+  leaves no slot for them (checked for 2 to 19999 teams).
+- Documentation only. SRD-010 moved to DONE: 30 DONE, 57 PARTIAL, 4 TODO.
