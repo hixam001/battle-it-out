@@ -2852,3 +2852,15 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - The frontend build and 47 Playwright cases passed.
 - Open: screen-reader review, focus order and manual acceptance. Coverage counts
   unchanged: 32 DONE, 56 PARTIAL, 3 TODO.
+
+### 2026-12-01 — BIO-EPIC-00 Checkpoint after PRs #163–#178
+
+- Verified the tree merged at `2a0e4ab`: 260 Django and 834 backend unit cases
+  with integration on and no skips, the frontend build and 47 Playwright cases.
+  No open PRs.
+- Local work still possible: list paging, raw engine score fields, log exposure
+  review, PostgreSQL library suites. Everything else waits on the owner; see the
+  decision register in project memory.
+- The web acceptance CI step stays on local branch `BIO-804-web-acceptance-ci`
+  until the `gh` token has the `workflow` scope.
+- Coverage: 32 DONE, 56 PARTIAL, 3 TODO.
