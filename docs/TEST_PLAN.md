@@ -886,7 +886,7 @@ more than one page of real disputes.
 
 ### Tournament picker at 320 pixels (BIO-708 / CN-174)
 
-The browser checks that the list is wider than 200 pixels and the page does not
+The browser checks that the list is wider than 150 pixels (it was about 40) and the page does not
 scroll sideways. A screenshot review found it; no automated rule would.
 
 ### Qualification draw (BIO-303 / CN-173)
