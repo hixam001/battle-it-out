@@ -20,6 +20,7 @@ from .models import AccountDeletion, AccountVerification, AuditEvent, Identity, 
 from .views import body_fields, private
 
 UNFINISHED = (AccountDeletion.PENDING, AccountDeletion.EXECUTING)
+OPERATIONS_LIMIT = 500
 
 
 def eliminated_teams(rt):
@@ -33,11 +34,35 @@ def eliminated_teams(rt):
     return lambda tid, team: (tid, team) in lost
 
 
-def blockers(rt, user):
+def blockers(rt, user, eliminated=None):
     identity = Identity.objects.filter(user=user, role='participant').first()
     if identity is None or not identity.roster_user_id:
         return {'competing': [], 'no_successor': []}
-    return G.removal_blockers(rt.registration, identity.roster_user_id, eliminated=eliminated_teams(rt))
+    return G.removal_blockers(rt.registration, identity.roster_user_id,
+                              eliminated=eliminated or eliminated_teams(rt))
+
+
+def waiting_status(waiting):
+    return 'queued' if waiting['competing'] else 'held' if waiting['no_successor'] else 'scheduled'
+
+
+def operations_summary(rt):
+    """Unfinished requests for the Admin: counts by what each is waiting for, and the held ones by account ID."""
+    records = list(AccountDeletion.objects.filter(status__in=UNFINISHED).select_related('user')
+                   .order_by('requested_at', 'pk')[:OPERATIONS_LIMIT + 1])
+    counts = {'scheduled': 0, 'queued': 0, 'held': 0, 'executing': 0}
+    held, eliminated = [], eliminated_teams(rt) if records else None
+    for record in records[:OPERATIONS_LIMIT]:
+        if record.status == AccountDeletion.EXECUTING:
+            counts['executing'] += 1
+            continue
+        waiting = blockers(rt, record.user, eliminated)
+        status = waiting_status(waiting)
+        counts[status] += 1
+        if status == 'held':
+            held.append({'user_id': str(record.user_id), 'requested_at': record.requested_at.isoformat(),
+                         'teams_without_successor': waiting['no_successor']})
+    return {**counts, 'held_requests': held, 'truncated': len(records) > OPERATIONS_LIMIT}
 
 
 def require_participant(user):
@@ -52,8 +77,7 @@ def view_of(record):
     if record.status != AccountDeletion.PENDING:
         return {'status': record.status, 'requested_at': record.requested_at.isoformat(), 'can_cancel': False}
     waiting = blockers(D.runtime(), record.user)
-    status = 'queued' if waiting['competing'] else 'held' if waiting['no_successor'] else 'scheduled'
-    return {'status': status, 'requested_at': record.requested_at.isoformat(), 'can_cancel': True,
+    return {'status': waiting_status(waiting), 'requested_at': record.requested_at.isoformat(), 'can_cancel': True,
             'competing_tournaments': waiting['competing'],
             'teams_without_successor': waiting['no_successor']}
 
@@ -106,7 +130,7 @@ def execute(record_id):
         if record.status == AccountDeletion.PENDING:
             waiting = blockers(rt, user)
             if waiting['competing'] or waiting['no_successor']:
-                return 'queued' if waiting['competing'] else 'held'
+                return waiting_status(waiting)
             record.status = AccountDeletion.EXECUTING
             record.save(update_fields=['status'])
     with transaction.atomic():
@@ -123,7 +147,7 @@ def execute(record_id):
                 # The roster changed after the check and nothing was removed: wait again.
                 record.status = AccountDeletion.PENDING
                 record.save(update_fields=['status'])
-                return 'queued' if exc.blockers['competing'] else 'held'
+                return waiting_status(exc.blockers)
             N.forget_recipient(rt.notifications, identity.roster_user_id)
         anonymise(user)
         finish(record, AccountDeletion.EXECUTED)

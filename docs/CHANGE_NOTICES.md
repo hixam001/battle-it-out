@@ -1746,3 +1746,11 @@ Deletion cannot be undone, so the choices below are for the owner.
 - `sent` means the function returned, not that mail arrived. Calls run in the
   request, one per code, so a real sender should queue. Failed sends are not
   retried; staff share the code by hand.
+
+## CN-152 — Deletion requests on Operations (2026-12-01)
+
+- **BIO-604 / BIO-608:** `/api/v1/admin/operations/` adds `account_deletions`:
+  counts of scheduled, queued, held and in-progress requests, and the held ones
+  by account ID with the teams that lack a successor. The Operations screen
+  shows them. At most the oldest 500 requests are counted (`truncated`).
+- Read-only. No Admin action removes or overrides a held request.

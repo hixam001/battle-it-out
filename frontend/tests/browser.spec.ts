@@ -1610,6 +1610,17 @@ test("a competing participant queues account deletion by keyboard and cancels it
   await expect(panel.getByText(/^Waiting while your team competes in /)).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: test.info().outputPath("deletion-queued-mobile.png"), fullPage: true });
+  const staff = await page.context().browser()!.newContext({ baseURL: test.info().project.use.baseURL });
+  try {
+    const admin = await staff.newPage();
+    await useSession(admin, "admin");
+    await admin.goto("/admin");
+    const counts = admin.getByRole("table", { name: "Unfinished requests" });
+    await expect(counts.getByRole("row").filter({ hasText: "Waiting for the team" }).getByRole("cell"))
+      .toHaveText("1");
+  } finally {
+    await staff.close();
+  }
   await panel.getByRole("button", { name: "Cancel deletion request" }).click();
   await expect(panel.getByRole("status")).toHaveText("Deletion request cancelled.");
   await expect(request).toBeDisabled();

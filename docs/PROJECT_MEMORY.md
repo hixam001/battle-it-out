@@ -22,6 +22,7 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-604 / CN-152 lists unfinished and held deletion requests on Operations.
 - BIO-609 reads memberships and deleted teams from one registration snapshot,
   fixing a race introduced with CN-145.
 - BIO-502 / CN-151 adds the optional `BIO_INVITATION_SENDER` hook.
