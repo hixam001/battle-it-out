@@ -111,8 +111,9 @@ available when email is disabled. Email delivery depends on the event's provider
 configuration.
 
 **Account settings** also lets you request account deletion and cancel it before
-it runs. The request waits while your team is competing. If you captain a team
-and no other registered member can take over, it waits for your Organizer.
+it runs. The request waits while your team is competing. If you captain a team,
+the next registered member takes over; if nobody can, the team is left without
+a captain, and the page says so before the deletion runs.
 Deletion removes your roster place and notices; match results stay.
 
 ## 5. For Organizers

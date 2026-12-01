@@ -25,11 +25,7 @@ type OperationsSnapshot = {
   incidents: Incident[];
   dead_jobs: { id: string; kind: string; failures: number; revive_incident_id?: string }[];
   account_deletions: {
-    scheduled: number; queued: number; held: number; executing: number; truncated: boolean;
-    held_requests: {
-      user_id: string; requested_at: string;
-      teams_without_successor: { tournament_id: string; team_id: string }[];
-    }[];
+    scheduled: number; queued: number; executing: number; truncated: boolean;
   };
   audit: { action: string; tournament_id: string; created_at: string }[];
 };
@@ -191,25 +187,9 @@ export function Operations() {
           <StatusCounts name="Unfinished requests" rows={[
             ["Scheduled", data.account_deletions.scheduled],
             ["Waiting for the team", data.account_deletions.queued],
-            ["Held for a successor", data.account_deletions.held],
             ["In progress", data.account_deletions.executing],
           ]} />
           {data.account_deletions.truncated && <p>Only the oldest requests are counted.</p>}
-          {data.account_deletions.held_requests.length > 0 && <>
-            <p>A held captain waits until another registered member can take over.</p>
-            <div className="table-wrap" role="region" aria-labelledby="operations-deletions" tabIndex={0}>
-              <table aria-label="Held deletion requests">
-                <thead><tr><th scope="col">Account ID</th><th scope="col">Requested</th>
-                  <th scope="col">Teams without a successor</th></tr></thead>
-                <tbody>{data.account_deletions.held_requests.map((request) => (
-                  <tr key={request.user_id}><th scope="row">{request.user_id}</th>
-                    <td><Timestamp value={request.requested_at} /></td>
-                    <td>{request.teams_without_successor
-                      .map((team) => `${team.tournament_id} · ${team.team_id}`).join(", ")}</td></tr>
-                ))}</tbody>
-              </table>
-            </div>
-          </>}
         </section>
         <section className="panel">
           <div className="panel-toolbar">

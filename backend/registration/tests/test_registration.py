@@ -936,12 +936,42 @@ class AccountRemoval(Base):
         self.assertEqual(G.actor_for(self.reg, "u2").captain_of, frozenset({"alpha"}))
         self.assertIn("captain_transfer", [a["action"] for a in self.state()["audit"]])
 
-    def test_a_captain_nobody_can_succeed_is_held(self):
+    def test_a_captain_nobody_can_succeed_leaves_the_team_without_one(self):
         self.places()
-        self.assertEqual(self.blockers("u3")["no_successor"], [{"tournament_id": "t1", "team_id": "beta"}])
-        with self.assertRaises(G.StillNeeded):
-            self.remove("u3")
-        self.assertIn("bob@uni.edu", self.entries())
+        self.assertEqual(self.remove("u1"), {"entries": 1, "captaincies": 1})
+        self.assertEqual(self.blockers("u2")["no_successor"], [{"tournament_id": "t1", "team_id": "alpha"}])
+        self.assertEqual(self.remove("u2"), {"entries": 1, "captaincies": 0})
+        report = G.report(self.reg, ADMIN, "t1", now=self.clock)
+        self.assertEqual((report["inactive_teams"], report["teams"]), (["alpha"], 1))
+        view = G.team_view(self.reg, ADMIN, "t1", "alpha")
+        self.assertEqual((view["name"], view["members"]), ("Alpha", []))
+        self.assertIn("inactive_since", view)
+        with self.assertRaises(G.NotFound):
+            G.team_view(self.reg, PART, "t1", "alpha")
+        actions = [a["action"] for a in self.state()["audit"]]
+        self.assertEqual((actions.count("captain_vacated"), actions.count("team_inactive")), (1, 1))
+        self.assertNotIn("cap@uni.edu", json.dumps(self.state()))
+
+    def test_a_captainless_team_keeps_its_unverified_members_and_names_no_successor(self):
+        codes = self.ready()
+        self.claim("cap@uni.edu", codes["cap@uni.edu"], user="u1")
+        G.confirm_email(self.reg, "t1", "u1", now=self.clock)
+        self.status(T.COMPLETED)
+        self.assertEqual(self.remove("u1"), {"entries": 1, "captaincies": 0})
+        left = self.entries()["two@uni.edu"]
+        self.assertEqual(left["role_label"], "member")
+        report = G.report(self.reg, ADMIN, "t1", now=self.clock)
+        self.assertEqual((report["teams_without_captain_on_roster"], report["inactive_teams"]), (["alpha"], []))
+
+    def test_an_inactive_team_key_stays_reserved_until_someone_rejoins_it(self):
+        self.places()
+        self.remove("u3")
+        self.tournament("t2")
+        refused = self.imp([row("new@uni.edu", "beta", "Beta", 1, "captain")], tid="t2")
+        self.assertIn("another tournament", refused["rejected"][0]["reason"])
+        self.status(T.DRAFT)
+        self.assertEqual(self.imp([row("back@uni.edu", "beta", "Beta", 1, "captain")])["created"], 1)
+        self.assertEqual(G.report(self.reg, ADMIN, "t1", now=self.clock)["inactive_teams"], [])
 
     def test_an_unclaimed_entry_with_the_same_email_is_removed_too(self):
         self.places()

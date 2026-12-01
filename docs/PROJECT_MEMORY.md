@@ -22,6 +22,8 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-608 / CN-155 implements DEC-07: captains without a successor are deleted
+  and the team is left captainless or inactive.
 - BIO-EPIC-00 / CN-154 records the owner's approval of the recommended
   decisions. SRD-010 is DONE under the seed waiver.
 - BIO-403 verification on `889c9da`: registration, deletion, team lifecycle and
@@ -387,7 +389,7 @@ remaining backlog after every task.
   ran 20 times each on 3.13 and 3.15, totaling 120 real matches. Unit mode
   skips integration cases; three engine-dependent tests need the project venv.
   These are Claude's recorded results, not a new four-version run by Codex.
-- Coverage currently records **30 DONE / 57 PARTIAL / 4 TODO / 0 DEFERRED**
+- Coverage currently records **31 DONE / 56 PARTIAL / 4 TODO / 0 DEFERRED**
   across **91** requirements. DONE denotes the documented library/tool scope,
   not owner acceptance or an independent security review. Counts and row-level
   gaps live in [REQUIREMENTS_COVERAGE.md](REQUIREMENTS_COVERAGE.md).
@@ -588,7 +590,7 @@ in temporary directories; existing user replays were preserved.
 
 This list reconciles Claude's `project-unimplemented-backlog.md` after CN-025
 with current code and the coverage matrix. The local Jira table has 59 keys,
-including 20 implemented scopes and 39 open items. CN-138 completes the
+including 21 implemented scopes and 38 open items. CN-138 completes the
 local BIO-604, BIO-613 and BIO-707 scopes. Production runtime approval and Java
 configuration remain BIO-804 work.
 
@@ -691,11 +693,11 @@ configuration remain BIO-804 work.
    additional languages follow compatibility work, and arbitrary participant
    installs/custom runtimes remain unapproved.
 5. **Tournament operations and deletion:** remaining management screens;
-   raw engine point display; a deployed account deletion schedule; captains
-   with no successor (DEC-07); staff account deletion; and permanent tournament
+   raw engine point display; a deployed account deletion schedule; staff
+   account deletion; and permanent tournament
    deletion across every legacy and new store with audit retained (proposed in
    CN-150, awaiting D1–D5). Archived team delete/restore (CN-145), participant
-   account deletion (CN-146) and the Admin view of held requests (CN-152)
+   account deletion including captains without a successor (CN-146/155)
    exist. Feature match disputes now support private comments/staff
    review/version/idempotency and immutable history; appeals/reopening/outcome
    correction policy remain. CN-089 adds current-scope dashboard notices for

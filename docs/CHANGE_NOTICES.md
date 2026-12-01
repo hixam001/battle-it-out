@@ -1822,3 +1822,15 @@ say so. Nothing changes until then.
 
 Items 6, 8, 12, 13, 16, 17, 19, 20, 22–25 and 30–45: no value or choice was
 recommended, or the action is the owner's.
+
+## CN-155 — Captain deletion with no successor (2026-12-01)
+
+- **BIO-608 / DEC-07, approved in CN-154:** removing a captain with no other
+  verified member no longer waits. The team stays captainless; when its last
+  roster entry goes it is recorded as inactive, with its name, and its key stays
+  reserved. No successor is invented. This replaces the CN-146 D2 hold and the
+  held counts and list of CN-152.
+- Staff see `inactive_teams` in the roster report and `inactive_since` on the
+  team profile. The participant sees which teams will lose their captain.
+- A team becomes active again if staff add a member while the roster is
+  editable.

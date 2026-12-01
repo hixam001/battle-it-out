@@ -17,6 +17,7 @@ type Report = {
   excluded: string[];
   teams_without_registered_captain: string[];
   teams_without_captain_on_roster: string[];
+  inactive_teams: string[];
 };
 type ImportReceipt = {
   created: number; updated: number; unchanged: number; rejected: { row: number; reason: string }[];
@@ -72,6 +73,8 @@ function TournamentRoster({ tournament, backPath }: { tournament: Tournament; ba
                 <div><dt>Unregistered</dt><dd>{report.counts.unregistered}</dd></div>
               </dl>
               {report.closed && <p>Registration deadline passed. Excluded entries: {report.excluded.length}.</p>}
+              {report.inactive_teams.length > 0 &&
+                <p>Inactive teams with no members left: {report.inactive_teams.join(", ")}.</p>}
               {report.teams_without_captain_on_roster.length > 0 &&
                 <p>Teams without a roster captain: {report.teams_without_captain_on_roster.join(", ")}.</p>}
               {report.teams_without_registered_captain.length > 0 &&

@@ -2,10 +2,10 @@ import React, { useEffect, useRef, useState } from "react";
 import { api } from "./api";
 
 type Deletion = {
-  status: "none" | "queued" | "held" | "scheduled" | "executing" | "cancelled";
+  status: "none" | "queued" | "scheduled" | "executing" | "cancelled";
   can_cancel?: boolean;
   competing_tournaments?: string[];
-  teams_without_successor?: { tournament_id: string; team_id: string }[];
+  teams_left_without_captain?: { tournament_id: string; team_id: string }[];
 };
 
 const PATH = "/me/deletion-request/";
@@ -14,9 +14,6 @@ function explain(request: Deletion) {
   switch (request.status) {
     case "queued":
       return `Waiting while your team competes in ${request.competing_tournaments?.join(", ")}.`;
-    case "held":
-      return `Waiting because no other registered member can take over your captaincy of ${
-        request.teams_without_successor?.map((team) => team.team_id).join(", ")}. Ask your Organizer.`;
     case "scheduled":
       return "Your account will be deleted at the next processing run.";
     default:
@@ -85,6 +82,13 @@ export function AccountDeletion() {
       ) : (
         <>
           <p>{explain(request)}</p>
+          {request.teams_left_without_captain && request.teams_left_without_captain.length > 0 && (
+            <p>
+              No other registered member can take over, so {
+                request.teams_left_without_captain.map((team) => team.team_id).join(", ")
+              } will be left without a captain.
+            </p>
+          )}
           {request.can_cancel && <button className="primary" disabled={busy}
             onClick={() => change("DELETE", "Deletion request cancelled.")}>Cancel deletion request</button>}
         </>

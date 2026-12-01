@@ -172,11 +172,10 @@ from the same panel (CN-145).
 
 Participants ask to delete their accounts in Account settings. Run
 `process_account_deletions` (see the [web README](../backend/webapp/README.md))
-to execute eligible requests. A **held** request is a captain with no other
-verified member, listed under **Account deletion requests** on Operations
-(CN-152). A member can be added only while that tournament's roster is
-editable; afterwards the request waits for the owner's decision (DEC-07).
-Results and audit history stay. Operator steps are in the
+to execute eligible requests. Operations counts the unfinished ones. A captain
+with no other verified member is deleted too: the team is left without a
+captain, or listed as **inactive** in the roster report when nobody remains
+(CN-155). Results and audit history stay. Operator steps are in the
 [runbook](OPERATIONS_RUNBOOK.md#account-deletion-processing).
 
 ## 7. Audit, notifications and privacy
