@@ -22,6 +22,8 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-405 / BIO-502 / CN-141 adds public registration and email verification
+  endpoints. PR #148 (CN-140) merged into `main` at `16b3cfa`.
 - BIO-406 / CN-140 adds Admin Organizer assignment routes with revisions and audit.
 - BIO-406 / CN-139 enforces current Organizer assignments in tournament and roster operations.
   PR #147 merged into `main` at `a695f40` after its hosted checks passed.
@@ -568,7 +570,9 @@ configuration remain BIO-804 work.
    for snapshots of the configured PostgreSQL record stores. Production
    cutover and full relational normalization remain open.
    CN-026's full administration
-   proposal remains open. CN-051 adds a PostgreSQL readiness probe with
+   proposal remains open. CN-141 adds public roster registration and token
+   verification with an optional sender hook; provider delivery, recovery,
+   pending-claim reset and abandoned-account cleanup remain. CN-051 adds a PostgreSQL readiness probe with
    verified unavailable/recovery behavior. Worker and deployment monitoring
    remain open. CN-086 verifies model table visibility on the configured
    connection. CN-094 verifies the active append-only history guards on
@@ -621,8 +625,8 @@ configuration remain BIO-804 work.
    on-demand full hosted integration on the locked Ubuntu/Python matrix.
    CN-087 supplies a local control command and verified usage report.
    Representative bots, maps and an approved target worker remain needed.
-4. **Registration/submissions:** public claim and verification endpoints and
-   invitation delivery; remaining registration API contracts; locked-entry
+4. **Registration/submissions:** registration and verification screens and
+   invitation and verification-link delivery (endpoints added in CN-141); remaining registration API contracts; locked-entry
    Admin exception; team size/name/captain policy, source retention/deletion,
    approved upload/version/limiter caps and manual-activation decision. HTTP
    upload/history/source/bundle delivery and queued checks now exist and use the
@@ -2648,3 +2652,17 @@ revision row lock removed and passed five of five with it. The backend ran 810
 cases on Python 3.15.2 with 762 passes and 48 expected integration skips. The
 39 open items, nine backlog categories and 91 requirement statuses remain.
 Chromium and native engine checks were left to the hosted PR run.
+
+## CN-141 continuation evidence
+
+BIO-405 starts `BIO-405-public-registration` from merged `16b3cfa`. The roster
+`claim` accepts an account check that runs only for a right email and code pair.
+Registration derives a stable roster user id from the email, so an interrupted
+request completes on retry. Accounts stay inactive until the signed token and
+the registration password arrive.
+
+All 213 Django tests and system and migration checks passed on a disposable
+PostgreSQL 18.7 cluster. The registration race test passed five of five runs
+and failed five of five with the advisory lock removed. The backend library
+result is in the handoff. Registration screens, a provider and recovery remain.
+The 39 open items, nine backlog categories and 91 requirement statuses remain.

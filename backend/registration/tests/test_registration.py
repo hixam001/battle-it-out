@@ -497,6 +497,26 @@ class Claim(Base):
                 self.claim("cap@uni.edu", codes["cap@uni.edu"], user="bad user!")
         self.assertEqual(self.state()["attempts"], [])
 
+    def test_the_account_check_runs_only_for_a_right_pair_and_can_refuse_it(self):
+        codes = self.ready()
+        calls = []
+
+        def refuse():
+            calls.append(1)
+            raise G.AlreadyRegistered("fixture account refusal")
+
+        with self.assertRaises(G.Mismatch):
+            self.claim("cap@uni.edu", codes["bob@uni.edu"], admit=refuse)
+        self.assertEqual(calls, [])
+        with self.assertRaises(G.AlreadyRegistered):
+            self.claim("cap@uni.edu", codes["cap@uni.edu"], admit=refuse)
+        self.assertEqual(self.entries()["cap@uni.edu"]["status"], "unregistered")
+        first = self.claim("cap@uni.edu", codes["cap@uni.edu"], admit=lambda: calls.append(2))
+        self.assertEqual(first["registration_status"], "pending_verification")
+        with self.assertRaises(G.AlreadyRegistered):       # a repeated claim is checked again
+            self.claim("cap@uni.edu", codes["cap@uni.edu"], admit=refuse)
+        self.assertEqual(calls, [1, 2, 1])
+
     def test_the_same_account_may_repeat_a_successful_claim(self):
         codes = self.ready()
         first = self.claim("cap@uni.edu", codes["cap@uni.edu"])

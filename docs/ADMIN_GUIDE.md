@@ -98,6 +98,13 @@ and audited source downloads.
 - After a participant registers, their email, team, member number, and role are locked. A correction after registration is not allowed through the normal roster tool; any exception policy is `[DECIDE]`.
 - Code granularity (per participant, recommended, or per team) is `[DECIDE]`.
 
+Participants register themselves with their official email and code (CN-141). A
+claimed code locks the roster entry while the email is unverified. No email
+provider is configured yet, so an operator prints a verification link with the
+`verification_link` command in the [web README](../backend/webapp/README.md)
+and delivers it to the official address only. There is no tool yet to reset a
+pending claim whose password is lost.
+
 ## 5. Operating a tournament and handling incidents
 
 Open **Operations** (`/admin`) to see open incidents and dead jobs.

@@ -50,9 +50,27 @@ Native Django password hashing and session authentication are the reversible
 initial implementation. Session reads and login issue CSRF tokens; login,
 logout and authenticated mutations enforce CSRF. Login failure limits are
 PostgreSQL-backed. The interim limit is ten failed attempts per source or
-account in 15 minutes. Successful sign-ins leave the failure counts intact. Public account registration, recovery and verification-email
-delivery are still part of the wider backend backlog. The landing page accurately
-directs users to their Organizer for account access.
+account in 15 minutes. Successful sign-ins leave the failure counts intact.
+
+### Participant registration (BIO-405 / CN-141)
+
+A participant registers with the tournament ID, official email, invitation
+code and a new password. The account stays inactive until the verification
+token and that password are submitted. The account name is the lower-case
+email. Password recovery is not built.
+
+No email provider is chosen. Set `BIO_VERIFICATION_SENDER` to the dotted path
+of a function that accepts `email`, `token` and `expires_in` (seconds) and
+raises on failure. Without it, or after a failed send, an operator can print a
+link and deliver it to that official address only:
+
+```bash
+backend/.venvs/web/bin/python backend/webapp/manage.py verification_link participant@example.org --reason 'Delivered by the Organizer'
+```
+
+The link is a secret. The command records an audit event without the token.
+The limiter counts the address the web process sees, so a reverse proxy needs
+a trusted client-address configuration before launch.
 
 Create ordinary Django accounts through trusted operator administration (for
 example the Django shell with `create_user` and an interactively supplied
@@ -84,6 +102,8 @@ Canonical paths use a trailing slash, except the CSV export.
 | GET/HEAD | `/ready/` | Public PostgreSQL connectivity, model-table visibility and append-only history trigger check |
 | GET | `/auth/session/` | Current user or null and masked CSRF token; private/no-store |
 | POST | `/auth/login/`, `/auth/logout/` | CSRF-protected session lifecycle |
+| POST | `/auth/register/` | Public, CSRF: claim a roster entry with email and code and create a pending account |
+| POST | `/auth/verify-email/` | Public, CSRF: verification token and password activate the account |
 | GET | `/me/` | Signed-in account's effective role, verified team memberships, current Organizer assignments, and applicable notice preferences |
 | GET | `/notifications/` | Linked recipient's bounded feed, unread/tournament filters and counts |
 | GET | `/organizer/approval-notices/` | Recent review history for the creating Organizer with a current assignment |

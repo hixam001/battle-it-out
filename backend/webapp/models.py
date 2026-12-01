@@ -108,6 +108,13 @@ class LoginAttempt(models.Model):
     at = models.DateTimeField(auto_now_add=True)
 
 
+class AccountVerification(models.Model):
+    """An account whose official email awaits proof, or has proved it. Operator-linked accounts have no row."""
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, primary_key=True)
+    requested_at = models.DateTimeField(auto_now=True)
+    verified_at = models.DateTimeField(null=True)
+
+
 class EmailAlertReceipt(models.Model):
     delivery_id = models.CharField(max_length=26, primary_key=True)
     received_at = models.FloatField()

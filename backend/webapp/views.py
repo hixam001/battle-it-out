@@ -8,14 +8,13 @@ import os
 import re
 import stat
 import time
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from django.apps import apps
 from django.conf import settings
 from django.contrib.auth import authenticate, login, logout, get_user_model
 from django.db import connections, transaction
 from django.http import FileResponse, JsonResponse, HttpResponse
 from django.middleware.csrf import get_token
-from django.utils import timezone
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from django.views.decorators.http import require_http_methods
 from psycopg import DatabaseError as PostgresError, connect
@@ -34,9 +33,10 @@ from backend.submission_bundle import bundle as BU
 from backend.tournament_flow import flow as F
 from backend.notifications import notifications as N
 from backend.tournaments import tournaments as T
+from . import attempts
 from . import domain as D
 from . import results as Results
-from .models import AuditEvent, Dispute, DisputeEvent, LoginAttempt, Receipt
+from .models import AuditEvent, Dispute, DisputeEvent, Receipt
 
 
 def private(body, status=200):
@@ -108,23 +108,18 @@ def login_view(request):
             raise ValueError()
     except (ValueError, UnicodeError):
         return JsonResponse({'error': {'message': 'Enter a username and password.'}}, status=400)
-    # Durable per-source/account failure limiter. Only digests are stored.
-    keys = sorted(hashlib.sha256(value.encode()).hexdigest() for value in
-                  ('source\0' + request.META.get('REMOTE_ADDR', ''), 'account\0' + body['username'].casefold()))
-    since = timezone.now() - timedelta(minutes=15)
+    keys = attempts.keys(request, body['username'])
     with transaction.atomic():
-        # Serialize the limit check and failure count in stable lock order.
-        from django.db import connection
-        if connection.vendor == 'postgresql':
-            with connection.cursor() as cursor:
-                for key in keys:
-                    cursor.execute('SELECT pg_advisory_xact_lock(%s)', [int(key[:15], 16)])
-        LoginAttempt.objects.filter(at__lt=since).delete()
-        if any(LoginAttempt.objects.filter(key=key, at__gte=since).count() >= 10 for key in keys):
+        attempts.lock(keys)
+        if attempts.limited(keys):
             return JsonResponse({'error': {'message': 'Too many attempts. Try again later.'}}, status=429)
-        user = authenticate(request, username=body['username'], password=body['password'])
+        username = body['username']
+        # Registration stores the official email in lower case as the username.
+        if '@' in username and not get_user_model().objects.filter(username=username).exists():
+            username = username.strip().lower()
+        user = authenticate(request, username=username, password=body['password'])
         if user is None:
-            LoginAttempt.objects.bulk_create([LoginAttempt(key=key) for key in keys])
+            attempts.failed(keys)
             return JsonResponse({'error': {'message': 'Invalid username or password.'}}, status=401)
     login(request, user)
     response = JsonResponse({'csrf': get_token(request), 'user': {'id': user.pk, 'username': user.username, 'admin': user.is_superuser}})

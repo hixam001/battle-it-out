@@ -107,11 +107,12 @@ extend idempotency/concurrency to every mutation. Those BIO-404 gaps remain open
 
 **Purpose:** Create account as part of valid participant registration.\
 **Access:** Public entry point, but requires official email and
-invitation code.\
+invitation code. Needs the session CSRF token (CN-141).\
 **Request:**
 
 ``` json
 {
+  "tournament_id": "cup-2026",
   "email": "participant@example.org",
   "invitation_code": "one-time-code",
   "password": "user-supplied-secret"
@@ -136,13 +137,29 @@ closed/code expired; `429` rate limited. Invalid attempts must not
 consume code or permanently block a legitimate retry. The roster library checks
 the current registration deadline after acquiring its write locks (CN-111).
 
+**Implemented (BIO-405 / BIO-502 / CN-141):** the response also carries
+`verification_delivery` (`sent`, `failed` or `unavailable`) when a link was
+due. An account that already proved the email gets
+`"email_verification_required": false` and `"registration_status": "active"`.
+A wrong email and code pair always returns `422 ROSTER_MISMATCH`. `409` covers
+a used or revoked code and an existing account whose password was not
+confirmed. Passwords must pass the configured validators. A `429` from the
+roster limit carries `Retry-After`. Repeating a request with the same password
+completes an interrupted registration and sends a fresh link.
+
 ### POST `/auth/verify-email`
 
 **Purpose:** Complete email verification.\
-**Access:** Public with verification token.\
-**Request:** `{"token":"..."}`\
-**Success:** `{"status":"verified","registration_status":"active"}`\
-**Errors:** `400`, `410`, `409`.
+**Access:** Public with verification token and the registration password.
+Needs the session CSRF token.\
+**Request:** `{"token":"...","password":"..."}`\
+**Success:** `{"status":"verified","registration_status":"active",
+"tournament_ids":["cup-2026"]}`\
+**Errors:** `400` invalid link or wrong password, `410` link expired or
+registration closed, `409` already verified, `429` repeated wrong passwords.
+
+The link lasts 48 hours (interim). After the registration deadline it succeeds
+only if an Admin has extended the deadline (CN-141).
 
 ### POST `/auth/login`
 

@@ -181,6 +181,14 @@ row rejection, identical-key retry, live Organizer scope and revocation,
 CSRF, optimistic corrections, a locked claim, and exclusions after the
 stored registration deadline.
 
+**Public registration checks (BIO-405 / BIO-502 / CN-141)** run steps 2–6 over
+HTTP against PostgreSQL: unknown email and wrong code share one refusal,
+nothing is consumed, closed registration is refused, a retry after an
+interrupted request completes, verification requires the token and password,
+and an extension revives a late verification. They also cover CSRF, staff and
+suspended accounts, the shared password limit and two simultaneous
+registrations. Real email delivery and the screens remain untested.
+
 **Invitation staff HTTP checks (BIO-502 / CN-049)** cover one-time initial
 issuance, Admin revoke/replace, same-scope and cross-scope permissions, CSRF,
 metadata listing without plaintext, rejection of the replaced code by the

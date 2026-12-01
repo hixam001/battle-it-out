@@ -7,13 +7,17 @@ for administrative procedures.
 
 ## 1. Sign in and find your tournament
 
-Open **Sign in** from the landing page and enter the username and password
-provided through your Organizer. The dashboard opens after you sign in.
-The current console uses
-operator-provisioned accounts linked to verified roster entries or assigned
-Organizer accounts. Ask your Organizer for access, password help or a roster
-correction. Public signup, password recovery and account deletion are planned
-account features.
+Open **Sign in** from the landing page. Participants who registered sign in with
+their official email. Organizers use the account provided to them. The
+dashboard opens after you sign in.
+
+Registration needs the tournament ID, your official email, your invitation code
+and a new password (CN-141). The platform then verifies the email: open the
+verification link and enter the same password. A link lasts 48 hours, and
+registering again with the same password sends a new one. Until email delivery
+is configured, your Organizer delivers the link. The registration screens are
+still being built. Ask your Organizer for password help or a roster correction.
+Password recovery and account deletion are planned account features.
 
 Choose your tournament from **Tournament**. You can see only the tournaments
 where your registration or assignment grants access. **Dashboard** shows the
