@@ -146,3 +146,31 @@ def change_invitation_code(request, tid, code_id, *, operation):
         return operation(reg, who, tid, code_id, data['reason'], confirm=data['confirm'])
 
     return _apply(request, tid, action, write=True)
+
+
+@api_view(['GET', 'DELETE'])
+@parser_classes([RosterJSONParser])
+def team_profile(request, tid, team):
+    if request.method == 'DELETE':
+        return change_team(request, tid, team, G.delete_team)
+    who, _ = D.tournament(request.user, tid)
+    try:
+        profile = G.team_view(D.runtime().registration, who, tid, team)
+    except G.NotFound as exc:
+        raise NotFound() from exc
+    return private(profile)
+
+
+def change_team(request, tid, team, operation):
+    def action(reg, who):
+        fields = ('confirm', 'reason')
+        data = body_fields(request, fields, fields)
+        return operation(reg, who, tid, team, data['reason'], confirm=data['confirm'])
+
+    return _apply(request, tid, action, write=True)
+
+
+@api_view(['POST'])
+@parser_classes([RosterJSONParser])
+def restore_team(request, tid, team):
+    return change_team(request, tid, team, G.restore_team)

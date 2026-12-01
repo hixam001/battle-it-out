@@ -79,6 +79,7 @@ ROUTES = {
     T + 'analytics.csv': (MEMBER, {'GET': None}),
     T + 'live/': (MEMBER, {'GET': None}),
     T + 'teams/<str:team>/': (TEAM, {'GET': None}),
+    T + 'teams/<str:team>/restore/': (TOURNAMENT_ADMIN, {'POST': CONFIRM}),
     T + 'teams/<str:team>/submissions/': (TEAM, {'GET': None, 'POST': 'upload'}),
     T + 'submissions/<str:sid>/download/': (TEAM, {'GET': None}),
     T + 'submissions/<str:sid>/validation/': (TEAM, {'GET': None}),
@@ -109,10 +110,12 @@ ROUTES = {
 METHOD_ACCESS = {
     (T, 'PATCH'): STAFF,
     (T + 'organizer-assignments/', 'POST'): TOURNAMENT_ADMIN,
+    (T + 'teams/<str:team>/', 'DELETE'): STAFF,
 }
 EXTRA_METHODS = {
     T: {'PATCH': {**VERSION, 'description': 'Matrix'}},
     T + 'organizer-assignments/': {'POST': {**ACCESS, 'organizer_user_id': '{organizer}'}},
+    T + 'teams/<str:team>/': {'DELETE': CONFIRM},
 }
 
 

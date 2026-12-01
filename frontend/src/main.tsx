@@ -822,7 +822,7 @@ function Console({ user, route, navigate, logout }: {
             <RoundControls key={id} tournament={staffTournament} />
         ) : page === "organizer-teams" || page === "admin-teams" ? (
           loading ? <p role="status">Loading tournament access…</p> : id &&
-            <StaffTeams key={id} tournament={staffTournament} backPath={staffSettingsPath(id)} />
+            <StaffTeams key={id} tournament={staffTournament} backPath={staffSettingsPath(id)} admin={user.admin} />
         ) : page === "match" ? (
           id && <MatchResult key={id} matchId={id} />
         ) : page === "replay" ? (

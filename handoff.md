@@ -2589,3 +2589,18 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   defect was found.
 - Not covered: browser screens in the same run, forfeits, platform failures,
   extensions, deletion and production services. The 39 open items remain.
+
+- PR #152 merged into `main` after hosted checks passed.
+
+### 2026-12-01 — BIO-609 Archived team deletion and restore
+
+- Started `BIO-609-archived-team-deletion` after the web acceptance run and
+  rebased it onto merged `main`.
+- Added `delete_team`/`restore_team`, the DELETE and restore routes, membership
+  filtering for deleted teams and staff controls on the archived team view.
+- Decisions (CN-145): soft delete, former members keep tournament results,
+  files are retained, restore also takes a reason.
+- 226 Django tests, 815 backend unit cases (48 expected skips), the frontend
+  build and 37 Playwright cases passed.
+- SRD-068 is DONE and BIO-REQ-18 PARTIAL. Permanent tournament deletion and
+  account deletion remain.

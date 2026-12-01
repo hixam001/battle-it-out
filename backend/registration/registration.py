@@ -24,6 +24,9 @@ from, and who may upload for it:
         What the other libraries and the API need: the `registry.Actor` of a user (teams, captain-of,
         tournaments), the teams the bracket draw may use, the member list a team may see (no emails), the staff
         views, and the list of excluded participants.
+  * `delete_team` / `restore_team`
+        After archive, staff remove a team's operational profile and only an Admin restores it (SRD-068). The
+        roster, results and audit are kept; the members stop having access as that team.
   * `purge_tournament`
         Removes the personal data of a deleted tournament (the audit keeps only ids).
 
@@ -760,9 +763,25 @@ def actor_for(reg: Registration, user_id: str) -> R.Actor:
     An account without any registration gets an Actor that can do nothing."""
     user = _user(user_id)
     full = [m for m in memberships(reg, user) if m["registration_status"] == REGISTERED]
-    return R.Actor(user, "participant", frozenset(m["team_id"] for m in full),
-                   frozenset(m["team_id"] for m in full if m["is_captain"]),
+    # A deleted team gives no access as that team; the tournament's results stay visible to its former members.
+    teams = active_memberships(reg, user)
+    return R.Actor(user, "participant", frozenset(m["team_id"] for m in teams),
+                   frozenset(m["team_id"] for m in teams if m["is_captain"]),
                    frozenset(m["tournament_id"] for m in full))
+
+
+def deleted_teams(reg: Registration, tournament_id: str) -> dict[str, dict]:
+    """The deleted teams of a tournament, by team key, with when and by whom."""
+    tid = _tid(tournament_id)
+    b = reg.store.snapshot()["tournaments"].get(tid, {})
+    return copy.deepcopy(b.get("deleted_teams", {}))
+
+
+def active_memberships(reg: Registration, user_id: str) -> list[dict]:
+    """The verified places of an account whose team has not been deleted."""
+    state = reg.store.snapshot()["tournaments"]
+    return [m for m in memberships(reg, user_id) if m["registration_status"] == REGISTERED
+            and m["team_id"] not in state[m["tournament_id"]].get("deleted_teams", {})]
 
 
 def registered_teams(reg: Registration, tournament_id: str) -> list[str]:
@@ -771,7 +790,8 @@ def registered_teams(reg: Registration, tournament_id: str) -> list[str]:
     draw reports it as having no active bot."""
     tid = _tid(tournament_id)
     b = reg.store.snapshot()["tournaments"].get(tid, {"entries": {}})
-    return sorted({e["team_key"] for e in b["entries"].values() if e["status"] == REGISTERED})
+    gone = b.get("deleted_teams", {})
+    return sorted({e["team_key"] for e in b["entries"].values() if e["status"] == REGISTERED} - set(gone))
 
 
 def account_ids(reg: Registration, tournament_id: str, team_id: str | None = None, *,
@@ -811,11 +831,13 @@ def team_view(reg: Registration, actor: R.Actor | None, tournament_id: str, team
     members = sorted((e for e in b["entries"].values() if e["team_key"] == team_id and e["status"] == REGISTERED),
                      key=lambda e: e["member_number"])
     allm = [e for e in b["entries"].values() if e["team_key"] == team_id]
-    if not allm:
+    gone = b.get("deleted_teams", {}).get(team_id)
+    if not allm or (gone and not staff):
         raise NotFound("no such team")
     return {"id": team_id, "tournament_id": tid, "name": allm[0]["team_name"],
             "members": [{"member_number": e["member_number"], "role_label": e["role_label"],
-                         "is_captain": e["role_label"] == CAPTAIN} for e in members]}
+                         "is_captain": e["role_label"] == CAPTAIN} for e in members],
+            **({"deleted_at": gone["at"]} if gone else {})}
 
 
 def report(reg: Registration, actor: R.Actor | None, tournament_id: str, *,
@@ -833,8 +855,48 @@ def report(reg: Registration, actor: R.Actor | None, tournament_id: str, *,
         e["team_key"] == k and e["role_label"] == CAPTAIN and e["status"] == REGISTERED for e in entries)]
     closed = rec["deadlines"][T.REGISTRATION] <= now()
     return {"entries": len(entries), "teams": len(teams), "counts": counts, "closed": closed,
+            "deleted_teams": sorted(b.get("deleted_teams", {})),
             "teams_without_captain_on_roster": no_captain, "teams_without_registered_captain": unregistered_captain,
             "excluded": sorted(e["id"] for e in entries if e["status"] != REGISTERED) if closed else []}
+
+
+def delete_team(reg: Registration, actor: R.Actor | None, tournament_id: str, team_id: str, reason: str, *,
+                confirm: bool = False, now: Callable[[], float] = time.time) -> dict:
+    """Admin or the managing Organizer removes a team of an archived tournament (`DELETE teams/{id}`). Repeating
+    it keeps the first record."""
+    return _set_team_deleted(reg, _staff(reg, actor, tournament_id), actor, team_id, reason, confirm, True, now)
+
+
+def restore_team(reg: Registration, actor: R.Actor | None, tournament_id: str, team_id: str, reason: str, *,
+                 confirm: bool = False, now: Callable[[], float] = time.time) -> dict:
+    """Admin only: undo `delete_team` while the tournament still exists. Repeating it changes nothing."""
+    rec = _staff(reg, actor, tournament_id, admin_only=True)
+    return _set_team_deleted(reg, rec, actor, team_id, reason, confirm, False, now)
+
+
+def _set_team_deleted(reg: Registration, rec: dict, actor: R.Actor, team_id, reason, confirm, delete: bool,
+                      now: Callable[[], float]) -> dict:
+    tid = rec["id"]
+    reason = _text("reason", reason, MAX_REASON)
+    if confirm is not True:
+        raise Invalid(f"{'deleting' if delete else 'restoring'} a team needs confirm=true")
+    with reg.tournaments.store.transaction() as tournaments, reg.store.transaction() as state:
+        if tournaments["tournaments"][tid]["status"] != T.ARCHIVED:
+            raise Conflict("a team can be deleted or restored only while its tournament is archived")
+        b = state["tournaments"].get(tid, {"entries": {}})
+        if not isinstance(team_id, str) or not any(e["team_key"] == team_id for e in b["entries"].values()):
+            raise NotFound("no such team")
+        gone = b.setdefault("deleted_teams", {})
+        if delete != (team_id in gone):
+            t = now()
+            if delete:
+                gone[team_id] = {"at": _iso(t), "by": actor.user_id, "reason": reason}
+            else:
+                del gone[team_id]
+            _audit(state, t, actor.user_id, "team_delete" if delete else "team_restore", tid, team=team_id,
+                   reason=reason)
+        return {"team_id": team_id, "tournament_id": tid, "status": "deleted" if delete else "active",
+                "deleted_at": gone[team_id]["at"] if delete else None}
 
 
 def purge_tournament(reg: Registration, actor: R.Actor | None, tournament_id: str, *, confirm: bool = False,

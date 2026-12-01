@@ -756,6 +756,13 @@ so web and service processes share the temporary state directory. The run waits
 for a real 45-second deadline and takes about 90 seconds. It follows FLOW-02 to
 FLOW-06 and tournament archive from FLOW-08 over HTTP.
 
+### Archived team deletion (BIO-609 / CN-145)
+
+Library, HTTP and browser checks cover the archive requirement, confirmation and
+reason, current Organizer scope, loss and return of member access, retained
+roster and bracket, staff reads, Admin-only restore, audit entries, no restore
+after tournament deletion, and keyboard focus after the change.
+
 ### Structured match log view (BIO-705 / CN-071)
 
 The browser opens a selected game's log, checks the latest recorded attempt,

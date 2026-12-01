@@ -684,20 +684,27 @@ endpoint still checks current authorization and the stored deadline.
 The Admin and assigned Organizer team directories use the roster for team
 selection and this endpoint for the verified profile (CN-063/067).
 
-### DELETE `/teams/{team_id}`
+### DELETE `/tournaments/{id}/teams/{team_id}/`
 
-**Purpose:** Delete archived tournament team operational profile.\
-**Access:** Admin or assigned Organizer, only after tournament archive.\
-**Request:** `{"confirm":true,"reason":"..."}`\
-**Success:** deleted state and audit event. Historical results/audit
-retained.
+**Purpose:** Delete archived tournament team operational profile (BIO-609 /
+CN-145).\
+**Access:** Admin or assigned Organizer, only while the tournament is archived.\
+**Request:** `{"confirm":true,"reason":"..."}` with session CSRF.\
+**Success:** `{"team_id":"…","tournament_id":"…","status":"deleted","deleted_at":"…"}`.
+Repeating keeps the first record.\
+**Errors:** `400` confirmation or reason, `403`, `404`, `409` not archived.
 
-### POST `/teams/{team_id}/restore`
+Members lose access as that team and keep the tournament's bracket and results.
+Staff still read the roster, bot history and logs, and the team profile carries
+`deleted_at`. Results, roster, bot files and audit are retained.
 
-**Purpose:** Restore deleted team.\
+### POST `/tournaments/{id}/teams/{team_id}/restore/`
+
+**Purpose:** Restore a deleted team.\
 **Access:** Admin only.\
-**Success:** restored state. Not available after permanent tournament
-deletion.
+**Request:** `{"confirm":true,"reason":"..."}`.\
+**Success:** `"status":"active"`, `"deleted_at":null`. Not available after
+permanent tournament deletion (`404`).
 
 ## 5. Bot submissions --- BIO-EPIC-05
 

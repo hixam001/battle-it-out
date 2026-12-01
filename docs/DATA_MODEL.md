@@ -684,6 +684,7 @@ See [models](../backend/webapp/models.py) and [web operations](../backend/webapp
 | AuditEvent | Permanent feature action metadata, also protected from update/delete; no source/password/provider payload |
 | Receipt | Unique user/idempotency key, request fingerprint and stable result; current scope checked before replay |
 | LoginAttempt | Expiring hashed account/source limiter counters; no raw passwords, account names or source addresses |
+| Registration `deleted_teams` | Per-tournament team key, time, staff account and reason for an archived team's deletion; removed by restore or tournament purge (CN-145) |
 | AccountVerification | One row per self-registered account with the request and verification times; the signed token is never stored (CN-141) |
 
 Legacy immutable submission rows gain optional `bundle_files`; their existing

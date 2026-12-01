@@ -31,8 +31,8 @@ def add_notice_result_links(rt, recipient_id, items):
         return
     requested = {tid for tid, _ in notices}
     tournaments = rt.tournaments.store.snapshot()['tournaments']
-    teams = {m['tournament_id']: m['team_id'] for m in G.memberships(rt.registration, recipient_id)
-             if m['registration_status'] == G.REGISTERED and m['tournament_id'] in requested
+    teams = {m['tournament_id']: m['team_id'] for m in G.active_memberships(rt.registration, recipient_id)
+             if m['tournament_id'] in requested
              and tournaments.get(m['tournament_id'], {}).get('status', T.DELETED) != T.DELETED}
     if not teams:
         return
