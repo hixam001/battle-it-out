@@ -22,6 +22,10 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-403 verification on `889c9da`: registration, deletion, team lifecycle and
+  the other features of this run also pass with all eight PostgreSQL stores (41
+  browser cases, the acceptance tournament and 59 per-test web cases). No defect
+  was found. Library-suite parity on PostgreSQL remains open.
 - **Checkpoint 2026-12-01:** PRs #149–#162 (CN-141 to CN-153) merged into
   `main` at `028555f`, with no open PRs. On that code: 238 Django tests
   including the real-engine web acceptance run with no skips, 827 backend unit
