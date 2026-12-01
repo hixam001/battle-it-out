@@ -1908,3 +1908,16 @@ recommended, or the action is the owner's.
   not bring the fault back on other screens.
 - Not covered: manual keyboard and screen-reader review, error and in-progress
   states of most screens, and formal acceptance.
+
+## CN-161 — Account and role screen (2026-12-01)
+
+- **BIO-707 follow-up to CN-157 / BIO-406:** Admins get **Accounts and roles**
+  at `/admin/accounts`: accounts in pages of 25 with role and status, and one
+  role change at a time with a reason and a confirmation naming the account and
+  new role.
+- The form states the effect first (Admin control, revoked assignments, loss of
+  the Admin's own access). A refused change shows the server's reason and waits
+  for a refresh. An Admin who gives up their own role is returned to the
+  dashboard.
+- Only active accounts offer a change. No server code changed.
+- Not built: search or filtering, account creation, suspension and recovery.

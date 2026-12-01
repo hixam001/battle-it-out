@@ -19,6 +19,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- **Accounts and roles screen (BIO-707, CN-161)** lets an Admin list accounts
+  and change a role with a reason and confirmation.
+
 - **Permanent deletion screen (BIO-609, CN-159)** shows what will be removed
   before an Admin confirms.
 

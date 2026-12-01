@@ -2781,3 +2781,14 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - The frontend build and 43 Playwright cases passed. Backend code unchanged.
 - Open: manual keyboard and screen-reader review, error states, formal
   acceptance. Coverage counts unchanged: 32 DONE, 56 PARTIAL, 3 TODO.
+
+### 2026-12-01 — BIO-707 Account and role screen
+
+- Started `BIO-707-account-role-screen` after the accessibility scan (#171
+  merged).
+- Added `/admin/accounts` over the CN-157 role API, with its route in the
+  accessibility scan. Compacted the table after a phone screenshot showed the
+  role and action off-screen.
+- The frontend build and 45 Playwright cases passed. Backend code unchanged.
+- Open: search, account creation, suspension and recovery. Coverage counts
+  unchanged: 32 DONE, 56 PARTIAL, 3 TODO.

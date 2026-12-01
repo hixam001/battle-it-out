@@ -22,6 +22,7 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-707 / CN-161 adds the Admin accounts and roles screen over the CN-157 API.
 - BIO-708 / CN-160 extends the automated accessibility checks to 32 console
   screens at two widths and fixes the faults found. Manual review and formal
   acceptance remain.
@@ -607,8 +608,8 @@ configuration remain BIO-804 work.
    of legacy JSON stores; pagination/global idempotency/concurrency, remaining
    core routes and dependency readiness/production health monitoring;
    verification email delivery, password recovery and the remaining account
-   lifecycle (registration CN-141 and deletion CN-146 exist); an account screen
-   for the CN-157 role API; unified permanent audit
+   lifecycle (registration CN-141 and deletion CN-146 exist; the role screen
+   is CN-161); unified permanent audit
    and production private file delivery. Django/DRF, PostgreSQL and React/TS are
    approved; hosting/email/object storage and other production choices are not.
    The feature session/scope adapter, operator roster linking, explicit Organizer
@@ -851,8 +852,8 @@ remove creator access and role restoration would not revive old assignments.
 CN-139 implements current creator scope in the shared libraries. CN-140
 implements Admin assignment administration and tournament access revisions.
 The assignment console screen was added in CN-147. CN-157 adds role
-administration, the removal cascade and last-Admin protection. Deletion cleanup
-and an account screen remain.
+administration, the removal cascade and last-Admin protection; CN-158 revokes
+assignments on permanent deletion and CN-161 adds the account screen.
 
 BIO-406 documentation verification on 2026-11-26: JSON examples, local links,
 unique method/path pairs (seven new routes), 14 unique planned TC-07 cases,

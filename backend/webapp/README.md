@@ -93,8 +93,8 @@ store, or Organizer scope from active PostgreSQL assignments. No creator bypass
 is used by this API. Django superusers have Admin scope; ordinary `is_staff`
 does not grant tournament access. Each account holds one role (CN-154). The
 command locks the account and records an audit event with the scope change.
-Admins list accounts and replace a role over the API (CN-157) and manage
-assignments (CN-140). Removing the Organizer role revokes that account's
+Admins list accounts and replace a role over the API and on **Accounts and
+roles** (CN-157/161) and manage assignments (CN-140). Removing the Organizer role revokes that account's
 assignments, and the API refuses to remove the last active Admin. Operator
 commands and database edits are outside that safeguard.
 

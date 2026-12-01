@@ -1708,3 +1708,61 @@ test("Admin reviews the counts and permanently deletes a tournament", async ({ p
   expect(audit.items.map((item: { action: string }) => item.action))
     .toEqual(expect.arrayContaining(["roster_import", "delete", "tournament_data_removed"]));
 });
+
+test("Admin changes an account role and keeps the last Admin", async ({ page, browser, useSession }) => {
+  await useSession(page, "admin");
+  await page.goto("/admin");
+  await page.getByRole("navigation", { name: "Console" }).getByRole("link", { name: "Accounts and roles" }).click();
+  await expect(page).toHaveURL("/admin/accounts");
+  const table = page.getByRole("table", { name: "Account list" });
+  const row = table.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "relief-organizer" }) });
+  const role = row.getByRole("cell").first();
+  await expect(role).toContainText("Organizer");
+
+  const change = async (account: string, role: string, confirmation: string, view: Page = page) => {
+    await view.getByRole("button", { name: `Change role of ${account}` }).click();
+    await expect(view.getByRole("heading", { name: `Change role of ${account}` })).toBeFocused();
+    const form = view.getByRole("region", { name: `Change role of ${account}` });
+    await form.getByLabel("New role").selectOption({ label: role });
+    const submit = form.getByRole("button", { name: "Change role", exact: true });
+    await expect(submit).toBeDisabled();
+    await form.getByLabel("Reason").fill("Browser fixture role change");
+    await form.getByRole("checkbox", { name: confirmation }).check();
+    await submit.click();
+  };
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await change("relief-organizer", "Participant", "Confirm making relief-organizer a Participant");
+  await expect(page.getByRole("status")).toHaveText("Role of relief-organizer changed to Participant.");
+  await expect(page.getByRole("heading", { name: "Accounts and roles", level: 1 })).toBeFocused();
+  await expect(role).toContainText("Participant");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: test.info().outputPath("accounts-mobile.png"), fullPage: true });
+  await change("relief-organizer", "Organizer", "Confirm making relief-organizer an Organizer");
+  await expect(role).toContainText("Organizer");
+
+  // The only Admin cannot step down; the refusal is shown and the form waits for a refresh.
+  await change("admin", "Organizer", "Confirm making admin an Organizer");
+  await expect(page.getByRole("alert")).toContainText("The last active Admin cannot lose that role.");
+  await expect(page.getByText("Refresh accounts before trying again.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Change role", exact: true })).toBeDisabled();
+  await page.getByRole("button", { name: "Refresh accounts" }).click();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Change role of admin" })).toHaveCount(0);
+
+  // An Admin who gives up their own role leaves the screen at once.
+  await change("relief-organizer", "Admin", "Confirm making relief-organizer an Admin");
+  await expect(role).toContainText("Admin");
+  const other = await browser.newContext({ baseURL: test.info().project.use.baseURL });
+  try {
+    const relief = await other.newPage();
+    await useSession(relief, "relief-organizer");
+    await relief.goto("/admin/accounts");
+    await change("relief-organizer", "Organizer", "Confirm making relief-organizer an Organizer", relief);
+    await expect(relief).toHaveURL("/dashboard");
+    await relief.goto("/admin/accounts");
+    await expect(relief.getByRole("alert")).toHaveText("Admin access is required to manage accounts.");
+  } finally {
+    await other.close();
+  }
+});
