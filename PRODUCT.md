@@ -60,9 +60,10 @@ Decided by the owner on 2026-12-01 (CN-154): one invitation code per participant
 Explicitly undecided (`[DECIDE]`, do not assume):
 - team size, captain selection, and team-name edits beyond the interim rules;
 - numeric resource limits (benchmark first) and capacity targets;
-- the house-bot outcome (CN-154 needs one confirmation); the qualification-draw inputs and randomness audit;
-- account recovery and verification-resend policy, dispute appeals;
-- hosting, email provider, object-storage provider, retention periods and recovery targets.
+- dispute appeals;
+- hosting, email provider and object-storage provider.
+
+Taken on the assistant's recommendation (CN-169, owner may overrule): no house bot is placed; the qualification draw method; password reset by emailed link; retention periods and recovery targets; no dispute appeals at launch.
 
 Out of scope for the first release: additional languages, multi-file submissions, custom environments, public anonymous results, live streaming, advanced analytics, dispute workflow.
 

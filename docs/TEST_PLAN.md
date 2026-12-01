@@ -884,6 +884,14 @@ HTTP checks cover order, both page ends, refused parameters and team scope. The
 browser moves between pages using a rewritten first response; no test creates
 more than one page of real disputes.
 
+### Password reset (BIO-508 / CN-172)
+
+HTTP checks cover single use, expiry, forged and foreign tokens, ineligible
+accounts, identical answers, both limits, session ending, verification of a
+pending claim, closed registration, delivery failure and the operator command.
+The browser resets a password with an operator link and signs in. The screens are
+in the accessibility and keyboard checks. No real email was sent.
+
 ### Source code link (BIO-701 / CN-171)
 
 HTTP checks cover accepted and refused addresses and the session field. The

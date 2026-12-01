@@ -120,6 +120,19 @@ test("sign-in, registration and verification states pass the automated checks", 
   await expect(page.getByRole("heading", { name: "One step left." })).toBeVisible();
   await scan(page, "registration pending");
 
+  await page.goto("/reset-password");
+  await scan(page, "password reset request");
+  await page.getByLabel("Official email").fill("nobody@uni.edu");
+  await page.getByRole("button", { name: "Request a reset link" }).click();
+  await expect(page.getByRole("heading", { name: "Ask your Organizer." })).toBeVisible();
+  await scan(page, "password reset requested");
+  await page.goto("/reset-password#token=fixture");
+  await page.getByLabel("New password").fill("accessible-reset-passphrase");
+  await page.getByLabel("Repeat password").fill("accessible-reset-passphrase");
+  await page.getByRole("button", { name: "Save new password" }).click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await scan(page, "password reset refused");
+
   await page.goto("/verify-email");
   await expect(page.getByRole("heading", { name: "Open your link." })).toBeVisible();
   await scan(page, "verification without a link");
@@ -276,6 +289,7 @@ test("every console route can be walked with the keyboard", async ({ page }) => 
   const bracket = await (await page.request.get("/api/v1/tournaments/cup/bracket/")).json();
   const match = bracket.bracket.rounds[0].matches[0].series.games[0].match_id;
   const pages: [string, string][] = [["", "/"], ["", "/login"], ["", "/register"], ["", "/verify-email#token=fixture"],
+    ["", "/reset-password"], ["", "/reset-password#token=fixture"],
     ...Object.entries(ROUTES).flatMap(([user, paths]) => paths.map((path): [string, string] => [user, path]))];
   for (const [width, height] of [[390, 844], [1280, 720]]) {
     await page.setViewportSize({ width, height });

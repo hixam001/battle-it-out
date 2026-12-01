@@ -15,9 +15,15 @@ New participants select **Register with an invitation** and enter the
 tournament ID, official email, invitation code and a new password. Then open the
 verification link and enter the same password. A link lasts 48 hours, and
 registering again with the same password creates a new one. Until email delivery
-is configured, your Organizer delivers the link. Ask your Organizer for
-password help or a roster correction. Password recovery is a planned account
-feature.
+is configured, your Organizer delivers the link. Ask your Organizer for a
+roster correction.
+
+If you forget your password, select **Forgot your password?** on the sign-in
+page and enter your official email. The reset link works once and lasts one
+hour; until email delivery is configured, your Organizer delivers it. Setting a
+new password signs out your other sessions, and also finishes a registration
+still waiting for verification. Organizer and Admin accounts are recovered by
+the operator.
 
 Choose your tournament from **Tournament**. You can see only the tournaments
 where your registration or assignment grants access. **Dashboard** shows the

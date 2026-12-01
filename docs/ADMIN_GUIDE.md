@@ -107,8 +107,10 @@ Participants register themselves with their official email and code (CN-141). A
 claimed code locks the roster entry while the email is unverified. No email
 provider is configured yet, so an operator prints a verification link with the
 `verification_link` command in the [web README](../backend/webapp/README.md)
-and delivers it to the official address only. There is no tool yet to reset a
-pending claim whose password is lost.
+and delivers it to the official address only. A participant who lost the
+password, including for a claim still awaiting verification, resets it from the
+sign-in page; without a reset sender an operator prints that link with
+`password_reset_link` (CN-172).
 
 If an operator configures an invitation sender, the issuance receipt shows
 whether each code was handed to it. Share any code marked **Not sent**
@@ -196,7 +198,7 @@ captain, or listed as **inactive** in the roster report when nobody remains
 - **Notifications:** dashboard notifications are mandatory and independent of email. Email delivery attempts and failures are recorded and retried. Email provider, templates, and which security emails are mandatory are `[DECIDE]`.
 - **Privacy:** other teams' source code stays private throughout. An Organizer assigned to a tournament may view and download that tournament's source; you may too.
 - **Roles and assignments:** Admins can list, grant and revoke Organizer assignments through `/api/v1/tournaments/{id}/organizer-assignments/` ([API_CONTRACT §2.3](API_CONTRACT.md)); each change needs a reason and the current `access_version`. The console screen is on each tournament's **Assigned Organizers** page. Admins list accounts and change an account's single role on **Accounts and roles** (`/admin/accounts`, CN-161), which uses `/api/v1/users/` (CN-157). Pick **Change** beside an active account, choose the new role, give a reason and confirm. If the change is refused, select **Refresh accounts** before trying again. Removing the Organizer role revokes all of that account's assignments, and the last active Admin cannot be removed. An operator still creates and recovers Admin and staff accounts.
-- **Account recovery and verification resend** remain open (DEC-13). Private dispute review is available in the feature console; appeal and outcome-correction policy remain open.
+- **Account recovery:** participants reset a password with an emailed single-use link (CN-172); Admin and Organizer recovery stays with the operator. Private dispute review is available in the feature console; appeal and outcome-correction policy remain open.
 
 ## 8. Working with the repository today
 

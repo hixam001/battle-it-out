@@ -10,7 +10,7 @@ PRD §10 and PROJECT_PLAN §6 define the tasks of BIO-EPIC-00 to BIO-EPIC-03 and
 ## How to read this
 
 - **Covers** lists requirement IDs (`SRD-nnn`, `BIO-REQ-nn`, `BIO-NFR-nn`) of `REQUIREMENTS_COVERAGE.md`, and the test cases of `TEST_PLAN.md`. A requirement is closed only when its row in the coverage matrix says so.
-- **State today** records repository evidence. The table has 59 proposed keys, with 23 locally implemented scopes and 36 open items:
+- **State today** records repository evidence. The table has 59 proposed keys, with 24 locally implemented scopes and 35 open items:
   - **Library done**: the rules exist as a tested library with JSON-file stores (`backend/...`, named by its change notice). What remains is the layer around it. It is not accepted by the owner or reviewed independently.
   - **Not started**: no code exists.
   - **Owner first**: an open decision (`DEC-nn`) must be answered before the task can be finished. Nothing is invented here; the default in force is named where one exists.
@@ -64,7 +64,7 @@ These keep their original keys. They are listed because later epics wait for the
 | BIO-505 | Submission read endpoints: history, validation result, download (team and assigned Organizer, staff reads audited), manual activation only if the owner wants it (default: latest valid is active) | SRD-051 to SRD-053, SRD-056, SRD-057; API_CONTRACT §5 | Complete (CN-036): scoped history with match IDs, validation details and source/bundle downloads; staff reads audited. Latest valid activation applies automatically [PR #44](https://github.com/hixam001/battle-it-out/pull/44) | Verified against the existing BIO-504 upload path (CN-028) |
 | BIO-506 | Privacy tests over HTTP: another team's source, another tournament, guessed ids, path traversal and odd filenames, ZIP rejection, Organizer cannot change or activate | SRD-058, BIO-NFR-08; TC-07 | HTTP team/foreign-scope/staff-write privacy and bundle path tests implemented (CN-028); full production/security matrix still open | BIO-504, BIO-505 |
 | BIO-507 | Registration and deadline transitions end to end (TC-06): unknown email, bad and expired code, retry after a failure, verification, extension keeps unused codes, close, exclusion at the deadline, with notices | SRD-041, SRD-044, SRD-054; TC-06 | Library tests cover the deadline under the write locks, plus successful retry after an extension (CN-020/021/111). Public flow acceptance remains open | BIO-502, BIO-504 |
-| BIO-508 | Account recovery and resend of the verification email, at the smallest scope the owner approves | DEC-13 | Owner first | Owner |
+| BIO-508 | Account recovery and resend of the verification email, at the smallest scope the owner approves | DEC-13 | **Implemented locally (CN-172):** participant password reset by single-use link, which also verifies a pending claim; operator command without a sender | Email provider |
 
 ## BIO-EPIC-06 --- Tournament operations (P1)
 

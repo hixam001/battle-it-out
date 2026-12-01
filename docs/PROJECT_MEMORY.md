@@ -22,6 +22,7 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-508 / CN-172 adds participant password reset by single-use link.
 - BIO-804 / CN-170 runs the web acceptance tournament in engine smoke.
 - BIO-701 / CN-171 shows a source code link when `BIO_SOURCE_URL` is set.
 - BIO-303 / CN-168 closes house bots; CN-169 records the remaining decisions.
@@ -616,16 +617,16 @@ in temporary directories; existing user replays were preserved.
 
 This list reconciles Claude's `project-unimplemented-backlog.md` after CN-025
 with current code and the coverage matrix. The local Jira table has 59 keys,
-including 23 implemented scopes and 36 open items. CN-138 completes the
+including 24 implemented scopes and 35 open items. CN-138 completes the
 local BIO-604, BIO-613 and BIO-707 scopes. Production runtime approval and Java
 configuration remain BIO-804 work.
 
 1. **Backend foundation (epic 04):** full schema/migrations and replacement
    of legacy JSON stores; paging the tournament, roster, code and submission
    lists, global idempotency/concurrency, remaining core routes and dependency readiness/production health monitoring;
-   verification email delivery, password recovery and the remaining account
-   lifecycle (registration CN-141 and deletion CN-146 exist; the role screen
-   is CN-161); unified permanent audit
+   verification and reset email delivery and the remaining account lifecycle
+   (registration CN-141, deletion CN-146, the role screen CN-161 and password
+   reset CN-172 exist); unified permanent audit
    and production private file delivery. Django/DRF, PostgreSQL and React/TS are
    approved; hosting/email/object storage and other production choices are not.
    The feature session/scope adapter, operator roster linking, explicit Organizer
@@ -642,8 +643,8 @@ configuration remain BIO-804 work.
    cutover and full relational normalization remain open.
    CN-026's full administration
    proposal remains open. CN-141 adds public roster registration and token
-   verification with an optional sender hook; provider delivery, recovery,
-   pending-claim reset and abandoned-account cleanup remain. CN-051 adds a PostgreSQL readiness probe with
+   verification with an optional sender hook, and CN-172 password reset;
+   provider delivery and abandoned-account cleanup remain. CN-051 adds a PostgreSQL readiness probe with
    verified unavailable/recovery behavior. Worker and deployment monitoring
    remain open. CN-086 verifies model table visibility on the configured
    connection. CN-094 verifies the active append-only history guards on
@@ -795,7 +796,7 @@ configuration remain BIO-804 work.
    verifies archive purge while the map catalogue is unavailable.
    Production retention of worker-side artifacts, raw native
    indicator text review and browser playback remain open.
-8. **Website and launch:** password recovery and remaining account screens,
+8. **Website and launch:** remaining account screens,
    incident controls, browser replay playback and remaining
    Admin mutation screens. Public landing and the private
    live/analytics/submission/dispute/operations console now exist. CN-053 adds
@@ -840,8 +841,8 @@ roster, code and submission lists (BIO-404), raw engine score fields (SRD-028),
 a review of what server logs expose (BIO-NFR-10) and library suites on
 PostgreSQL stores (BIO-403). CN-168 closes house bots. CN-169 takes the
 remaining decisions on the assistant's recommendation: build the qualification
-draw and password reset with verification resend; the source code link is
-built (CN-171). Still
+draw (the source code link is built in CN-171 and password reset with
+verification of pending claims in CN-172). Still
 waiting on the owner: hosting, email and storage providers, the benchmark, an
 outside reviewer, the legal items, branding and launch approvals.
 
@@ -892,7 +893,7 @@ not rerun for this docs-only change. No HTTP permission result is claimed.
 | DEC-08 | Approved (CN-154): no separate configuration-freeze deadline |
 | DEC-09 | Owner approved private viewing for signed-in tournament members, assigned Organizers and Admins (CN-028); public spectators not approved |
 | DEC-10, DEC-11 | Engine-native replays first (CN-154). App stack and object-storage direction approved; providers and hosting open |
-| DEC-12, DEC-13 | CN-169: current team policy kept; password reset to build; retention values recorded; no appeals or result correction at launch |
+| DEC-12, DEC-13 | CN-169: current team policy kept; participant password reset built (CN-172); retention values recorded; no appeals or result correction at launch |
 
 Recorded defaults awaiting owner review include CN-005 D1/D2, CN-013 D1/D2,
 CN-018 D4, CN-019 D1–D7, CN-020 D1/D2/D4/D5/D6, CN-021 D1/D3,

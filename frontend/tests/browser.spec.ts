@@ -1548,6 +1548,51 @@ test("a rostered participant registers with an invitation, verifies and signs in
   await expect(page.getByRole("heading", { name: "Signup browser fixture" })).toBeVisible();
 });
 
+test("a participant resets a forgotten password", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/login");
+  await page.getByRole("link", { name: "Forgot your password?" }).click();
+  await expect(page).toHaveURL("/reset-password");
+  await page.getByLabel("Official email").fill("signup@uni.edu");
+  await page.getByRole("button", { name: "Request a reset link" }).click();
+  // No email sender is configured, so the operator command supplies the link.
+  await expect(page.getByRole("heading", { name: "Ask your Organizer." })).toBeFocused();
+  const { stdout } = await promisify(execFile)(
+    "backend/.venvs/web/bin/python",
+    ["backend/webapp/manage.py", "password_reset_link", "signup@uni.edu", "--reason", "Browser fixture delivery"],
+    { cwd: fileURLToPath(new URL("../..", import.meta.url)) },
+  );
+  await page.goto(stdout.trim());
+  const password = page.getByLabel("New password");
+  const save = page.getByRole("button", { name: "Save new password" });
+  await password.fill("browser-replacement-passphrase");
+  await page.getByLabel("Repeat password").fill("browser-replacement-passphrasf");
+  await save.click();
+  await expect(page.getByRole("alert")).toContainText("The passwords do not match.");
+  await page.getByLabel("Repeat password").fill("browser-replacement-passphrase");
+  await save.click();
+  await expect(page.getByRole("heading", { name: "Password changed." })).toBeFocused();
+  await expect(page).toHaveURL("/reset-password");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: test.info().outputPath("password-changed-mobile.png"), fullPage: true });
+
+  // The link works once, including when it is opened afresh.
+  await page.goto("about:blank");
+  await page.goto(stdout.trim());
+  await password.fill("browser-second-passphrase");
+  await page.getByLabel("Repeat password").fill("browser-second-passphrase");
+  await save.click();
+  await expect(page.getByRole("alert")).toContainText("This reset link is not valid.");
+  await page.getByRole("link", { name: "Request a new link" }).click();
+  await expect(page.getByRole("heading", { name: "Reset your password." })).toBeVisible();
+
+  await page.goto("/login");
+  await page.getByLabel("Email or username", { exact: true }).fill("signup@uni.edu");
+  await page.getByLabel("Password", { exact: true }).fill("browser-replacement-passphrase");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL("/dashboard");
+});
+
 test("an Organizer deletes an archived team and only an Admin restores it", async ({ page, browser, useSession }) => {
   await useSession(page, "organizer");
   await page.goto("/organizer/tournaments/zz-team-archive/teams");
