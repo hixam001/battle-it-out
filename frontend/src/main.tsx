@@ -728,7 +728,9 @@ function Console({ user, route, navigate, logout }: {
           IT OUT
         </a>
         <p className="eyebrow">COMPETITION CONSOLE</p>
-        <nav aria-label="Console" ref={consoleNav}>
+        {/* The narrow-screen menu scrolls sideways; a browser may leave a partly visible link where it is. */}
+        <nav aria-label="Console" ref={consoleNav} onFocus={(event) =>
+          event.target.scrollIntoView({ block: "nearest", inline: "nearest" })}>
           {consoleLinks.filter((link) => canOpen(link.page) && (!loading || !["notifications", "account-settings", "team", "organizer", "announce"].includes(link.page))).map((link) => (
             <a key={link.page} href={link.href}
               aria-current={page === link.page ? "page" : activeSection === link.page ? "location" : undefined}

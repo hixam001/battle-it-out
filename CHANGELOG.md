@@ -6,6 +6,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Fixed
 
+- **Phone menu with a keyboard (BIO-708, CN-167):** a focused menu link is
+  scrolled fully into view.
+
 - **Busy match host (BIO-306, CN-166):** waiting for another match no longer
   counts against an attempt's lease, so a healthy attempt is not played twice.
 

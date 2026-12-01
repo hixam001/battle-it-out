@@ -22,6 +22,7 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-708 / CN-167 walks every screen with the keyboard.
 - BIO-306 / CN-166 restarts the match lease when the game begins.
 - BIO-708 / CN-165 checks the screens with widened text spacing.
 - BIO-801 / CN-164 refuses NUL and lone surrogates on every write route. New
