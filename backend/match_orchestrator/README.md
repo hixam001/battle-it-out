@@ -82,7 +82,7 @@ O.run_match_job(store, "match-17", run_fn, alert=notify_admin)     # safe to cal
 result = O.take_advancement(store, "match-17")                       # the result, once; None afterwards
 ```
 
-`launcher_run_fn` expects one folder per submission version, `bots_dir/<submission reference>/bot.py`, so the same folder is played in every attempt. Output (replay, logs) goes to `out_root/<match id>/attempt-<n>/`. The lease (`lease_seconds`, default 2400 s) must be longer than the launcher timeout (default 1800 s) or a slow healthy match can be taken over; the late worker's answer is then dropped, but the match would have been played twice.
+`launcher_run_fn` expects one folder per submission version, `bots_dir/<submission reference>/bot.py`, so the same folder is played in every attempt. Output (replay, logs) goes to `out_root/<match id>/attempt-<n>/`. The lease (`lease_seconds`, default 2400 s) restarts when the host is free and the game is about to begin (CN-166), so it only has to be longer than the launcher timeout (default 1800 s). A worker that was replaced while waiting for the host does not play. A game that outlives its lease can still be taken over; the late worker's answer is then dropped, but the match was played twice.
 
 ## Files
 
@@ -108,7 +108,7 @@ BIO_INTEGRATION=1 backend/.venvs/py3.15/bin/python -m unittest backend.match_orc
 - **A new random seed per retry is not possible yet.** The engine's tie-break seed is not controllable (CN-005). The code passes a seed from an optional `seed_fn` into every attempt and stores it, but the launcher ignores it, and `seed` is `null` in every attempt unless a function is given. TC-04's "new seed" is therefore **not met**; a retry replays the same inputs and may or may not differ in a coin-flip tie.
 - **The store is a stand-in.** DEC-11 (database and hosting) is undecided. A JSON file is fine for one host; it does not scale, has no history of old versions and keeps host paths of replays and logs (staff-only). Replace `JsonFileStore` with transactions on the real database; `create_match`, `claim`, `finish` and the rest are written as one transaction each for that purpose.
 - **`take_advancement` is only the first guard.** If the caller crashes after taking it and before advancing the bracket, the claim is lost. BIO-303 must make advancement idempotent on the match id.
-- **No heartbeat.** A long match that outlives its lease is taken over (see above).
+- **No heartbeat during a game.** The lease restarts once, at the start; a game that outlives it is taken over (see above).
 - **One match per host at a time** (the engine's fixed port). The host lock serialises matches in this package; two hosts need two engines.
 - **Not here:** house bots (DEC-06), custom maps and where the chosen pool is stored, the qualification-cutoff draw (DEC-14), replay endpoint, object storage and a player (the vault, access rule and purge are `replays.py`), the real Admin notification channel, who may resume a paused match, scheduling and the web API.
 - **No independent review.** Written and tested by the same assistant; the tests encode my reading of PRD SRD-010/011 and TC-04.

@@ -7,6 +7,7 @@ and needs `BIO_INTEGRATION=1`, the primary Python environment, Gradle offline, b
     python3 -m unittest backend.match_orchestrator.tests.test_orchestrator -v
     BIO_INTEGRATION=1 python3 -m unittest backend.match_orchestrator.tests.test_orchestrator -v
 """
+import dataclasses
 import json
 import os
 import tempfile
@@ -14,6 +15,7 @@ import threading
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from backend.match_orchestrator import orchestrator as O
 from backend.match_orchestrator.store import JsonFileStore, StoreError
@@ -333,6 +335,52 @@ class DuplicateDelivery(Base):
         # the dead worker answers late: ignored
         self.assertFalse(O.finish(self.store, "m1", 1, "dead", dict(NORMAL_A, winner="B"), now=self.clock)["applied"])
         self.assertEqual(self.match()["result"]["winner_team"], "team-a")
+
+    def test_time_spent_waiting_for_the_host_does_not_shorten_the_attempt(self):
+        self.create()
+        others = []
+
+        def slow_host(ctx):
+            self.clock.t += 150                      # longer than the lease, spent waiting for the host
+            self.assertTrue(ctx.start())             # nobody else came for the match
+            self.clock.t += 99                       # the game is still within a full lease
+            others.append(O.claim(self.store, "m1", "w2", now=self.clock, lease_seconds=100))
+            return NORMAL_A
+
+        out = O.run_match_job(self.store, "m1", slow_host, owner="w1", lease_seconds=100, now=self.clock,
+                              sleep=lambda s: None)
+        self.assertEqual((out["status"], others), ("completed", [("skip", "running_elsewhere")]))
+        self.assertEqual([a["status"] for a in self.match()["attempts"]], ["completed"])
+
+    def test_a_worker_replaced_while_waiting_for_the_host_may_not_start_the_game(self):
+        self.create()
+        allowed = []
+
+        def replaced(ctx):
+            self.clock.t += 150
+            kind, _ = O.claim(self.store, "m1", "w2", now=self.clock, lease_seconds=100)
+            self.assertEqual(kind, "run")
+            allowed.append(ctx.start())
+            return NORMAL_A
+
+        O.run_match_job(self.store, "m1", replaced, owner="w1", lease_seconds=100, now=self.clock,
+                        sleep=lambda s: None)
+        self.assertEqual(allowed, [False])
+        match = self.match()
+        self.assertEqual((match["status"], match["lease"]["owner"], match["lease"]["attempt"]), ("running", "w2", 2))
+        self.assertIsNone(match["result"])
+
+    def test_the_launcher_runner_asks_before_playing(self):
+        played = []
+        run = O.launcher_run_fn(Path("scaffold"), Path("python"), Path("bots"), self.store.path.parent / "out",
+                                lock_path=self.store.path.parent / "host.lock")
+        context = O.AttemptContext("m1", 1, "t" * 32, "team-a", "team-b", "DefaultSmall", "sub-a", "sub-b", None)
+        with mock.patch.object(O.L, "run_match", lambda *a, **kw: played.append(a) or NORMAL_A):
+            refused = run(dataclasses.replace(context, start=lambda: False))
+            self.assertEqual((refused["kind"], played), ("lease_lost", []))
+            self.assertEqual(run(dataclasses.replace(context, start=lambda: True)), NORMAL_A)
+            self.assertEqual(run(context), NORMAL_A)
+        self.assertEqual(len(played), 2)
 
     def test_lost_workers_count_towards_the_cap(self):
         self.create(max_attempts=1)

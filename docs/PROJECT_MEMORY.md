@@ -22,6 +22,7 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-306 / CN-166 restarts the match lease when the game begins.
 - BIO-708 / CN-165 checks the screens with widened text spacing.
 - BIO-801 / CN-164 refuses NUL and lone surrogates on every write route. New
   routes must use `SafeJSONParser` and appear in the route matrix.
@@ -653,8 +654,8 @@ configuration remain BIO-804 work.
    web acceptance run (CN-144) has no CI step until its workflow change is
    pushed with a `workflow`-scoped credential. The systemd template is
    validated syntax, not deployed supervision. One-host/fixed-port assumptions,
-   the nonrenewed 2400-second match-attempt lease and final automatic
-   retry-cap policy remain. CN-138 uses Admin-only manual recovery.
+   a match-attempt lease that is restarted at game start but not renewed
+   during a game (CN-166), and final automatic retry-cap policy remain. CN-138 uses Admin-only manual recovery.
    Live adapter compilation needs the pinned JAR/JDK;
    operational failed-email alert receipt retention still needs policy. CN-121
    adds optional PostgreSQL receipt storage and an idempotent import.
