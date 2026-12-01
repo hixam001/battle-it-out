@@ -685,6 +685,7 @@ See [models](../backend/webapp/models.py) and [web operations](../backend/webapp
 | Receipt | Unique user/idempotency key, request fingerprint and stable result; current scope checked before replay |
 | LoginAttempt | Expiring hashed account/source limiter counters; no raw passwords, account names or source addresses |
 | Registration `deleted_teams` | Per-tournament team key, time, staff account and reason for an archived team's deletion; removed by restore or tournament purge (CN-145) |
+| UserAccess | Revision of one account's role grant, checked on replacement (CN-157). Role history is kept in the append-only audit |
 | AccountDeletion | A participant's deletion request: pending, executing, executed or cancelled; one unfinished request per account (CN-146) |
 | AccountVerification | One row per self-registered account with the request and verification times; the signed token is never stored (CN-141) |
 

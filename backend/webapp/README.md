@@ -91,11 +91,12 @@ A participant's account email must match the verified official roster identity.
 Every request derives participant teams/captaincy from the current registration
 store, or Organizer scope from active PostgreSQL assignments. No creator bypass
 is used by this API. Django superusers have Admin scope; ordinary `is_staff`
-does not grant tournament access. Separate staff/participant accounts are the
-interim provisioning rule while broader role composition remains unresolved.
-The command locks the account and records an audit event with the scope change.
-Admins can also list, grant and revoke assignments over the API (CN-140, see the
-route table). These are not the full proposed CN-026 user/role API.
+does not grant tournament access. Each account holds one role (CN-154). The
+command locks the account and records an audit event with the scope change.
+Admins list accounts and replace a role over the API (CN-157) and manage
+assignments (CN-140). Removing the Organizer role revokes that account's
+assignments, and the API refuses to remove the last active Admin. Operator
+commands and database edits are outside that safeguard.
 
 ## Account deletion (BIO-608 / CN-146)
 
@@ -145,6 +146,8 @@ Canonical paths use a trailing slash, except the CSV export.
 | PATCH | `/tournaments/{id}/roster/{entry_id}/` | Current staff, exact roster entry version and registration lock |
 | GET/POST | `/tournaments/{id}/invitation-codes/` | Current staff list metadata or issue initial codes for selected roster entries |
 | POST | `/tournaments/{id}/invitation-codes/{code_id}/revoke/`, `/replace/` | Admin only with session CSRF, confirmation and reason |
+| GET | `/users/`, `/users/{id}/`, `/roles/` | Admin-only account summaries and the fixed role list |
+| PUT | `/users/{id}/roles/` | Admin replaces the single role with revision, reason, confirmation and idempotency key |
 | GET | `/admin/organizers/` | Admin-only list of active Organizer accounts for assignment |
 | GET/POST/DELETE | `/me/deletion-request/` | Participant: show, request and cancel account deletion |
 | GET | `/dependencies/` | Public curated dependency names, versions and hashes |

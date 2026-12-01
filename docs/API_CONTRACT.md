@@ -230,11 +230,11 @@ processing run. A captain nobody can succeed leaves the team captainless
 
 ### 2.1 Identity and authorization rules --- BIO-406
 
-CN-026 proposes the user and role administration routes below. The Organizer
-assignment routes in §2.3 are implemented (BIO-406 / CN-140).
-The current application uses Django sessions and active assignments. CN-139
+The user and role routes in §2.2 (CN-157) and the Organizer assignment routes
+in §2.3 (CN-140) are implemented, under the owner's approval of CN-026
+(CN-154). The application uses Django sessions and active assignments. CN-139
 enforces that scope in the tournament and registration libraries, including
-draft creation retries. User and role administration remain proposed.
+draft creation retries.
 See PRD §6.6 and DATA_MODEL §7 for the role and scope requirements.
 
 - Authenticate to a server-owned `User.id`, then load current account
@@ -279,15 +279,19 @@ See PRD §6.6 and DATA_MODEL §7 for the role and scope requirements.
   before revision comparison. A fresh request with a stale revision
   conflicts even when it would otherwise be a no-op.
 
-`[DECIDE]` One role or multiple roles per account, combinations of staff
-and participant roles, and permission composition if multiple are allowed.
-The current `Actor.role` is singular; neither an implicit role union nor
-a client-selected role is authorized by this proposal. Resolve the policy
-and adapter design before implementing role mutation. Initial Admin/staff
-account provisioning and recovery also need an owner decision; public
-registration never accepts a requested staff role.
+An account holds exactly one role (CN-154). Creating and recovering Admin and
+staff accounts stays an operator task, and public registration never accepts a
+requested staff role.
 
 ### 2.2 Users and roles --- BIO-406
+
+**Implemented (CN-157).** Paths take a trailing slash under `/api/v1`. Account
+summaries also carry `username`, because operator-created accounts may have no
+email. `status` is `active`, `pending_verification`, `suspended` or `deleted`;
+a deleted account has no email or role. `email_verified_at` is set only for
+accounts that verified through registration. Lists use `limit` (1–200, default
+50) and `offset`. A role change needs an active, verified account with no
+deletion request. `GET /me/` also returns `access_version`.
 
 All routes in this subsection are **Admin-only**. Other users use `/me`
 and existing scoped team/roster routes. They do not get a global user

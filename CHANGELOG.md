@@ -15,6 +15,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- **User and role administration (BIO-406, CN-157)** lists accounts and replaces
+  roles with revision checks, assignment revocation and last-Admin protection.
+
 - **Replay disclosure notice (BIO-305, CN-156)** tells participants which bot
   text other teams can read, backed by a real-engine check.
 

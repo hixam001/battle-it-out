@@ -16,6 +16,7 @@ from backend.registration import registration as G
 from . import tests as fixtures
 from .models import (
     AccountVerification, AuditEvent, Dispute, DisputeEvent, Identity, OrganizerAssignment, Receipt, TournamentAccess,
+    UserAccess,
 )
 from .urls import urlpatterns
 
@@ -52,6 +53,11 @@ ROUTES = {
         'tournament_id': 'cup', 'email': 'nobody@uni.edu', 'invitation_code': 'x', 'password': PASSWORD}}),
     'api/v1/auth/verify-email/': (PUBLIC, {'POST': {'token': 'x', 'password': PASSWORD}}),
     'api/v1/me/': (SESSION, {'GET': None}),
+    'api/v1/roles/': (ADMIN, {'GET': None}),
+    'api/v1/users/': (ADMIN, {'GET': None}),
+    'api/v1/users/<str:user_id>/': (ADMIN, {'GET': None}),
+    'api/v1/users/<str:user_id>/roles/': (ADMIN, {'PUT': {
+        **VERSION, 'roles': ['ORGANIZER'], 'reason': 'Matrix fixture', 'confirm': True}}),
     'api/v1/me/deletion-request/': (PARTICIPANT, {'GET': None, 'POST': {'confirm': True}, 'DELETE': {}}),
     'api/v1/dependencies/': (PUBLIC, {'GET': None}),
     'api/v1/tournaments/': (SESSION, {'GET': None, 'POST': {
@@ -169,11 +175,12 @@ class PermissionMatrix(TestCase):
             'nid': notice['items'][0]['id'],
             'target': 'missing-target',
             'round_number': 1,
+            'user_id': str(self.outsider.pk),
         }
         self.missing = {
             'tid': 'missing', 'team': 'missing', 'sid': 'missing', 'mid': 'm-missing', 'aid': '999999',
             'entry_id': 'e-missing', 'code_id': 'c-missing', 'did': str(uuid.UUID(int=1)), 'nid': 'n-missing',
-            'target': 'missing-target', 'round_number': 1,
+            'target': 'missing-target', 'round_number': 1, 'user_id': '999999',
         }
 
     def browser(self, user):
@@ -226,7 +233,7 @@ class PermissionMatrix(TestCase):
             'replays': self.rt.vault.index.snapshot(),
             'database': [list(model.objects.order_by('pk').values()) for model in (
                 AccountVerification, AuditEvent, Dispute, DisputeEvent, Identity, OrganizerAssignment, Receipt,
-                TournamentAccess)],
+                TournamentAccess, UserAccess)],
         }, sort_keys=True, default=str)
 
     def refused(self, user, allowed_access, *, label):

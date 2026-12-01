@@ -22,6 +22,7 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-406 / CN-157 adds Admin user listing and single-role replacement.
 - BIO-305 / CN-156: replays disclose indicator strings and timeline markers to
   tournament participants and nothing else probed. Participants are now told.
 - BIO-608 / CN-155 implements DEC-07: captains without a successor are deleted
@@ -592,7 +593,7 @@ in temporary directories; existing user replays were preserved.
 
 This list reconciles Claude's `project-unimplemented-backlog.md` after CN-025
 with current code and the coverage matrix. The local Jira table has 59 keys,
-including 21 implemented scopes and 38 open items. CN-138 completes the
+including 22 implemented scopes and 37 open items. CN-138 completes the
 local BIO-604, BIO-613 and BIO-707 scopes. Production runtime approval and Java
 configuration remain BIO-804 work.
 
@@ -600,8 +601,8 @@ configuration remain BIO-804 work.
    of legacy JSON stores; pagination/global idempotency/concurrency, remaining
    core routes and dependency readiness/production health monitoring;
    verification email delivery, password recovery and the remaining account
-   lifecycle (registration CN-141 and deletion CN-146 exist); global user/role
-   API and role-composition/revision/last-Admin policy; unified permanent audit
+   lifecycle (registration CN-141 and deletion CN-146 exist); an account screen
+   for the CN-157 role API; unified permanent audit
    and production private file delivery. Django/DRF, PostgreSQL and React/TS are
    approved; hosting/email/object storage and other production choices are not.
    The feature session/scope adapter, operator roster linking, explicit Organizer
@@ -833,9 +834,8 @@ after compatibility work. DEC-09 is resolved for **private** tournament viewing,
 not public spectators. The owner request authorizes this local web work while
 execution gates remain open. Next work is the retained execution gates, complete
 core backend/database/account flows, remaining screens and production decisions.
-Account deletion still needs DEC-07; full BIO-406 needs its unreviewed role/
-composition/revision/provisioning policy choices. BIO-409 production deployment,
-real providers/channels and image digest remain open.
+DEC-07 and the role policy are settled and built (CN-155/157). BIO-409
+production deployment, real providers/channels and image digest remain open.
 
 CN-026 proposes Admin-only global user/role/access administration, a scoped
 assignment list for Organizers, current authorization on requests/idempotent
@@ -845,9 +845,9 @@ Organizer creation would record an explicit assignment; revocation would
 remove creator access and role restoration would not revive old assignments.
 CN-139 implements current creator scope in the shared libraries. CN-140
 implements Admin assignment administration and tournament access revisions.
-The assignment console screen was added in CN-147. Global role administration,
-the role-removal cascade, deletion cleanup and the last-Admin policy remain
-open.
+The assignment console screen was added in CN-147. CN-157 adds role
+administration, the removal cascade and last-Admin protection. Deletion cleanup
+and an account screen remain.
 
 BIO-406 documentation verification on 2026-11-26: JSON examples, local links,
 unique method/path pairs (seven new routes), 14 unique planned TC-07 cases,

@@ -15,6 +15,7 @@ from . import operations
 from . import assignments
 from . import accounts
 from . import deletion
+from . import roles
 urlpatterns = [
     path('api/v1/health/', V.health),
     path('api/v1/ready/', V.readiness),
@@ -23,6 +24,10 @@ urlpatterns = [
     path('api/v1/auth/register/', accounts.register),
     path('api/v1/auth/verify-email/', accounts.verify_email),
     path('api/v1/me/', V.profile),
+    path('api/v1/roles/', roles.roles),
+    path('api/v1/users/', roles.users),
+    path('api/v1/users/<str:user_id>/', roles.user_detail),
+    path('api/v1/users/<str:user_id>/roles/', roles.user_roles),
     path('api/v1/me/deletion-request/', deletion.request_view),
     path('api/v1/tournaments/', tournament_lifecycle.tournaments),
     path('api/v1/organizer/approval-notices/', tournament_lifecycle.approval_notices),
