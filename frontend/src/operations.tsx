@@ -151,7 +151,7 @@ export function Operations() {
         </section>
         <section className="panel">
           <h2>Dead jobs</h2>
-          {data.dead_jobs.length ? <div className="table-wrap">
+          {data.dead_jobs.length ? <div className="table-wrap" role="region" aria-label="Dead jobs table" tabIndex={0}>
             <table aria-label="Dead jobs">
               <thead><tr><th scope="col">Job ID</th><th scope="col">Type</th><th scope="col">Failures</th>
                 <th scope="col">Recovery</th></tr></thead>
@@ -209,7 +209,7 @@ export function Operations() {
 
 function StatusCounts({ name, rows }: { name: string; rows: [string, number][] }) {
   return (
-    <div className="table-wrap">
+    <div className="table-wrap" role="region" aria-label={`${name} table`} tabIndex={0}>
       <table aria-label={name}>
         <thead><tr><th scope="col">{name}</th><th scope="col">Count</th></tr></thead>
         <tbody>{rows.map(([status, count]) => (

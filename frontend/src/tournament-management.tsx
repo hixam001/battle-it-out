@@ -70,7 +70,7 @@ export function TournamentManagement({ id, userId, admin, create, tournaments, n
       {loadError && <p className="error" role="alert">{loadError}</p>}
       <section className="panel" aria-label={listLabel}>
         {tournaments.length > 0 ? (
-          <div className="table-wrap">
+          <div className="table-wrap" role="region" aria-label={`${listLabel} table`} tabIndex={0}>
             <table aria-label={listLabel}>
               <thead><tr><th scope="col">Tournament</th><th scope="col">Status</th></tr></thead>
               <tbody>{tournaments.map((record) => (

@@ -1894,3 +1894,17 @@ recommended, or the action is the owner's.
   permanently**: counts first, then a reason and a confirmation naming the
   tournament. It reports completion or pending data and links to the audit log.
 - Organizers do not see it. Blocked states show the reason.
+
+## CN-160 — Automated accessibility checks on every console screen (2026-12-01)
+
+- **BIO-708 / BIO-NFR-12**, towards the WCAG 2.2 AA target approved in CN-154:
+  the browser suite opens 32 console routes, each as a role allowed to use it,
+  and runs the automated checks and a sideways-scroll check at 390 and 1280
+  pixels.
+- Fixed: scrollable tables could not be reached by keyboard on the analytics and
+  roster screens; the disputes empty message had low contrast; the roster page
+  scrolled sideways on a phone because of a long field list.
+- Every table wrapper is now a named, focusable region, so wider real data does
+  not bring the fault back on other screens.
+- Not covered: manual keyboard and screen-reader review, error and in-progress
+  states of most screens, and formal acceptance.

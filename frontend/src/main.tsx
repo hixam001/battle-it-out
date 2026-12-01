@@ -1269,7 +1269,7 @@ function Analytics({ cup }: { cup: Cup }) {
       </div>
       <section className="panel">
         <h2>Team performance</h2>
-        <div className="table-wrap">
+        <div className="table-wrap" role="region" aria-label="Team performance table" tabIndex={0}>
           <table aria-label="Team performance">
             <thead>
               <tr>
@@ -1317,8 +1317,8 @@ function Analytics({ cup }: { cup: Cup }) {
       </section>
       <section className="panel">
         <h2>Bot version performance</h2>
-        <div className="table-wrap">
-          <table>
+        <div className="table-wrap" role="region" aria-label="Bot version performance table" tabIndex={0}>
+          <table aria-label="Bot version performance">
             <thead>
               <tr>
                 <th>Version</th>

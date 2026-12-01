@@ -307,7 +307,7 @@ function SubmissionHistory({ cup, versions, historyError, refresh }: {
         versions.length === 0 ? <p>No stored versions for this team.</p> : (
           <>
             <p>Active version: <strong>{active ? `v${active.version}` : "None"}</strong></p>
-            <div className="table-wrap">
+            <div className="table-wrap" role="region" aria-label="Submission versions table" tabIndex={0}>
               <table aria-label="Submission versions">
                 <thead><tr>
                   <th scope="col">Version</th>

@@ -16,6 +16,7 @@ operations are separate tasks. The dashboard brings deadline and tournament
 notices together. The inbox uses text and color to distinguish read state and
 places email controls in a separate panel. Navigation and forms remain usable on mobile;
 wide data tables scroll within their panels rather than overflowing the page.
+Each scrolling table sits in a named region that takes keyboard focus (CN-160).
 Canvas boards have a descriptive accessible label and score counters remain
 available as text. The match room offers a text snapshot with robot positions,
 health and carried cheese. The tile form reads terrain and occupants at a

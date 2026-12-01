@@ -769,8 +769,11 @@ textarea {
 .empty p {
   max-width: 440px;
   margin: 1rem auto;
-  color: #8e8ea5;
+  color: var(--muted);
   font-size: 0.875rem;
+}
+.live-board .empty p {
+  color: #8e8ea5;
 }
 .empty h1 {
   font:
@@ -1126,6 +1129,9 @@ pre {
 }
 code {
   font-family: "IBM Plex Mono", monospace;
+}
+p code {
+  overflow-wrap: anywhere;
 }
 .dependency {
   margin-top: 1rem;

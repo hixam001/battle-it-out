@@ -858,6 +858,13 @@ requests a missing attempt and returns to the latest log. Disposable data
 shows own-team output to a participant, both sides to an assigned Organizer,
 and allowlisted diagnostics to an Admin.
 
+### Every console screen (BIO-708 / CN-160)
+
+One browser case opens 32 console routes as an allowed participant, Organizer or
+Admin on the seeded fixture and checks each at two widths. A new route belongs
+in its list. It checks the state each screen loads in, with the automated rules
+only.
+
 ### Console navigation accessibility (BIO-708 / CN-072/119)
 
 The browser opens a nested Admin screen on a narrow viewport and verifies
