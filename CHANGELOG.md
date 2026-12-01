@@ -11,6 +11,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- **Deletion requests on Operations (BIO-604, CN-152)** show Admins what each
+  unfinished account deletion is waiting for.
+
 - **Invitation code sender hook (BIO-502, CN-151)** hands new codes to an
   optional operator function and shows staff the outcome.
 

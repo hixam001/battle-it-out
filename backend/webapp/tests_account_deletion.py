@@ -146,6 +146,31 @@ class AccountDeletionAPI(TestCase):
         self.assertEqual(self.ask(self.session(self.outsider))['status'], 'scheduled')
         self.assertEqual(self.process()['executed'], 1)
 
+    def test_operations_shows_what_each_unfinished_request_waits_for(self):
+        admin = self.session(self.admin)
+
+        def summary():
+            response = admin.get('/api/v1/admin/operations/')
+            self.assertEqual(response.status_code, 200, response.content)
+            return response.json()['account_deletions']
+
+        self.assertEqual(summary(), {'scheduled': 0, 'queued': 0, 'held': 0, 'executing': 0,
+                                     'held_requests': [], 'truncated': False})
+        self.ask(self.session(self.mate))
+        self.assertEqual(summary()['queued'], 1)
+        self.status(T.COMPLETED)
+        self.ask(self.session(self.b))
+        current = summary()
+        self.assertEqual((current['scheduled'], current['queued'], current['held']), (1, 0, 1))
+        held, = current['held_requests']
+        self.assertEqual((held['user_id'], held['teams_without_successor']),
+                         (str(self.b.pk), [{'tournament_id': 'cup', 'team_id': 'tb'}]))
+        self.assertNotIn('b@uni.edu', json.dumps(current))
+        AccountDeletion.objects.filter(user=self.mate).update(status=AccountDeletion.EXECUTING)
+        self.assertEqual(summary()['executing'], 1)
+        with mock.patch('backend.webapp.deletion.OPERATIONS_LIMIT', 1):
+            self.assertTrue(summary()['truncated'])
+
     def test_an_operator_reapplies_a_deletion_lost_by_a_restore(self):
         self.status(T.COMPLETED)
 

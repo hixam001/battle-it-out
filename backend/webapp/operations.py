@@ -12,7 +12,7 @@ from backend.match_orchestrator import bracket as B, orchestrator as O
 from backend.tournament_flow import flow as F
 from backend.tournaments import tournaments as T
 from backend.work_queue import jobs as J
-from . import domain as D, results
+from . import deletion, domain as D, results
 from .models import AuditEvent
 from .views import body_fields, private
 
@@ -99,6 +99,7 @@ def operations(request):
             item['revive_incident_id'] = queue_incidents[job['id']]
         dead_jobs.append(item)
     return private({'status': rt.status(), 'incidents': incidents, 'dead_jobs': dead_jobs,
+                    'account_deletions': deletion.operations_summary(rt),
                     'audit': [{'action': a.action, 'tournament_id': a.tournament_id,
                                'created_at': a.created_at.isoformat(), 'detail': a.detail}
                               for a in AuditEvent.objects.order_by('-pk')[:100]]})

@@ -795,6 +795,11 @@ revocation, a failing sender that leaves a usable code and logs neither code nor
 address. The browser shows a failed handoff by rewriting the real response. No
 real provider ran.
 
+### Deletion requests on Operations (BIO-604 / CN-152)
+
+HTTP checks cover each waiting state, the held team list without contact data
+and the truncation flag. The browser reads the queued count as Admin.
+
 ### Structured match log view (BIO-705 / CN-071)
 
 The browser opens a selected game's log, checks the latest recorded attempt,

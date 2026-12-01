@@ -2671,3 +2671,9 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   teams from two snapshots and could fail if a purge landed between them.
 - The new registration test fails on the previous code; 81 registration tests
   and Django passed.
+
+### 2026-12-01 — BIO-604 Deletion requests on Operations
+
+- Started `BIO-604-account-deletion-visibility` after the snapshot fix.
+- Operations now counts unfinished account deletions and lists held ones.
+- Django, the frontend build and Playwright passed. Read-only; no override.
