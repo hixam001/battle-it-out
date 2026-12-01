@@ -2761,3 +2761,12 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   and the deletion tests on PostgreSQL stores passed.
 - Irreversible. Open: Admin screen, backup retention, older check output.
 - Coverage: 31 DONE, 57 PARTIAL, 3 TODO.
+
+### 2026-12-01 — BIO-609 Permanent deletion screen
+
+- Started `BIO-609-deletion-screen` after the deletion API.
+- Added the review-then-confirm panel on Admin tournament settings.
+- The frontend build and 42 Playwright cases passed, including a deletion walk
+  and an accessibility check of the review state.
+- SRD-069 is DONE, BIO-609 implemented locally: 32 DONE, 56 PARTIAL, 3 TODO;
+  23 scopes implemented, 36 open.

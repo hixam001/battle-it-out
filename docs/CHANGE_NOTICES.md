@@ -1887,3 +1887,10 @@ recommended, or the action is the owner's.
 - A pending deadline notice of a deleted tournament is settled without sending.
 - Not built: the Admin screen (next), backup retention (CN-150 D5) and removal
   from backups.
+
+## CN-159 — Permanent deletion screen (2026-12-01)
+
+- **BIO-609 / FLOW-08:** an Admin's tournament settings page offers **Delete
+  permanently**: counts first, then a reason and a confirmation naming the
+  tournament. It reports completion or pending data and links to the audit log.
+- Organizers do not see it. Blocked states show the reason.

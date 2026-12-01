@@ -22,6 +22,7 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-609 / CN-159 adds the Admin permanent deletion screen. SRD-069 is DONE.
 - BIO-609 / CN-158 adds permanent tournament deletion with retained audit. A
   restore from backup brings deleted data back; reapply deletions.
 - BIO-406 / CN-157 adds Admin user listing and single-role replacement.
@@ -394,7 +395,7 @@ remaining backlog after every task.
   ran 20 times each on 3.13 and 3.15, totaling 120 real matches. Unit mode
   skips integration cases; three engine-dependent tests need the project venv.
   These are Claude's recorded results, not a new four-version run by Codex.
-- Coverage currently records **31 DONE / 57 PARTIAL / 3 TODO / 0 DEFERRED**
+- Coverage currently records **32 DONE / 56 PARTIAL / 3 TODO / 0 DEFERRED**
   across **91** requirements. DONE denotes the documented library/tool scope,
   not owner acceptance or an independent security review. Counts and row-level
   gaps live in [REQUIREMENTS_COVERAGE.md](REQUIREMENTS_COVERAGE.md).
@@ -595,7 +596,7 @@ in temporary directories; existing user replays were preserved.
 
 This list reconciles Claude's `project-unimplemented-backlog.md` after CN-025
 with current code and the coverage matrix. The local Jira table has 59 keys,
-including 22 implemented scopes and 37 open items. CN-138 completes the
+including 23 implemented scopes and 36 open items. CN-138 completes the
 local BIO-604, BIO-613 and BIO-707 scopes. Production runtime approval and Java
 configuration remain BIO-804 work.
 
@@ -699,8 +700,8 @@ configuration remain BIO-804 work.
    installs/custom runtimes remain unapproved.
 5. **Tournament operations and deletion:** remaining management screens;
    raw engine point display; a deployed account deletion schedule; staff
-   account deletion; and for permanent tournament deletion (API built in
-   CN-158) its screen and backup retention. Archived team delete/restore (CN-145), participant
+   account deletion; and backup retention after permanent tournament deletion
+   (built in CN-158/159). Archived team delete/restore (CN-145), participant
    account deletion including captains without a successor (CN-146/155)
    exist. Feature match disputes now support private comments/staff
    review/version/idempotency and immutable history; appeals/reopening/outcome

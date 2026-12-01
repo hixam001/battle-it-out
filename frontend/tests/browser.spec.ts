@@ -1664,3 +1664,47 @@ test("Admin assigns and revokes a tournament Organizer with a reason", async ({ 
     await relief.close();
   }
 });
+
+test("Admin reviews the counts and permanently deletes a tournament", async ({ page, useSession }) => {
+  await useSession(page, "admin");
+  const csrf = (await (await page.request.get("/api/v1/auth/session/")).json()).csrf;
+  const send = async (path: string, data: object) => {
+    const response = await page.request.post(path, {
+      data, headers: { "X-CSRFToken": csrf, "Idempotency-Key": crypto.randomUUID() },
+    });
+    expect(response.ok(), `${path}: ${await response.text()}`).toBe(true);
+    return response.json();
+  };
+  const days = (count: number) => new Date(Date.now() + count * 86_400_000).toISOString();
+  const cup = await send("/api/v1/tournaments/", {
+    name: "Disposable browser fixture", description: "", registration_deadline: days(2), submission_deadline: days(3),
+  });
+  await send(`/api/v1/tournaments/${cup.id}/roster/import/`, { rows: [
+    { email: "gone@uni.edu", team_key: `gone-${cup.id.slice(0, 8)}`, team_name: "Gone", member_number: 1, role: "captain" },
+  ] });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/admin/manage-tournaments/${cup.id}/settings`);
+  const panel = page.getByRole("region", { name: "Delete permanently" });
+  await panel.getByRole("button", { name: "Review what would be removed" }).click();
+  await expect(panel.getByRole("heading", { name: "Delete permanently" })).toBeFocused();
+  await expect(panel.locator("dl > div").filter({ hasText: "Roster entries" }).locator("dd")).toHaveText("1");
+  const remove = panel.getByRole("button", { name: "Delete tournament permanently" });
+  await expect(remove).toBeDisabled();
+  await panel.getByLabel("Reason").fill("Browser fixture cleanup");
+  await expect(remove).toBeDisabled();
+  await panel.getByRole("checkbox", { name: "Confirm permanently deleting Disposable browser fixture" }).check();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: test.info().outputPath("deletion-review-mobile.png"), fullPage: true });
+  await remove.click();
+  await expect(panel.getByRole("status"))
+    .toHaveText("Disposable browser fixture was permanently deleted. Its audit history is kept.");
+  await expect(panel.getByRole("heading", { name: "Delete permanently" })).toBeFocused();
+  expect((await page.request.get(`/api/v1/tournaments/${cup.id}/`)).status()).toBe(404);
+  await panel.getByRole("link", { name: "All tournaments" }).click();
+  await expect(page.getByRole("table", { name: "All tournaments" })).toBeVisible();
+  await expect(page.getByText("Disposable browser fixture")).toHaveCount(0);
+  const audit = await (await page.request.get(`/api/v1/admin/audit-logs/?tournament_id=${cup.id}`)).json();
+  expect(audit.items.map((item: { action: string }) => item.action))
+    .toEqual(expect.arrayContaining(["roster_import", "delete", "tournament_data_removed"]));
+});

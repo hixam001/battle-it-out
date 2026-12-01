@@ -111,6 +111,12 @@ test("assignment, team deletion and account deletion states pass the automated c
   await page.getByRole("button", { name: "Revoke organizer", exact: true }).click();
   await scan(page, "revocation form");
 
+  await page.goto("/admin/manage-tournaments/zz-team-archive/settings");
+  const permanent = page.getByRole("region", { name: "Delete permanently" });
+  await permanent.getByRole("button", { name: "Review what would be removed" }).click();
+  await expect(permanent.getByLabel("Reason")).toBeVisible();
+  await scan(page, "permanent deletion review");
+
   await signIn(page, "organizer");
   await page.goto("/organizer/tournaments/zz-team-archive/teams");
   const panel = page.getByRole("region", { name: "Delete team profile" });

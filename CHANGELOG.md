@@ -15,6 +15,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- **Permanent deletion screen (BIO-609, CN-159)** shows what will be removed
+  before an Admin confirms.
+
 - **Permanent tournament deletion API (BIO-609, CN-158)** removes operational
   data and source files while the audit history stays readable.
 
