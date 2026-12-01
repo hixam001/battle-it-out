@@ -788,6 +788,13 @@ The command refuses staff, unknown accounts and a blank reason, queues once,
 records the reason and the normal processor completes it. The unit templates
 were verified with `systemd-analyze`. No restore or timer ran on a target host.
 
+### Invitation code sender (BIO-502 / CN-151)
+
+HTTP checks cover the sender arguments for issuance and replacement, none for
+revocation, a failing sender that leaves a usable code and logs neither code nor
+address. The browser shows a failed handoff by rewriting the real response. No
+real provider ran.
+
 ### Structured match log view (BIO-705 / CN-071)
 
 The browser opens a selected game's log, checks the latest recorded attempt,

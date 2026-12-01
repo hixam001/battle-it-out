@@ -52,6 +52,11 @@ logout and authenticated mutations enforce CSRF. Login failure limits are
 PostgreSQL-backed. The interim limit is ten failed attempts per source or
 account in 15 minutes. Successful sign-ins leave the failure counts intact.
 
+Invitation codes can also be handed to a sender (CN-151). Set
+`BIO_INVITATION_SENDER` to the dotted path of a function accepting `email`,
+`tournament_id`, `code` and `expires_at`, raising on failure. It runs inside the
+request once per code, so it should queue. Staff still see each code once.
+
 ### Participant registration (BIO-405 / CN-141)
 
 A participant registers with the tournament ID, official email, invitation

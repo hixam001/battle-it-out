@@ -11,7 +11,7 @@ type Invitation = {
   issued_at: string;
   replaced_by: string | null;
 };
-type Replacement = { code_id: string; code: string };
+type Replacement = { code_id: string; code: string; delivery?: "sent" | "failed" };
 type Action = "revoke" | "replace";
 
 export function InvitationControls({ tournament }: { tournament: Tournament }) {
@@ -57,7 +57,12 @@ export function InvitationControls({ tournament }: { tournament: Tournament }) {
             <h2 id="replacement-code">Replacement code</h2>
             <button className="text-button" onClick={() => setReplacement(undefined)}>Dismiss replacement code</button>
           </div>
-          <p>Share this code privately with the roster participant. It is displayed here once.</p>
+          <p>
+            {replacement.delivery === "sent"
+              ? "The code was handed to the email sender. Share it privately if it does not arrive."
+              : `${replacement.delivery === "failed" ? "The email was not sent. " : ""}Share this code privately with the roster participant.`}
+            {" "}It is displayed here once.
+          </p>
           <p>Code ID <code>{replacement.code_id}</code></p>
           <output aria-label="New invitation code"><code>{replacement.code}</code></output>
         </section>

@@ -2655,3 +2655,11 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Documentation only (CN-150): the audit feed reads operational records, so
   deletion needs an audit copy first. Five owner decisions listed.
 - No tests apply. SRD-069 stays TODO.
+
+### 2026-12-01 — BIO-502 Invitation code sender hook
+
+- Started `BIO-502-invitation-delivery` after the deletion proposal.
+- Added `delivery.py`, `BIO_INVITATION_SENDER`, per-code delivery outcomes and
+  receipt text.
+- Django, the frontend build and Playwright passed. No provider configured.
+- Open: real provider, retries and queueing.

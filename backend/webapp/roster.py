@@ -1,7 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Current staff scope for the existing official roster operations."""
 import io
+import logging
+from datetime import UTC, datetime
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from rest_framework.decorators import api_view, parser_classes
@@ -12,8 +15,12 @@ from rest_framework.parsers import BaseParser, JSONParser, MultiPartParser
 
 from backend.registration import registration as G
 from backend.submission_registry import registry as R
+from backend.tournaments import tournaments as T
 from . import domain as D
+from .delivery import hand_over
 from .views import body_fields, private
+
+logger = logging.getLogger(__name__)
 
 
 class RosterTooLarge(APIException):
@@ -132,7 +139,29 @@ def invitation_codes(request, tid):
             raise ValidationError(f'Provide 1–{G.MAX_ENTRIES} valid roster entry IDs.')
         return G.issue_codes(reg, who, tid, ids)
 
-    return _apply(request, tid, issue, write=True)
+    response = _apply(request, tid, issue, write=True)
+    if response.status_code == 200:
+        deliver_codes(tid, [(item, item['entry_id']) for item in response.data['issued']])
+    return response
+
+
+def deliver_codes(tid, issued):
+    """After the codes are stored, hand each to the configured sender and note the outcome on its response item."""
+    if not settings.BIO_INVITATION_SENDER or not issued:
+        return
+    for item, _ in issued:
+        item['delivery'] = 'failed'
+    try:
+        rt = D.runtime()
+        entries = rt.registration.store.snapshot()['tournaments'][tid]['entries']
+        deadline = rt.tournaments.store.snapshot()['tournaments'][tid]['deadlines'][T.REGISTRATION]
+        expires_at = datetime.fromtimestamp(deadline, UTC).isoformat().replace('+00:00', 'Z')
+        for item, entry_id in issued:
+            item['delivery'] = hand_over(settings.BIO_INVITATION_SENDER, email=entries[entry_id]['email'],
+                                         tournament_id=tid, code=item['code'], expires_at=expires_at)
+    except Exception as exc:
+        # This response holds the only plaintext copy of codes already stored; it must still be returned.
+        logger.error('Invitation delivery stopped: %s', type(exc).__name__)
 
 
 @api_view(['POST'])
@@ -145,7 +174,11 @@ def change_invitation_code(request, tid, code_id, *, operation):
         data = body_fields(request, fields, fields)
         return operation(reg, who, tid, code_id, data['reason'], confirm=data['confirm'])
 
-    return _apply(request, tid, action, write=True)
+    response = _apply(request, tid, action, write=True)
+    if response.status_code == 200 and 'code' in response.data:  # a replacement; revocation returns no code
+        codes = D.runtime().registration.store.snapshot()['tournaments'][tid]['codes']
+        deliver_codes(tid, [(response.data, codes[response.data['code_id']]['entry_id'])])
+    return response
 
 
 @api_view(['GET', 'DELETE'])

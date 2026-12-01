@@ -6,6 +6,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- **Invitation code sender hook (BIO-502, CN-151)** hands new codes to an
+  optional operator function and shows staff the outcome.
+
 - **Account operations runbook (BIO-805, CN-149)** with deletion timer
   templates and a command that reapplies deletions after a restore.
 

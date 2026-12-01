@@ -1735,3 +1735,14 @@ Deletion cannot be undone, so the choices below are for the owner.
 | D3 | How is retained audit stored: the copy in step 2, or reference-only records kept in each store? | The copy: one place, already append-only. |
 | D4 | May a draft, approved or open tournament be deleted, removing registrations that exist? | Keep the library rule and show the counts before confirming. |
 | D5 | Do backups holding deleted data need a retention limit? | Set one with the BIO-803 recovery objectives. |
+
+## CN-151 — Optional invitation code sender (2026-12-01)
+
+- **BIO-502:** `BIO_INVITATION_SENDER` names an optional function that receives
+  `email`, `tournament_id`, `code` and `expires_at` after codes are stored by
+  first issuance or replacement. Response items then carry `delivery`
+  (`sent` or `failed`). Staff still receive the plaintext code once.
+- Unset, behaviour is unchanged. No email provider is chosen.
+- `sent` means the function returned, not that mail arrived. Calls run in the
+  request, one per code, so a real sender should queue. Failed sends are not
+  retried; staff share the code by hand.

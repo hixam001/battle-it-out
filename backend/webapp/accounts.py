@@ -9,7 +9,6 @@ The roster and the accounts live in different stores. The roster user id is deri
 that stopped after the claim is completed by sending it again.
 """
 import json
-import logging
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -21,7 +20,6 @@ from django.db.models import Q
 from django.http import JsonResponse
 from django.utils import timezone
 from django.utils.crypto import constant_time_compare, salted_hmac
-from django.utils.module_loading import import_string
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.debug import sensitive_variables
 from django.views.decorators.http import require_http_methods
@@ -31,9 +29,8 @@ from backend.match_orchestrator.store import StoreUnavailable
 from backend.registration import registration as G
 from . import attempts
 from . import domain as D
+from .delivery import hand_over
 from .models import AccountVerification, Identity
-
-logger = logging.getLogger(__name__)
 
 # Interim: no owner decision on the link lifetime or on resending. Registering again sends a fresh link.
 TOKEN_MAX_AGE = 48 * 60 * 60
@@ -84,15 +81,10 @@ def verification_token(user):
 
 
 def deliver(email, token):
-    """Hand the token to the configured sender. Nothing private reaches the log."""
+    """Hand the token to the configured sender."""
     if not settings.BIO_VERIFICATION_SENDER:
         return 'unavailable'
-    try:
-        import_string(settings.BIO_VERIFICATION_SENDER)(email=email, token=token, expires_in=TOKEN_MAX_AGE)
-    except Exception as exc:  # a provider failure must not undo the registration
-        logger.error('Verification delivery failed: %s', type(exc).__name__)
-        return 'failed'
-    return 'sent'
+    return hand_over(settings.BIO_VERIFICATION_SENDER, email=email, token=token, expires_in=TOKEN_MAX_AGE)
 
 
 @sensitive_variables()

@@ -1373,8 +1373,19 @@ test("Organizer and Admin issue only eligible first codes through scoped console
   await page.goto("/admin/invitations");
   await page.getByLabel("Tournament", { exact: true }).selectOption("issue-fixture");
   await issuance.getByRole("checkbox", { name: "second-ready@uni.edu" }).check();
+  // No sender is configured here; report a failed handoff on the real response to check how it is shown.
+  await page.route(`**${path}`, async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    const response = await route.fetch();
+    const body = await response.json();
+    expect(body.issued[0]).not.toHaveProperty("delivery");
+    body.issued[0].delivery = "failed";
+    await route.fulfill({ response, json: body });
+  });
   await issuance.getByRole("button", { name: "Issue selected codes" }).click();
   await expect(receipt.getByRole("status")).toHaveText("Issued 1. Skipped 0.");
+  await expect(receipt.getByRole("cell", { name: "Not sent" })).toBeVisible();
+  await expect(receipt.getByText("Match each code to its roster entry and share it privately.")).toBeVisible();
   await expect(issuance.getByText("No roster entries are eligible for first issuance.")).toBeVisible();
   const finalList = (await (await page.request.get(path)).json()).items;
   expect(finalList).toHaveLength(3);
