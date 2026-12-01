@@ -2677,3 +2677,15 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Started `BIO-604-account-deletion-visibility` after the snapshot fix.
 - Operations now counts unfinished account deletions and lists held ones.
 - Django, the frontend build and Playwright passed. Read-only; no override.
+
+### 2026-12-01 — BIO-205 Engine exceptions and unfair forfeit (SR-07)
+
+- Started `BIO-205-server-exception-evidence` after the Operations summary.
+- Recorded Java server exceptions as staff evidence and kept their stack traces
+  out of team output.
+- Found and fixed a High defect: a bad move parameter crashed the engine and,
+  in 1 of 16 runs, the opponent was recorded as loser.
+- Verification: 827 backend unit cases, 168 real-engine runner tests, five
+  repeats of the real log tests, 80 hostile and 40 normal matches on Python
+  3.15 and 3.13. No opponent charged; 3 hostile runs charged nobody.
+- Open: whether to charge the engine-named team instead of retrying (CN-153).

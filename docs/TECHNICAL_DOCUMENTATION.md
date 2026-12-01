@@ -193,6 +193,7 @@ These are facts for the bot validator (BIO-201), the sandbox (BIO-203/204) and t
 | 4 | The match finished with no server errors | `normal` (whoever closed first) |
 | 5 | Unfinished, and a team's runner never connected | `platform_failure` (`runner_start_failure`) |
 | 6 | Unfinished, and a team's runner closed the engine connection first (any exit code, including 0, a signal, or a frame over 8 MiB) | `bot_crash`, that team loses, `evidence` = leg, exit status, signal |
+| 6a | As row 6, but the engine reported an uncaught exception in a robot thread that is not exactly that team's (CN-153; the router's deadline and protocol verdicts are unaffected) | `platform_failure` (`engine_exception_conflict`), no loser |
 | 7 | Unfinished, and the engine server closed first | `platform_failure` (`engine_failure`), no loser |
 | 8 | Anything else | `platform_failure` (`unknown`) |
 

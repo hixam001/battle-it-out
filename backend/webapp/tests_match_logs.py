@@ -44,7 +44,8 @@ class MatchLogsAPI(TestCase):
         }
         result = {'winner': 'A', 'loser': 'B', 'classification': 'normal', 'kind': 'score',
                   'outcome': 'completed', 'reason': 'Won on points', 'round': 1,
-                  'router': {'path': str(self.root / 'private-router')}, 'replay': True}
+                  'router': {'path': str(self.root / 'private-router')}, 'replay': True,
+                  'server_exceptions': ['Exception in thread "private" hidden detail'], 'server_exception_count': 1}
         events = L.build_events(result, ctx, '[A: #5@1] First side output\n[B: #6@1] Second side output\n')
         path = self.root / 'out' / 'matches' / self.mid / f'attempt-{number}' / 'match-20261127-100005.events.jsonl'
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -89,6 +90,9 @@ class MatchLogsAPI(TestCase):
         diagnostics = next(item for item in admin.json()['items'] if item['visibility'] == 'staff')
         self.assertEqual(diagnostics['data']['classification_kind'], 'score')
         self.assertNotIn('router', diagnostics['data'])
+        self.assertEqual(diagnostics['data']['server_exception_count'], 1)
+        self.assertNotIn('hidden detail', admin.content.decode())
+        self.assertNotIn('server_exception', org.content.decode())
         self.assertNotIn(str(self.root), admin.content.decode())
 
     def test_current_scope_and_archive_status_are_enforced(self):

@@ -57,6 +57,11 @@ RESULT_RE = re.compile(r"^\[server\]\s+(\S+)\s+\((A|B)\) wins \(round (\d+)\)\s*
 REASON_RE = re.compile(r"^\[server\] Reason: (.+)$", re.MULTILINE)
 FINISHED_RE = re.compile(r"^\[server\] -+ Match Finished -+\s*$", re.MULTILINE)
 SERVER_ERROR_RE = re.compile(r"^\[server:(?:warning|error)\] (?!\(Stacktrace Error\)$)(.+)$", re.MULTILINE)
+# An uncaught Java exception has no `[server...]` prefix (SR-06). It is kept as staff evidence. It never picks a
+# loser; it only stops one being picked when it names another team's robot thread (`_engine_disagrees`).
+SERVER_EXCEPTION_RE = re.compile(r'^Exception in thread "[^"\n]*".*$', re.MULTILINE)
+ROBOT_THREAD_RE = re.compile(r'^Exception in thread "([^"\n]+)\.RobotPlayer #\d+"', re.MULTILINE)
+MAX_SERVER_EXCEPTIONS = 20
 
 
 TEAM_DIR_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
@@ -177,6 +182,7 @@ def parse_result(log_text: str) -> dict:
     reasons = list(REASON_RE.finditer(log_text))
     m = results[-1] if results else None
     r = reasons[-1] if reasons else None
+    exceptions = [e.strip() for e in SERVER_EXCEPTION_RE.findall(log_text)]
     return {
         "winner": m.group(2) if m else None,
         "winning_team": m.group(1) if m else None,
@@ -184,6 +190,9 @@ def parse_result(log_text: str) -> dict:
         "reason": r.group(1).strip() if r else None,
         "finished": FINISHED_RE.search(log_text) is not None,
         "server_errors": [e.strip() for e in SERVER_ERROR_RE.findall(log_text)],
+        "server_exceptions": [e[:500] for e in exceptions[:MAX_SERVER_EXCEPTIONS]],
+        "server_exception_count": len(exceptions),
+        "exception_teams": sorted(set(ROBOT_THREAD_RE.findall(log_text)))[:MAX_SERVER_EXCEPTIONS],
     }
 
 
@@ -261,8 +270,27 @@ def _runner_fault(end: dict, runner_exits: dict | None) -> dict:
             "evidence": {"first_end": end, **ex}}
 
 
+def _engine_disagrees(result: dict, end: dict, teams: dict | None) -> dict | None:
+    """A platform-failure verdict when the engine's exception contradicts blaming the runner that ended first.
+
+    A frame the engine cannot parse crashes its robot thread, then the whole server, which tells BOTH runners to
+    stop. Which one closes first is timing, so the opponent of the sender could be charged. The engine's own line
+    names the thread's team. If that is not exactly the team about to be charged (or the names cannot tell the two
+    sides apart), nobody is charged. The router's own clock (`deadline`) is not affected.
+    """
+    named = set(result.get("exception_teams") or ())
+    if not named or teams is None or str(end.get("how") or "").startswith("deadline"):
+        return None
+    blamed = teams[end["leg"].split(":", 1)[1]]
+    if teams["A"] != teams["B"] and named == {blamed}:
+        return None
+    return {"classification": "platform_failure", "kind": "engine_exception_conflict",
+            "detail": "the engine's exception does not match the runner that ended first; no team is charged",
+            "evidence": {"first_end": end, "engine_exception_teams": sorted(named)}}
+
+
 def classify(result: dict, violation: dict | None, runner_exit: int | None, timed_out: bool,
-             router: dict | None = None, runner_exits: dict | None = None) -> dict:
+             router: dict | None = None, runner_exits: dict | None = None, teams: dict | None = None) -> dict:
     """Decide who is responsible (BIO-205). Never invents a winner for a platform failure.
 
     Rules, in order (PRD: a bot crash, timeout or limit breach is an automatic loss, no rematch;
@@ -274,7 +302,9 @@ def classify(result: dict, violation: dict | None, runner_exit: int | None, time
       3b. The match finished and nothing failed -> `normal`.
       4. The match did NOT finish. With router evidence, who ended the connection first decides:
            * a team's runner never connected            -> platform (the platform failed to start it);
-           * a team's runner ended it first             -> `bot_crash`: that team loses;
+           * a team's runner ended it first             -> `bot_crash`: that team loses, unless the engine
+             reported an uncaught exception in another team's robot thread -> platform (SR-06; `teams` maps
+             each side to its folder name);
            * the engine server ended it first / no clue -> platform.
          A runner's own log is never used as proof: bot code runs inside that process and can print
          anything. The router sits outside every sandbox, so a bot cannot forge what it sees. The
@@ -306,7 +336,7 @@ def classify(result: dict, violation: dict | None, runner_exit: int | None, time
         end = router.get("first_end") or {}
         leg = end.get("leg", "")
         if leg.startswith("runner:"):
-            return _runner_fault(end, runner_exits)
+            return _engine_disagrees(result, end, teams) or _runner_fault(end, runner_exits)
         if leg == "server":
             return {"classification": "platform_failure", "kind": "engine_failure",
                     "detail": "the engine server ended the connection first",
@@ -503,7 +533,8 @@ def run_match(scaffold: Path, py: Path, bots_dir: Path, team_a: str, team_b: str
                          for side in "AB"})
     exits = [e for e in (runner_exit["A"], runner_exit["B"]) if e not in (0, None)]
     combined_exit = exits[0] if exits else (0 if None not in runner_exit.values() else None)
-    verdict = classify(result, violation, combined_exit, timed_out, router.stats, early_exit)
+    verdict = classify(result, violation, combined_exit, timed_out, router.stats, early_exit,
+                       {"A": team_a, "B": team_b})
     verdict["outcome"] = OUTCOME[verdict["classification"]]    # the worker contract's three values
     if verdict["classification"] in ("bot_violation", "bot_crash"):
         # The engine never finished this game; do not report its (absent) winner.

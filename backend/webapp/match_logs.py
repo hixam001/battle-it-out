@@ -28,7 +28,8 @@ FIELDS = {
     'team.output': ('team', 'entries_total', 'entries_omitted_in_middle', 'entries'),
     'team.failure': ('team', 'cause', 'kind', 'measured', 'limit', 'unit', 'round', 'detail'),
     'platform.diagnostics': ('classification_kind', 'gradle_exit', 'runner_exit',
-                             'runner_exit_early', 'timed_out', 'seconds', 'rounds_per_second'),
+                             'runner_exit_early', 'timed_out', 'seconds', 'rounds_per_second',
+                             'server_exception_count'),
 }
 
 

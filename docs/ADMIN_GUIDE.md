@@ -114,6 +114,11 @@ If an operator configures an invitation sender, the issuance receipt shows
 whether each code was handed to it. Share any code marked **Not sent**
 privately (CN-151).
 
+A paused game whose attempts show `engine_exception_conflict` means the engine
+crashed on a robot's frame and the platform charged nobody. The Admin match log
+shows the server exception count; the structured log file names the thread
+(CN-153). Investigate that team's bot before resuming.
+
 ## 5. Operating a tournament and handling incidents
 
 Open **Operations** (`/admin`) to see open incidents and dead jobs.

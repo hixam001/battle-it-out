@@ -157,6 +157,36 @@ class ParseResultIsNotForgeable(unittest.TestCase):
         self.assertEqual(r["reason"], "The winning team won arbitrarily (coin flip).")
         self.assertEqual(r["server_errors"], [])
 
+    JAVA = 'Exception in thread "alpha.RobotPlayer #3" java.lang.ClassCastException: private detail'
+
+    def test_a_java_exception_is_counted_and_changes_no_classification(self):
+        forged = ('[A: #3@1] Exception in thread "bot" from a bot line\n'
+                  '  | Exception in thread "bot" from a continuation\n')
+        text = REAL_END.replace("[A: #3@1] I'm alive\n", forged + self.JAVA + "\n")
+        r = L.parse_result(text)
+        self.assertEqual((r["server_exception_count"], r["server_exceptions"]), (1, [self.JAVA]))
+        self.assertEqual(r["server_errors"], [])
+        self.assertEqual(L.classify(r, None, 0, False)["classification"], "normal")
+        self.assertEqual(L.parse_result(REAL_END)["server_exception_count"], 0)
+        many = L.parse_result((self.JAVA + "\n") * 50)
+        self.assertEqual((many["server_exception_count"], len(many["server_exceptions"])), (50, 20))
+
+    def test_a_java_stack_trace_is_not_part_of_any_teams_output(self):
+        trace = self.JAVA + "\n\tat battlecode.world.RobotControllerImpl.move(Private.java:1)\n"
+        text = ("[server] a vs. b on DefaultSmall\n[B: #4@1] beta line\n" + trace +
+                "[A: #3@2] alpha line\n[server] ---- Match Finished ----\n")
+        parsed = M.parse_server_log(text)
+        self.assertEqual([e["lines"] for e in parsed["teams"]["B"]], [["beta line"]])
+        self.assertEqual([e["lines"] for e in parsed["teams"]["A"]], [["alpha line"]])
+        self.assertIn(trace.rstrip("\n"), parsed["server_lines"])
+        result = fake_result(server_exceptions=[self.JAVA], server_exception_count=1)
+        events = M.build_events(result, CTX, text)
+        for view in (M.view(events, "participant", "A"), M.view(events, "participant", "B"),
+                     M.view(events, "organizer")):
+            self.assertNotIn("private detail", json.dumps(view))
+        diag = next(e for e in M.view(events, "admin") if e["event"] == "platform.diagnostics")["data"]
+        self.assertEqual((diag["server_exception_count"], diag["server_exceptions"]), (1, [self.JAVA]))
+
     def test_a_forged_banner_alone_does_not_finish_a_match(self):
         text = "[server] a vs. b on DefaultSmall\n[A: #3@2] x [server] ---- Match Finished ----\n"
         self.assertFalse(L.parse_result(text)["finished"])
@@ -367,7 +397,7 @@ class MatchesProduceLogs(unittest.TestCase):
         cls.bots = Path(cls.tmp.name) / "bots"
         cls.bots.mkdir()
         shutil.copytree(EXAMPLE_BOT, cls.bots / "examplefuncsplayer_py")
-        for name in ("inject_py", "injectexc_py", "crash_py"):
+        for name in ("inject_py", "injectexc_py", "crash_py", "badparam_py"):
             shutil.copytree(HERE / "bots" / name, cls.bots / name)
         cls.py = L.resolve_python(None, None, L.load_lock())
 
@@ -384,6 +414,7 @@ class MatchesProduceLogs(unittest.TestCase):
         r, ev = self.match("examplefuncsplayer_py", "examplefuncsplayer_py", match_id="M-1", attempt=3,
                            trace_id="trace-xyz", submissions={"A": "sub-1", "B": "sub-2"})
         self.assertEqual((r["classification"], r["trace_id"], r["match_id"], r["attempt"]), ("normal", "trace-xyz", "M-1", 3))
+        self.assertEqual((r["server_exception_count"], r["exception_teams"]), (0, []))
         self.assertEqual({e["trace_id"] for e in ev}, {"trace-xyz"})
         start = ev[0]["data"]
         self.assertEqual(start["teams"]["A"]["submission"], "sub-1")
@@ -422,6 +453,19 @@ class MatchesProduceLogs(unittest.TestCase):
         self.assertIn("Traceback", a_out)
         self.assertNotIn("/home/", a_out)
         self.assertNotIn("forged", json.dumps(next(e for e in ev if e["event"] == "match.result")))
+
+    def test_a_frame_that_crashes_the_engine_never_forfeits_the_opponent(self):
+        # SR-03/SR-06: the server dies and stops both runners; which one closes first varies between runs.
+        for sender, bots in (("A", ("badparam_py", "examplefuncsplayer_py")),
+                             ("B", ("examplefuncsplayer_py", "badparam_py"))):
+            with self.subTest(sender=sender):
+                r, ev = self.match(*bots)
+                self.assertGreaterEqual(r["server_exception_count"], 1, r)
+                self.assertEqual(r["exception_teams"], ["badparam_py"])
+                self.assertIn(r.get("loser"), (sender, None), r)
+                if r.get("loser") is None:
+                    self.assertEqual((r["classification"], r["kind"]),
+                                     ("platform_failure", "engine_exception_conflict"), r)
 
     def test_crash_log_blames_the_right_team_and_hides_evidence_from_participants(self):
         r, ev = self.match("crash_py", "examplefuncsplayer_py")
