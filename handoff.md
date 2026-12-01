@@ -2833,3 +2833,13 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - The frontend build and 46 Playwright cases passed.
 - Open: text resize, focus obscuring, manual review. Coverage counts unchanged:
   32 DONE, 56 PARTIAL, 3 TODO.
+
+### 2026-12-01 — BIO-306 Match lease starts with the game
+
+- Started `BIO-306-lease-start` after the text spacing check.
+- The attempt lease counted time spent waiting for the one-match host. It now
+  restarts when the game begins, and a replaced worker does not play.
+- 834 backend unit cases (50 skipped), the real-engine orchestrator cases, the
+  web acceptance run and the PostgreSQL match store and recovery cases passed.
+- Open: no heartbeat during a game. Coverage counts unchanged: 32 DONE, 56
+  PARTIAL, 3 TODO.

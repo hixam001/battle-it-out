@@ -1974,3 +1974,16 @@ recommended, or the action is the owner's.
 - Fixed: the Admin Operations screen scrolled sideways on a narrow phone because
   record identifiers in the recent-event rows did not wrap.
 - Not covered: 200% text resize, focus obscuring and manual review.
+
+## CN-166 — The match lease starts with the game (2026-12-01)
+
+- **BIO-306:** an attempt's 2400-second lease began when the attempt was
+  claimed, but the worker could then wait up to 3600 seconds for the one-match
+  host before playing for up to 1800. A healthy attempt that waited more than
+  600 seconds could be recorded as a lost worker and played twice.
+- The lease now restarts once the host is free. A worker that was replaced while
+  waiting does not start the game; its report is ignored as before.
+- Found by reading the code; no occurrence was observed.
+- Unchanged: a worker that really disappears is detected one lease after it
+  claimed or started, there is no heartbeat during a game, and job leases are
+  renewed as before.

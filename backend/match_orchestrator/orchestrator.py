@@ -26,6 +26,7 @@ import contextlib
 import copy
 import dataclasses
 import fcntl
+import functools
 import os
 import re
 import time
@@ -40,7 +41,7 @@ from backend.match_runner.match_log import REF_RE
 
 MAP_RE = re.compile(r"^[A-Za-z0-9_.,-]{1,200}$")
 DEFAULT_MAX_ATTEMPTS = 10        # DEC-05 recommendation: 10 attempts in total. Interim, see CN-009.
-DEFAULT_LEASE_SECONDS = 2400     # must exceed the launcher's match timeout (1800 s by default)
+DEFAULT_LEASE_SECONDS = 2400     # must exceed the launcher's match timeout (1800 s by default), counted from `start`
 MAX_TEXT = 500
 OUTCOMES = ("completed", "bot_failure", "platform_failure")
 
@@ -82,6 +83,9 @@ class AttemptContext:
     submission_a: str
     submission_b: str
     seed: int | None
+    # Restarts the attempt's lease when the game is about to begin, so time spent waiting for the host does not
+    # count. False means this worker no longer holds the attempt and must not play it.
+    start: Callable[[], bool] | None = dataclasses.field(default=None, compare=False, repr=False)
 
 
 def _now_iso(t: float) -> str:
@@ -292,6 +296,19 @@ def claim(store: JsonFileStore, match_id: str, owner: str, *, now: Callable[[], 
                                      match["submission_a"], match["submission_b"], seed)
 
 
+def restart_lease(store: JsonFileStore, match_id: str, attempt: int, owner: str, *,
+                  now: Callable[[], float] = time.time, lease_seconds: float = DEFAULT_LEASE_SECONDS) -> bool:
+    """Give the holder of a running attempt a full lease again. False if the attempt is no longer theirs; a lease
+    that ran out without anybody taking the match over is still theirs."""
+    with store.transaction() as state:
+        match = _get(state, match_id)
+        lease = match["lease"]
+        if match["status"] != RUNNING or not lease or lease["attempt"] != attempt or lease["owner"] != owner:
+            return False
+        lease["expires_at"] = now() + lease_seconds
+        return True
+
+
 def finish(store: JsonFileStore, match_id: str, attempt: int, owner: str, result, *,
            now: Callable[[], float] = time.time) -> dict:
     """Record what attempt `attempt` produced. Returns {"applied": bool, "status": ..., "incident": id|None}.
@@ -454,7 +471,8 @@ def run_match_job(store: JsonFileStore, match_id: str, run_fn: Callable[[Attempt
         if kind == "skip":
             deliver_alerts(store, alert, now)
             return {"status": get_match(store, match_id)["status"], "ran": ran, "skipped": what}
-        ctx: AttemptContext = what
+        ctx: AttemptContext = dataclasses.replace(what, start=functools.partial(
+            restart_lease, store, match_id, what.attempt, owner, now=now, lease_seconds=lease_seconds))
         ran += 1
         try:
             result = run_fn(ctx)
@@ -516,6 +534,9 @@ def launcher_run_fn(scaffold: Path, py: Path, bots_dir: Path, out_root: Path, *,
         lock = host_lock(lock_path, lock_wait) if lock_path else contextlib.nullcontext()
         try:
             with lock:
+                if ctx.start is not None and not ctx.start():
+                    return {"outcome": "platform_failure", "kind": "lease_lost",
+                            "detail": "another worker took the match over while this one waited for the host"}
                 return L.run_match(scaffold, py, bots_dir, ctx.submission_a, ctx.submission_b, ctx.map, out,
                                    timeout, offline, socket_tuning, sandbox=sandbox, cgroup=cgroup,
                                    trace_id=ctx.trace_id, match_id=ctx.match_id, attempt=ctx.attempt,

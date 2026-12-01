@@ -509,6 +509,10 @@ Organizer assignments and the shared participant notice preference.
 -   Notification provider outage.
 -   Backup restore and replay purge job recovery.
 
+CN-166 checks that waiting for the host does not shorten an attempt's lease,
+that a worker replaced while waiting plays nothing, and that the launcher runner
+asks before it plays.
+
 The worker-loss regression (BIO-802 / CN-083) exits a disposable worker
 process after the queue job and game attempt are recorded. The replacement
 defers until the match lease expires, records `worker_lost`, and retries

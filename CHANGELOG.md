@@ -6,6 +6,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Fixed
 
+- **Busy match host (BIO-306, CN-166):** waiting for another match no longer
+  counts against an attempt's lease, so a healthy attempt is not played twice.
+
 - **Wider text spacing (BIO-708, CN-165):** Admin Operations no longer scrolls
   sideways on a narrow phone.
 
