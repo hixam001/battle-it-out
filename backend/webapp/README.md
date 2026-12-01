@@ -344,6 +344,10 @@ The service worker still runs every match. `tests_round_actions` covers
 map-pool selection, draw after deadline, role and CSRF checks, repeat starts
 and keeping paused rounds out of the round-start path.
 
+`tests_acceptance` runs one tournament through these routes with the real
+worker and engine when `BIO_INTEGRATION=1` is set (CN-144). No CI workflow runs
+it yet; the web workflow skips it.
+
 `tests_archive` verifies confirmation and session scope, on-disk vault purge,
 retained history, recovery from failed purge and a refusal before vault changes
 when the audit is full. An archived response can have `replays_deleted:false`.

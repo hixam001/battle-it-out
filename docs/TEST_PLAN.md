@@ -744,6 +744,18 @@ code issued over the Admin API. With no email sender it reads the link from the
 with the email and opens the tournament dashboard. The sign-in error colour is
 checked. A formal accessibility pass over these screens remains open.
 
+### Whole-tournament web acceptance (BIO-708 / BIO-802 / CN-144)
+
+```bash
+BIO_INTEGRATION=1 backend/.venvs/web/bin/python backend/webapp/manage.py test backend.webapp.tests_acceptance
+```
+
+Needs PostgreSQL, the pinned engine JAR, JDK 21, the primary Python worker
+environment and the sandbox. Leave the PostgreSQL service-store variables unset
+so web and service processes share the temporary state directory. The run waits
+for a real 45-second deadline and takes about 90 seconds. It follows FLOW-02 to
+FLOW-06 and tournament archive from FLOW-08 over HTTP.
+
 ### Structured match log view (BIO-705 / CN-071)
 
 The browser opens a selected game's log, checks the latest recorded attempt,

@@ -6,6 +6,10 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- **Whole-tournament acceptance run (BIO-708, CN-144)** registers teams, checks
+  bots, plays a bracket with the real engine and archives it, all over the web
+  API. It is an on-demand test.
+
 - **Route permission matrix (BIO-410, CN-143)** checks every API route against
   each role and fails when a new route is not classified.
 
