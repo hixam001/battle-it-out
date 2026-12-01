@@ -55,11 +55,14 @@ Confirmed constraints:
 - Audit logs are append-only and permanent; sensitive data is hidden from unauthorized viewers. Historical results never change when a participant or team is deleted; deleted participants are removed from rosters entirely, with no placeholder.
 - Registration locks email, team, member number, and role. Invalid invitation attempts do not consume a code or permanently block a retry.
 
+Decided by the owner on 2026-12-01 (CN-154): one invitation code per participant; captain-only upload; Python 3.15.2 on Linux x86_64; 10 total attempts with Admin resume; manual registration opening; no configuration-freeze deadline; engine-native replay files first; one role per account; a captain with no successor leaves the team captainless; WCAG 2.2 AA as the accessibility target; `limit`/`offset` pagination.
+
 Explicitly undecided (`[DECIDE]`, do not assume):
-- invitation code per participant (recommended) or per team; captain-only upload (recommended) or any member; team size, captain selection, and team-name edits;
-- Python 3.13 patch version and OS matrix; numeric resource limits; whether "10 retries" means 10 total attempts (recommended) or 10 after the first; the paused-match state after the retry cap;
-- the house-bot bracket algorithm; the qualification-draw inputs and randomness audit; what happens when a deleted captain has no eligible successor;
-- replay format and browser player; live match viewing (recommended: defer); roster file format; upload size cap; account recovery, verification resend, and match disputes; manual or scheduled opening of registration; whether a separate configuration-freeze deadline exists; the auth/session model and pagination style.
+- team size, captain selection, and team-name edits beyond the interim rules;
+- numeric resource limits (benchmark first) and capacity targets;
+- the house-bot outcome (CN-154 needs one confirmation); the qualification-draw inputs and randomness audit;
+- account recovery and verification-resend policy, dispute appeals;
+- hosting, email provider, object-storage provider, retention periods and recovery targets.
 
 Out of scope for the first release: additional languages, multi-file submissions, custom environments, public anonymous results, live streaming, advanced analytics, dispute workflow.
 
@@ -79,4 +82,4 @@ The name is "Battle It Out", presented as "INNOFEST Battle It Out" and described
 5. **Approachable for beginners, deep for experts.** One file, one rule set, plain-language onboarding, and useful rejection reasons, without limiting the strategy a strong team can build.
 
 ## Accessibility & Inclusion
-No formal standard (for example WCAG level) has been chosen (`[DECIDE]`). Product-specific needs stated in the docs: plain-language onboarding that explains the one-file contract, actionable validation and permission errors, deadlines with timezone, clearly distinguished states, and confirmation steps on destructive actions. The audience includes beginners and AI-assisted developers, so explanations must not assume prior Battlecode knowledge.
+The target is WCAG 2.2 AA (CN-154); only automated rules have been checked so far. Product-specific needs stated in the docs: plain-language onboarding that explains the one-file contract, actionable validation and permission errors, deadlines with timezone, clearly distinguished states, and confirmation steps on destructive actions. The audience includes beginners and AI-assisted developers, so explanations must not assume prior Battlecode knowledge.

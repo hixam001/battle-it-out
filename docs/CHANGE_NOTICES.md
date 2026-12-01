@@ -1768,3 +1768,57 @@ Deletion cannot be undone, so the choices below are for the owner.
 - Reason: a real run charged the opponent of the bot that sent the bad frame
   (SECURITY_REVIEW SR-07).
 - Whether to charge the engine-named team instead is open.
+
+## CN-154 — Owner approval of the recommended decisions (2026-12-01)
+
+**Owner reply** to the numbered list of open decisions: keep the recommended
+decisions and continue (typed “keef”, read as “keep”). Reading applied: every
+item that carried a recommendation is approved as written, including those
+marked as the assistant's own; the built defaults stay in force; items without a
+recommendation stay open. The owner can correct any line.
+
+### Approved, with work to build
+
+| Item | Decision |
+|---|---|
+| 1 / DEC-07 | A deleted captain with no eligible successor leaves the team captainless, or inactive if empty. No successor is invented. Replaces the CN-146 hold |
+| 2–5 / CN-150 D1–D4 | Permanent deletion removes bot source files; dispute text is audit history; retained audit is copied into the append-only table before removal; the library's state rule stays and counts are shown before confirmation |
+| 9, 10, 11 | One role per account. CN-026 D1–D3 are approved. Admin and staff account creation and recovery stay operator-only (closes CN-026 D4) |
+| 29 | Review what bot-written text replays carry before relying on participant access |
+
+### Approved, recorded as settled
+
+| Item | Decision |
+|---|---|
+| 14 | Verification and recovery emails are mandatory; the email preference does not stop them |
+| 15 | Private object storage is the direction. Provider and the Supabase work stay with the owner |
+| 18 / DEC-03 | Python 3.15.2 on Linux x86_64 is the supported production target |
+| 21 / TC-04 | **Waiver:** a platform retry keeps the map and bot versions without choosing a new engine seed, which cannot be controlled |
+| 26 | Accessibility target: WCAG 2.2 AA |
+| 27 | API pagination is standardised on the existing `limit` and `offset` form (reading of “standardize on one”) |
+| 28 / DEC-10 | Engine-native replay files first; browser playback is separate later work |
+| 46–51 / DEC-01, 02, 05, 08 | Per-participant codes; captain-only upload; 10 total attempts with Admin resume; no configuration-freeze deadline; manual registration opening; latest valid bot active, and a pre-deadline upload may finish checking afterwards |
+| 52–65 | The defaults listed there stay in force: CN-005 D2, CN-013, upload caps, CN-018 D4, CN-019, CN-020, CN-021, CN-022, CN-023, job retry numbers, CN-141, CN-145, CN-146 (except the hold), a daily deletion run and CN-153 D1 |
+
+### House bots (item 7 / DEC-06): needs one confirmation
+
+The approved direction is that humans receive byes first and house bots never
+advance, with worked examples before building. With the smallest power-of-two
+bracket there are always fewer gaps than teams, so every gap becomes a human bye:
+
+| Human teams | Bracket size | Gaps | Human byes | House bots |
+|---|---|---|---|---|
+| 3 | 4 | 1 | 1 | 0 |
+| 5 | 8 | 3 | 3 | 0 |
+| 9 | 16 | 7 | 7 | 0 |
+| 17 | 32 | 15 | 15 | 0 |
+
+This holds for any team count of two or more. Under this rule no house bot is
+ever placed, which SRD-022 allows (“may fill”). To close DEC-06 that way, or to
+want house bots anyway (for example a larger fixed bracket), the owner needs to
+say so. Nothing changes until then.
+
+### Still open
+
+Items 6, 8, 12, 13, 16, 17, 19, 20, 22–25 and 30–45: no value or choice was
+recommended, or the action is the owner's.

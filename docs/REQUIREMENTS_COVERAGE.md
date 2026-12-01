@@ -17,11 +17,11 @@ It does **not** provide: users, roles, tournaments, brackets, byes, house bots, 
 
 | Status | Count | Meaning |
 |---|---|---|
-| DONE | 29 | built and tested here (library or tool level), nothing material missing |
-| PARTIAL | 58 | built in part; the gap column says what is still ours to develop |
+| DONE | 30 | built and tested here (library or tool level), nothing material missing |
+| PARTIAL | 57 | built in part; the gap column says what is still ours to develop |
 | TODO | 4 | not built; no code exists |
 | DEFERRED | 0 | No whole requirement remains deferred; owner activated BIO-REQ-19–23 (CN-028) |
-| **Total** | **91** | 89 requirements are not wholly provided by Battlecode, so they are ours; 62 of the 91 still need development work |
+| **Total** | **91** | 89 requirements are not wholly provided by Battlecode, so they are ours; 61 of the 91 still need development work |
 
 Reading this honestly: the execution libraries and configured service processes exist. CN-028 adds a Django/PostgreSQL feature API, session/scope adapter and React landing/feature console. Many core endpoints, the legacy-store migration, deletion lifecycle, full website/replay flows and production deployment remain open. The five former P2 features are active partial implementations, not five completed launch features. 'DONE' does not mean accepted by the owner or reviewed independently.
 
@@ -40,7 +40,7 @@ Battlecode column: `Provides` we reuse it; `Partly` it does something related th
 | SRD-007 | Execution outside the web/API process, isolated worker | None (the engine runs both teams as threads of one process) | **PARTIAL** | Per-team bubblewrap sandbox, router, guard (CN-005, CN-008); queue/worker with leases and real-game evidence (CN-017); `tournament_flow` (CN-018); configured worker and roster-aware maintenance commands, reviewable systemd template and real-engine subprocess lifecycle (CN-027) | Production supervision/deployment, container/image, multiple hosts, HTTP API and independent review (including SR-06) remain open |
 | SRD-008 | Platform-wide CPU/time, memory, instruction limits | Partly (Java bytecode counter; Python charges game calls only) | **PARTIAL** | `guard.py`, rlimits, seccomp, optional cgroups | Numbers are an interim profile; benchmark outstanding (DEC-04) |
 | SRD-009 | Bot crash, timeout or limit breach = automatic loss, no rematch | Partly (an exception kills one robot, not the match) | **DONE** | CN-005, CN-006, `classify` | Uncaught-exception rule is reversible (CN-005 D2) |
-| SRD-010 | Platform failure restarts with same map and versions and a NEW seed | None | **PARTIAL** | `match_orchestrator` (CN-009) plus worker-loss and redelivery verification with pinned inputs and stable results (CN-083) | New seed impossible: engine tie-break seed is not controllable (TC-04 not met) |
+| SRD-010 | Platform failure restarts with same map and versions and a NEW seed | None | **DONE** | `match_orchestrator` (CN-009) plus worker-loss and redelivery verification with pinned inputs and stable results (CN-083) | The new-seed clause is waived (CN-154): the engine tie-break seed cannot be controlled |
 | SRD-011 | Retry up to 10 times, then alert Admin | None | **PARTIAL** | Retry cap, incident and alert function (CN-009); configured alert process recovers pending match/queue/replay incidents and failed emails through an optional adapter (CN-027). A current Admin can confirm a paused game’s resumption or revive a dead job with a recorded reason (CN-138) | Real Admin channel and deployment/outage drill remain open; attempt-count reading (DEC-05) interim |
 | SRD-012 | Record bot versions, map, engine/runtime version, seed, attempts, result, logs | Partly (replay file only) | **PARTIAL** | Orchestrator match record, JSONL structured logs (CN-007). Optional PostgreSQL queue records preserve job leases and results (CN-123) | SQL match, bracket, series and map-pool persistence is available (CN-132). PostgreSQL snapshot reads stay consistent during concurrent writes (CN-137). Production deployment remains open and the engine seed is always null |
 | SRD-020 | Single elimination, random pairings, automatic byes | None | **DONE** | One stored draw and automatic byes (CN-011); deadline scheduler and scoped manual draw use the same flow (CN-038) | Canonical production file/storage deployment tracked separately |

@@ -22,6 +22,8 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-EPIC-00 / CN-154 records the owner's approval of the recommended
+  decisions. SRD-010 is DONE under the seed waiver.
 - BIO-403 verification on `889c9da`: registration, deletion, team lifecycle and
   the other features of this run also pass with all eight PostgreSQL stores (41
   browser cases, the acceptance tournament and 59 per-test web cases). No defect
@@ -385,7 +387,7 @@ remaining backlog after every task.
   ran 20 times each on 3.13 and 3.15, totaling 120 real matches. Unit mode
   skips integration cases; three engine-dependent tests need the project venv.
   These are Claude's recorded results, not a new four-version run by Codex.
-- Coverage currently records **29 DONE / 58 PARTIAL / 4 TODO / 0 DEFERRED**
+- Coverage currently records **30 DONE / 57 PARTIAL / 4 TODO / 0 DEFERRED**
   across **91** requirements. DONE denotes the documented library/tool scope,
   not owner acceptance or an independent security review. Counts and row-level
   gaps live in [REQUIREMENTS_COVERAGE.md](REQUIREMENTS_COVERAGE.md).
@@ -804,12 +806,13 @@ configuration remain BIO-804 work.
 
 ## Decision register and next work
 
-Waiting on the owner as of 2026-12-01: DEC-07 (captain without a successor now
-blocks real deletion requests, CN-146/149), CN-150 D1–D5 for permanent
-tournament deletion, and the `workflow` scope needed to push the web
-acceptance CI step. Interim defaults to review: CN-141 D1–D5, CN-145 D1–D3,
-CN-146 D1–D4, and CN-153 D1 (nobody is charged when the engine's exception
-contradicts the runner that ended first).
+On 2026-12-01 the owner approved every recommended decision (CN-154). To build
+from that: captainless deletion (DEC-07), permanent tournament deletion (CN-150
+D1–D4), CN-026 role administration with one role per account, a replay text
+review and WCAG 2.2 AA checks. Still waiting on the owner: house-bot
+confirmation (CN-154), DEC-14, hosting, benchmark, retention periods, recovery
+targets, an outside reviewer, the legal items and the `workflow` scope for the
+web acceptance CI step.
 
 The owner will handle the Supabase migration and email integration later.
 Prioritize finishing local backlog items that can use the current stack.
@@ -850,15 +853,15 @@ not rerun for this docs-only change. No HTTP permission result is claimed.
 
 | Decision | Current position |
 |---|---|
-| DEC-01, DEC-02 | Per-participant codes and captain-only uploads implemented as defaults; not silently promoted to final owner approval |
-| DEC-03 | Pinned/tested versions above; owner confirmation of production patch/OS matrix and fallback remains |
-| DEC-04 | Global limits provisional, not benchmark-approved; trial map/count and upload cap also need confirmation |
-| DEC-05 | 10 total attempts default remains interim. CN-138 allows a current Admin to grant a fresh 10-attempt budget after a verified pause |
-| DEC-06, DEC-14 | House bots and qualification draw unbuilt pending algorithms/inputs/audit |
-| DEC-07 | Captain deletion with no successor unresolved |
-| DEC-08 | Separate config-freeze deadline undecided |
+| DEC-01, DEC-02 | Approved (CN-154): per-participant codes and captain-only uploads |
+| DEC-03 | Approved (CN-154): Python 3.15.2 on Linux x86_64 |
+| DEC-04 | Global limits provisional, not benchmark-approved; the trial map, trial count and upload cap are approved (CN-154) |
+| DEC-05 | Approved (CN-154): 10 total attempts; Admin-only resume (CN-138) |
+| DEC-06, DEC-14 | Byes-first approved; house-bot outcome needs the CN-154 confirmation. Qualification draw still unspecified |
+| DEC-07 | Approved (CN-154): no successor leaves the team captainless or inactive |
+| DEC-08 | Approved (CN-154): no separate configuration-freeze deadline |
 | DEC-09 | Owner approved private viewing for signed-in tournament members, assigned Organizers and Admins (CN-028); public spectators not approved |
-| DEC-10, DEC-11 | Full replay browser support unresolved; app stack approved, hosting/email/object storage and remaining production choices open |
+| DEC-10, DEC-11 | Engine-native replays first (CN-154). App stack and object-storage direction approved; providers and hosting open |
 | DEC-12, DEC-13 | Team policy and account recovery/retention unresolved; initial private dispute review approved/implemented, appeals and outcome corrections open |
 
 Recorded defaults awaiting owner review include CN-005 D1/D2, CN-013 D1/D2,
