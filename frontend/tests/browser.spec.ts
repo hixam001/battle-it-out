@@ -1898,3 +1898,14 @@ test("an Organizer runs the qualification draw once and members see it", async (
     await member.close();
   }
 });
+
+test("the tournament picker stays readable on the narrowest phone", async ({ page, useSession }) => {
+  await useSession(page, "captain-a");
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/dashboard");
+  const picker = page.getByLabel("Tournament", { exact: true });
+  await expect(picker).toBeVisible();
+  expect((await picker.boundingBox())!.width).toBeGreaterThan(150);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: test.info().outputPath("picker-320.png") });
+});

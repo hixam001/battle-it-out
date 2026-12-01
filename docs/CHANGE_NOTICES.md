@@ -2110,3 +2110,11 @@ list behind CN-154.
 - Not covered: a notification to left-out teams, and proof to an outsider that
   no earlier draw was discarded; the single stored record and its audit entry
   are the evidence.
+
+## CN-174 — Tournament picker on the narrowest phones (2026-12-02)
+
+- **BIO-708:** at 320 pixels the console's tournament list shrank to one
+  letter beside the page label. Below 420 pixels it now has its own line and the
+  full width.
+- Found while reading a screenshot, not by an automated rule: the checks passed
+  because nothing overflowed.

@@ -1535,6 +1535,21 @@ p code {
     padding: 2.5rem 0 1rem;
   }
 }
+@media (max-width: 420px) {
+  /* On the narrowest phones the tournament list needs its own line to be readable. */
+  .workspace-top {
+    flex-wrap: wrap;
+  }
+  .cup-picker {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+  .cup-picker select {
+    flex: 1;
+    max-width: none;
+    min-width: 0;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   * {
     scroll-behavior: auto !important;

@@ -2908,3 +2908,10 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Library and scheduler cases, 4 HTTP cases and 50 Playwright cases passed.
 - SRD-027 is DONE: 35 DONE, 55 PARTIAL, 1 TODO (BIO-NFR-11); 25 scopes
   implemented, 34 open.
+
+### 2026-12-02 — BIO-708 Tournament picker on narrow phones
+
+- Started `BIO-708-narrow-picker` after the draw PR. A screenshot at 320 pixels
+  showed the console's tournament list squeezed to one letter; fixed with its
+  own line and a browser check.
+- The frontend build and 51 Playwright cases passed.
