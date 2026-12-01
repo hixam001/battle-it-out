@@ -1689,3 +1689,49 @@ Decisions from the owner that change or narrow what the requirement documents (P
 - **Owner attention (DEC-07):** a captain with no successor in a tournament
   whose roster is locked, which includes every ended tournament and any
   one-person team, cannot be deleted until that decision is made.
+
+## CN-150 — Permanent tournament deletion: findings and proposal (2026-12-01)
+
+**Status: proposed. Nothing in this notice is implemented.** SRD-069 asks for an
+Admin-only deletion that removes operational data and retains audit logs.
+Deletion cannot be undone, so the choices below are for the owner.
+
+### What the code does today
+
+- `tournaments.delete` marks a record deleted and erases its name, description
+  and map pool. It refuses running and completed tournaments. No HTTP route
+  calls it.
+- Registration and notifications have `purge_tournament`. The submission
+  registry, matches and brackets, work queue and worker output have none.
+  Archive already removes replays and live boards.
+- **The audit feed reads operational records.** Series history (including coin
+  flips and results) and match incidents live inside bracket and series
+  records. Submission audit rows carry only a submission ID, and notification
+  rows only a notification ID; the feed finds their tournament through those
+  records. Queue incidents are scoped through jobs. Deleting these records as
+  they are would lose retained audit entries or their tournament scope, which
+  conflicts with SRD-062 and SRD-069.
+
+### Proposal
+
+1. Admin request with confirmation and reason: `DELETE /tournaments/{id}/`,
+   allowed for the states the library already allows.
+2. Before removing anything, copy every audit entry the feed shows for the
+   tournament, with its source, time, actor and scope, into the append-only
+   PostgreSQL audit table. The feed reads deleted tournaments from there and
+   skips the same entries from the old stores.
+3. Then remove, repeatably: roster and codes, notifications, submissions and
+   source files, brackets, series and matches, queue jobs, worker output, live
+   boards, and Organizer assignments (revoked, history kept).
+4. Mark completion only after every step; an interrupted run resumes from the
+   maintenance command.
+
+### Decisions needed
+
+| ID | Question | Recommendation |
+|---|---|---|
+| D1 | Delete bot source files? `DATA_MODEL.md` says delete unless legally or operationally required (`[DECIDE]`). | Delete. |
+| D2 | Are dispute title, text and history audit records or operational data? They are append-only today and can contain participant text. | Retain as audit history. |
+| D3 | How is retained audit stored: the copy in step 2, or reference-only records kept in each store? | The copy: one place, already append-only. |
+| D4 | May a draft, approved or open tournament be deleted, removing registrations that exist? | Keep the library rule and show the counts before confirming. |
+| D5 | Do backups holding deleted data need a retention limit? | Set one with the BIO-803 recovery objectives. |
