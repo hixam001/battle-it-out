@@ -123,10 +123,8 @@ backend/.venvs/web/bin/python backend/webapp/manage.py process_account_deletions
    web database, roster and notification stores, then run it again; completed
    steps are not repeated.
 2. **Queued** requests wait for elimination or the end of the tournament.
-3. **Held** requests are captains with no other verified member
-   (`held_user_ids`, also listed on Operations with their teams). A new member can be added only while that tournament's
-   roster is editable and before its registration deadline. After that the
-   request stays held until the owner decides DEC-07. Tell the participant.
+3. A captain nobody can succeed does not wait (CN-155). The roster report lists
+   teams left without a captain and teams with no members.
 
 ## Deadline change request
 

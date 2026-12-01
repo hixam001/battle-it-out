@@ -206,9 +206,9 @@ remain tied to the global role policy.
 
 **Purpose:** Current deletion request (BIO-608 / CN-146).\
 **Access:** Participant.\
-**Success:** `{"status":"none"}`, or `queued`, `held`, `scheduled` or
-`executing` with `requested_at`, `can_cancel`, `competing_tournaments` and
-`teams_without_successor`.
+**Success:** `{"status":"none"}`, or `queued`, `scheduled` or `executing` with
+`requested_at`, `can_cancel`, `competing_tournaments` and
+`teams_left_without_captain` (CN-155).
 
 ### POST `/me/deletion-request/`
 
@@ -216,8 +216,9 @@ remain tied to the global role policy.
 **Access:** Participant, with session CSRF.\
 **Request:** `{"confirm":true}`\
 **Success:** the request as above. Repeating returns the unfinished request.\
-**Rules:** `queued` while the team competes; `held` for a captain nobody can
-succeed (DEC-07); otherwise `scheduled` for the next processing run.\
+**Rules:** `queued` while the team competes; otherwise `scheduled` for the next
+processing run. A captain nobody can succeed leaves the team captainless
+(DEC-07).\
 **Errors:** `400`, `403`.
 
 ### DELETE `/me/deletion-request/`

@@ -88,8 +88,7 @@ class AccountDeletionAPI(TestCase):
         matches = self.rt.flow.store.snapshot()
         other_feed = self.rt.notifications.store.snapshot()['inbox']['roster-b']
         self.assertEqual(self.ask(browser)['status'], 'scheduled')
-        self.assertEqual(self.process(), {'executed': 1, 'queued': 0, 'held': 0, 'skipped': 0, 'failed': 0,
-                                          'held_user_ids': []})
+        self.assertEqual(self.process(), {'executed': 1, 'queued': 0, 'skipped': 0, 'failed': 0})
         self.assertEqual(G.memberships(self.rt.registration, 'roster-a'), [])
         self.assertEqual(G.actor_for(self.rt.registration, 'roster-m').captain_of, frozenset({'ta'}))
         self.assertNotIn('a@uni.edu', json.dumps(self.rt.registration.store.snapshot()))
@@ -108,25 +107,29 @@ class AccountDeletionAPI(TestCase):
         self.assertEqual(AuditEvent.objects.filter(action='account_deleted').get().detail, {'user_id': str(user.pk)})
         self.assertEqual(self.process()['executed'], 0)
 
-    def test_a_captain_without_a_successor_is_held_and_reported(self):
+    def test_a_captain_without_a_successor_is_deleted_and_the_team_left_inactive(self):
         self.status(T.COMPLETED)
-        browser = self.session(self.b)
-        view = self.ask(browser)
-        self.assertEqual((view['status'], view['teams_without_successor']),
-                         ('held', [{'tournament_id': 'cup', 'team_id': 'tb'}]))
-        self.assertEqual(self.process()['held_user_ids'], [self.b.pk])
-        self.assertEqual(len(G.memberships(self.rt.registration, 'roster-b')), 1)
-        self.assertTrue(get_user_model().objects.get(pk=self.b.pk).is_active)
+        matches = self.rt.flow.store.snapshot()
+        view = self.ask(self.session(self.b))
+        self.assertEqual((view['status'], view['teams_left_without_captain']),
+                         ('scheduled', [{'tournament_id': 'cup', 'team_id': 'tb'}]))
+        self.assertEqual(self.process()['executed'], 1)
+        self.assertFalse(get_user_model().objects.get(pk=self.b.pk).is_active)
+        admin = self.session(self.admin)
+        report = admin.get('/api/v1/tournaments/cup/roster/report/').json()
+        self.assertEqual(report['inactive_teams'], ['tb'])
+        team = admin.get('/api/v1/tournaments/cup/teams/tb/').json()
+        self.assertEqual((team['members'], 'inactive_since' in team), ([], True))
+        self.assertEqual(self.session(self.a).get('/api/v1/tournaments/cup/teams/tb/').status_code, 404)
+        self.assertEqual(self.rt.flow.store.snapshot(), matches)
 
     def test_an_eliminated_team_member_does_not_wait_for_the_tournament(self):
         self.status(T.RUNNING)
         series = next(iter(self.rt.flow.store.snapshot()['series'].values()))
         loser = series['result']['loser_team']
-        user = self.mate if loser == 'ta' else self.b
-        expected = 'scheduled' if loser == 'ta' else 'held'
-        self.assertEqual(self.ask(self.session(user))['status'], expected)
-        winner = self.b if loser == 'ta' else self.mate
-        self.assertEqual(self.ask(self.session(winner))['status'], 'queued')
+        out, still_in = (self.mate, self.b) if loser == 'ta' else (self.b, self.mate)
+        self.assertEqual(self.ask(self.session(out))['status'], 'scheduled')
+        self.assertEqual(self.ask(self.session(still_in))['status'], 'queued')
 
     def test_an_interrupted_execution_cannot_be_cancelled_and_completes_on_the_next_run(self):
         self.status(T.COMPLETED)
@@ -154,17 +157,13 @@ class AccountDeletionAPI(TestCase):
             self.assertEqual(response.status_code, 200, response.content)
             return response.json()['account_deletions']
 
-        self.assertEqual(summary(), {'scheduled': 0, 'queued': 0, 'held': 0, 'executing': 0,
-                                     'held_requests': [], 'truncated': False})
+        self.assertEqual(summary(), {'scheduled': 0, 'queued': 0, 'executing': 0, 'truncated': False})
         self.ask(self.session(self.mate))
         self.assertEqual(summary()['queued'], 1)
         self.status(T.COMPLETED)
         self.ask(self.session(self.b))
         current = summary()
-        self.assertEqual((current['scheduled'], current['queued'], current['held']), (1, 0, 1))
-        held, = current['held_requests']
-        self.assertEqual((held['user_id'], held['teams_without_successor']),
-                         (str(self.b.pk), [{'tournament_id': 'cup', 'team_id': 'tb'}]))
+        self.assertEqual((current['scheduled'], current['queued']), (2, 0))
         self.assertNotIn('b@uni.edu', json.dumps(current))
         AccountDeletion.objects.filter(user=self.mate).update(status=AccountDeletion.EXECUTING)
         self.assertEqual(summary()['executing'], 1)

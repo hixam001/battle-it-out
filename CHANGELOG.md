@@ -15,6 +15,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- **Captain deletion (BIO-608, CN-155)** no longer waits for a successor; the
+  team is left captainless or inactive.
+
 - **Deletion requests on Operations (BIO-604, CN-152)** show Admins what each
   unfinished account deletion is waiting for.
 

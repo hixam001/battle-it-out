@@ -2723,3 +2723,11 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   and what stays open. House bots need one confirmation: the approved bye rule
   leaves no slot for them (checked for 2 to 19999 teams).
 - Documentation only. SRD-010 moved to DONE: 30 DONE, 57 PARTIAL, 4 TODO.
+
+### 2026-12-01 — BIO-608 Captain deletion without a successor
+
+- Started `BIO-608-captainless-deletion` from merged `b996263`.
+- Implemented the approved DEC-07 answer, removed the held state from the API,
+  command and screens, and added inactive-team reporting.
+- SRD-067 is DONE: 31 DONE, 56 PARTIAL, 4 TODO. BIO-608 is implemented locally
+  (21 scopes, 38 open).

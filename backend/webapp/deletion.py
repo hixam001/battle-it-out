@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Participant account deletion: request, cancel and execution (BIO-608, SRD-065..067, FLOW-07).
 
-A request waits while the participant's team is competing, or while they captain a team nobody else can lead
-(an open decision, DEC-07). `process_account_deletions` executes eligible requests: roster entries and the
-personal inbox are removed, and the account is anonymised. Results, brackets and audit records keep only
+A request waits while the participant's team is competing. `process_account_deletions` executes eligible
+requests: roster entries and the personal inbox are removed, captaincy passes to the next member or the team is
+left without one (DEC-07), and the account is anonymised. Results, brackets and audit records keep only
 pseudonymous identifiers.
 """
 from django.contrib.auth import get_user_model
@@ -43,26 +43,21 @@ def blockers(rt, user, eliminated=None):
 
 
 def waiting_status(waiting):
-    return 'queued' if waiting['competing'] else 'held' if waiting['no_successor'] else 'scheduled'
+    return 'queued' if waiting['competing'] else 'scheduled'
 
 
 def operations_summary(rt):
-    """Unfinished requests for the Admin: counts by what each is waiting for, and the held ones by account ID."""
+    """Unfinished requests for the Admin, counted by what each is waiting for."""
     records = list(AccountDeletion.objects.filter(status__in=UNFINISHED).select_related('user')
                    .order_by('requested_at', 'pk')[:OPERATIONS_LIMIT + 1])
-    counts = {'scheduled': 0, 'queued': 0, 'held': 0, 'executing': 0}
-    held, eliminated = [], eliminated_teams(rt) if records else None
+    counts = {'scheduled': 0, 'queued': 0, 'executing': 0}
+    eliminated = eliminated_teams(rt) if records else None
     for record in records[:OPERATIONS_LIMIT]:
         if record.status == AccountDeletion.EXECUTING:
             counts['executing'] += 1
             continue
-        waiting = blockers(rt, record.user, eliminated)
-        status = waiting_status(waiting)
-        counts[status] += 1
-        if status == 'held':
-            held.append({'user_id': str(record.user_id), 'requested_at': record.requested_at.isoformat(),
-                         'teams_without_successor': waiting['no_successor']})
-    return {**counts, 'held_requests': held, 'truncated': len(records) > OPERATIONS_LIMIT}
+        counts[waiting_status(blockers(rt, record.user, eliminated))] += 1
+    return {**counts, 'truncated': len(records) > OPERATIONS_LIMIT}
 
 
 def require_participant(user):
@@ -79,7 +74,7 @@ def view_of(record):
     waiting = blockers(D.runtime(), record.user)
     return {'status': waiting_status(waiting), 'requested_at': record.requested_at.isoformat(), 'can_cancel': True,
             'competing_tournaments': waiting['competing'],
-            'teams_without_successor': waiting['no_successor']}
+            'teams_left_without_captain': waiting['no_successor']}
 
 
 @api_view(['GET', 'POST', 'DELETE'])
@@ -117,7 +112,7 @@ def finish(record, status):
 
 
 def execute(record_id):
-    """Carry out one request if nothing blocks it. Returns `executed`, `queued`, `held` or `skipped`.
+    """Carry out one request if nothing blocks it. Returns `executed`, `queued` or `skipped`.
 
     The request is marked executing before anything is removed, so it can no longer be cancelled, and every step
     can be repeated after an interruption."""
@@ -129,7 +124,7 @@ def execute(record_id):
         user = get_user_model().objects.select_for_update().get(pk=record.user_id)
         if record.status == AccountDeletion.PENDING:
             waiting = blockers(rt, user)
-            if waiting['competing'] or waiting['no_successor']:
+            if waiting['competing']:
                 return waiting_status(waiting)
             record.status = AccountDeletion.EXECUTING
             record.save(update_fields=['status'])

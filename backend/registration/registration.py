@@ -28,8 +28,9 @@ from, and who may upload for it:
         After archive, staff remove a team's operational profile and only an Admin restores it (SRD-068). The
         roster, results and audit are kept; the members stop having access as that team.
   * `removal_blockers` / `remove_account`
-        Account deletion (SRD-065..067): whether a participant is still competing or is a captain nobody can
-        succeed, and the removal of their roster entries with captaincy passed on. Results are untouched.
+        Account deletion (SRD-065..067): whether a participant is still competing, and the removal of their roster
+        entries with captaincy passed on. With no successor the team is left captainless, or recorded as inactive
+        when nobody remains (DEC-07). Results are untouched.
   * `purge_tournament`
         Removes the personal data of a deleted tournament (the audit keeps only ids).
 
@@ -298,10 +299,17 @@ def _editable(rec: dict, now: float, *, published_only: bool = False) -> None:
         raise DeadlineLocked("the registration deadline has passed; an Admin must extend it first")
 
 
+def _inactive(bucket: dict) -> dict:
+    """Teams whose last roster entry was removed with an account, and that nobody has joined since."""
+    listed = {e["team_key"] for e in bucket.get("entries", {}).values()}
+    return {key: record for key, record in bucket.get("inactive_teams", {}).items() if key not in listed}
+
+
 def _team_keys_elsewhere(state: dict, tid: str) -> set:
     # Submission folders are named after the team id inside one registry, so a team key must be unique across
     # tournaments: two tournaments sharing "alpha" would share one team's uploads.
-    return {e["team_key"] for other, b in state["tournaments"].items() if other != tid for e in b["entries"].values()}
+    others = [b for other, b in state["tournaments"].items() if other != tid]
+    return {e["team_key"] for b in others for e in b["entries"].values()} | {key for b in others for key in _inactive(b)}
 
 
 def _problem(entries: dict, e: dict, elsewhere: set) -> str | None:
@@ -849,12 +857,14 @@ def team_view(reg: Registration, actor: R.Actor | None, tournament_id: str, team
                      key=lambda e: e["member_number"])
     allm = [e for e in b["entries"].values() if e["team_key"] == team_id]
     gone = b.get("deleted_teams", {}).get(team_id)
-    if not allm or (gone and not staff):
+    inactive = _inactive(b).get(team_id)
+    if not (allm or inactive) or ((gone or inactive) and not staff):
         raise NotFound("no such team")
-    return {"id": team_id, "tournament_id": tid, "name": allm[0]["team_name"],
+    return {"id": team_id, "tournament_id": tid, "name": (allm[0] if allm else inactive)["team_name"],
             "members": [{"member_number": e["member_number"], "role_label": e["role_label"],
                          "is_captain": e["role_label"] == CAPTAIN} for e in members],
-            **({"deleted_at": gone["at"]} if gone else {})}
+            **({"deleted_at": gone["at"]} if gone else {}),
+            **({"inactive_since": inactive["at"]} if inactive else {})}
 
 
 def report(reg: Registration, actor: R.Actor | None, tournament_id: str, *,
@@ -872,7 +882,7 @@ def report(reg: Registration, actor: R.Actor | None, tournament_id: str, *,
         e["team_key"] == k and e["role_label"] == CAPTAIN and e["status"] == REGISTERED for e in entries)]
     closed = rec["deadlines"][T.REGISTRATION] <= now()
     return {"entries": len(entries), "teams": len(teams), "counts": counts, "closed": closed,
-            "deleted_teams": sorted(b.get("deleted_teams", {})),
+            "deleted_teams": sorted(b.get("deleted_teams", {})), "inactive_teams": sorted(_inactive(b)),
             "teams_without_captain_on_roster": no_captain, "teams_without_registered_captain": unregistered_captain,
             "excluded": sorted(e["id"] for e in entries if e["status"] != REGISTERED) if closed else []}
 
@@ -936,16 +946,17 @@ def _blockers(tournaments: dict, state: dict, user: str, eliminated: Callable[[s
             if not gone and (status in (T.APPROVED, T.OPEN)
                              or (status == T.RUNNING and not eliminated(tid, e["team_key"]))):
                 competing.add(tid)
-            # No successor is an open decision (DEC-07): the removal waits instead of guessing.
+            # Not a blocker (DEC-07): reported so the participant knows the team will have no captain.
             if e["role_label"] == CAPTAIN and _successor(b["entries"], e) is None:
                 stranded.append({"tournament_id": tid, "team_id": e["team_key"]})
     return {"competing": sorted(competing), "no_successor": stranded}
 
 
 def removal_blockers(reg: Registration, user_id: str, *, eliminated: Callable[[str, str], bool]) -> dict:
-    """Why an account cannot be removed now: `{"competing": [tournament ids], "no_successor": [...]}`.
+    """`{"competing": [tournament ids], "no_successor": [...]}`. Only `competing` stops a removal.
     `eliminated(tournament_id, team_id)` comes from the official bracket; a running team that is not eliminated is
-    competing, and so is a verified member of a tournament that is still open."""
+    competing, and so is a verified member of a tournament that is still open. `no_successor` lists the teams the
+    removal would leave without a captain."""
     user = _user(user_id)
     return _blockers(reg.tournaments.store.snapshot(), reg.store.snapshot(), user, eliminated)
 
@@ -954,12 +965,14 @@ def remove_account(reg: Registration, user_id: str, *, eliminated: Callable[[str
                    now: Callable[[], float] = time.time) -> dict:
     """Remove a participant from every roster, with no placeholder (SRD-066): their entries, the codes of those
     entries and any unclaimed entry with the same email. A captaincy passes to the next eligible member
-    (SRD-067). Raises `StillNeeded` while the account is blocked. Repeating the call finds nothing."""
+    (SRD-067). With no such member no successor is invented: the team stays captainless, and a team with no entry
+    left is recorded as inactive (DEC-07). Raises `StillNeeded` while the account is competing. Repeating the call
+    finds nothing."""
     user = _user(user_id)
     removed = transferred = 0
     with reg.tournaments.store.transaction() as tournaments, reg.store.transaction() as state:
         blockers = _blockers(tournaments, state, user, eliminated)
-        if blockers["competing"] or blockers["no_successor"]:
+        if blockers["competing"]:
             raise StillNeeded(blockers)
         emails = {e["email"] for b in state["tournaments"].values() for e in b["entries"].values()
                   if e["user_id"] == user}
@@ -975,6 +988,11 @@ def remove_account(reg: Registration, user_id: str, *, eliminated: Callable[[str
                     heir.update({"role_label": CAPTAIN, "version": heir["version"] + 1})
                     transferred += 1
                     _audit(state, t, user, "captain_transfer", tid, entry=heir["id"], team=heir["team_key"])
+                elif e["role_label"] == CAPTAIN:
+                    _audit(state, t, user, "captain_vacated", tid, team=e["team_key"])
+                if not any(o["team_key"] == e["team_key"] for o in entries.values()):
+                    b.setdefault("inactive_teams", {})[e["team_key"]] = {"team_name": e["team_name"], "at": _iso(t)}
+                    _audit(state, t, user, "team_inactive", tid, team=e["team_key"])
                 for code_id in [c["id"] for c in b["codes"].values() if c["entry_id"] == e["id"]]:
                     del b["codes"][code_id]
                 removed += 1

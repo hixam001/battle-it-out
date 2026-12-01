@@ -816,6 +816,12 @@ permissions, roster, team profile and audit modules) passed, each test on freshl
 initialised stores. Hosted checks do not repeat the web tests in this mode.
 Execution-library suites were not run against PostgreSQL stores.
 
+### Captain deletion without a successor (BIO-608 / CN-155)
+
+Library and HTTP checks cover captainless and inactive teams, staff-only views,
+reserved team keys, rejoining, audit entries and unchanged results. They replace
+the held-request cases of CN-146 and CN-152.
+
 ### Structured match log view (BIO-705 / CN-071)
 
 The browser opens a selected game's log, checks the latest recorded attempt,
