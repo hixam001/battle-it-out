@@ -6,12 +6,12 @@ from django.contrib.auth import get_user_model
 from django.db import transaction
 from rest_framework.decorators import api_view, parser_classes
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
-from rest_framework.parsers import JSONParser
 
 from backend.match_orchestrator import bracket as B, orchestrator as O
 from backend.tournament_flow import flow as F
 from backend.tournaments import tournaments as T
 from backend.work_queue import jobs as J
+from .json_input import SafeJSONParser
 from . import deletion, domain as D, results
 from .models import AuditEvent
 from .views import body_fields, private
@@ -106,7 +106,7 @@ def operations(request):
 
 
 @api_view(['POST'])
-@parser_classes([JSONParser])
+@parser_classes([SafeJSONParser])
 def recover(request, target, operation):
     require_admin(request.user)
     incident_id, reason = recovery_fields(request)

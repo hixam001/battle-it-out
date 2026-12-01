@@ -128,6 +128,15 @@ class Csv(unittest.TestCase):
 
 
 class Import(Base):
+    def test_half_a_surrogate_pair_in_a_team_name_rejects_only_that_row(self):
+        self.tournament()
+        before = self.imp()
+        bad = {"email": "half@uni.edu", "team_key": "half", "team_name": "Ha\ud800lf", "member_number": 1,
+               "role": "captain"}
+        out = self.imp([bad])
+        self.assertEqual((len(out["rejected"]), out["created"]), (1, 0))
+        self.assertEqual(len(self.entries()), before["created"])
+
     def test_rows_are_created_with_a_summary_and_a_batch_without_personal_data(self):
         self.tournament()
         out = self.imp()

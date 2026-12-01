@@ -4,15 +4,15 @@ from django.contrib.auth import get_user_model
 from django.db import transaction
 from rest_framework.decorators import api_view, parser_classes
 from rest_framework.exceptions import NotAuthenticated, NotFound, ValidationError
-from rest_framework.parsers import JSONParser
 from rest_framework.response import Response
 
 from backend.tournaments import tournaments as T
+from .json_input import SafeJSONParser
 from . import domain as D
 
 
 @api_view(['POST'])
-@parser_classes([JSONParser])
+@parser_classes([SafeJSONParser])
 def archive(request, tid):
     # provision_access takes the same user lock before changing an assignment.
     # Keep the current grant stable while the archive transition is admitted.

@@ -4,12 +4,12 @@ from django.contrib.auth import get_user_model
 from django.db import transaction
 from rest_framework.decorators import api_view, parser_classes
 from rest_framework.exceptions import NotAuthenticated, NotFound, PermissionDenied, ValidationError
-from rest_framework.parsers import JSONParser
 
 from backend.notifications import sources as NS
 from backend.registration import registration as G
 from backend.submission_registry import registry as R
 from backend.tournaments import tournaments as T
+from .json_input import SafeJSONParser
 from . import domain as D
 from .views import body_fields, private, timestamp
 
@@ -80,12 +80,12 @@ def _apply(request, tid, fields, action):
 
 
 @api_view(['POST'])
-@parser_classes([JSONParser])
+@parser_classes([SafeJSONParser])
 def extend_deadline(request, tid):
     return _apply(request, tid, {'deadline_type', 'new_deadline'}, _extend)
 
 
 @api_view(['POST'])
-@parser_classes([JSONParser])
+@parser_classes([SafeJSONParser])
 def emergency_override(request, tid):
     return _apply(request, tid, {'setting', 'value'}, _override)

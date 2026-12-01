@@ -200,7 +200,7 @@ def _tid(value) -> str:
 
 def _text(kind: str, value, limit: int) -> str:
     if not isinstance(value, str) or not value.strip() or len(value) > limit \
-            or any(ord(c) < 32 or ord(c) == 127 for c in value):
+            or any(ord(c) < 32 or ord(c) == 127 or "\ud800" <= c <= "\udfff" for c in value):
         raise Invalid(f"{kind} must be non-empty text of at most {limit} characters without control characters")
     return value.strip()
 

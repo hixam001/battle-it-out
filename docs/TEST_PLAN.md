@@ -865,6 +865,14 @@ Admin on the seeded fixture and checks each at two widths. A new route belongs
 in its list. It checks the state each screen loads in, with the automated rules
 only.
 
+### Unstorable text (BIO-801 / CN-164)
+
+Every JSON write route is sent a NUL and both lone surrogate halves in each text
+field as Admin, Organizer, participant and anonymous caller. No request may
+fail with a server error or change stored data. Unstorable keys, deep nesting,
+a form-encoded NUL, ordinary emoji and the parser of every API view are also
+checked. A new route is covered once it is in the route matrix.
+
 ### Dispute pages (BIO-404 / CN-163)
 
 HTTP checks cover order, both page ends, refused parameters and team scope. The

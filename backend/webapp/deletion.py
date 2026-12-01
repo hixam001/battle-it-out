@@ -11,10 +11,10 @@ from django.db import transaction
 from django.utils import timezone
 from rest_framework.decorators import api_view, parser_classes
 from rest_framework.exceptions import PermissionDenied, ValidationError
-from rest_framework.parsers import JSONParser
 
 from backend.notifications import notifications as N
 from backend.registration import registration as G
+from .json_input import SafeJSONParser
 from . import domain as D
 from .models import AccountDeletion, AccountVerification, AuditEvent, Identity, Receipt
 from .views import body_fields, private
@@ -78,7 +78,7 @@ def view_of(record):
 
 
 @api_view(['GET', 'POST', 'DELETE'])
-@parser_classes([JSONParser])
+@parser_classes([SafeJSONParser])
 def request_view(request):
     require_participant(request.user)
     if request.method == 'GET':

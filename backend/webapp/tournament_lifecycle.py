@@ -9,11 +9,11 @@ from django.contrib.auth import get_user_model
 from django.db import transaction
 from rest_framework.decorators import api_view, parser_classes
 from rest_framework.exceptions import APIException, NotAuthenticated, NotFound, PermissionDenied, ValidationError
-from rest_framework.parsers import JSONParser
 
 from backend.registration import registration as G
 from backend.submission_registry import registry as R
 from backend.tournaments import tournaments as T
+from .json_input import SafeJSONParser
 from . import assignment_store as A, domain as D
 from .models import OrganizerAssignment
 from .views import body_fields, private, timestamp
@@ -126,7 +126,7 @@ def assign_creator(user, tid):
 
 
 @api_view(['GET', 'POST'])
-@parser_classes([JSONParser])
+@parser_classes([SafeJSONParser])
 def tournaments(request):
     if request.method == 'GET':
         return list_tournaments(request.user)
@@ -158,7 +158,7 @@ def revision(data):
 
 
 @api_view(['GET', 'PATCH', 'DELETE'])
-@parser_classes([JSONParser])
+@parser_classes([SafeJSONParser])
 def tournament(request, tid):
     if request.method == 'DELETE':
         from . import tournament_deletion  # that module builds on this one
@@ -181,7 +181,7 @@ def tournament(request, tid):
 
 
 @api_view(['POST'])
-@parser_classes([JSONParser])
+@parser_classes([SafeJSONParser])
 def transition(request, tid, action):
     change, roles, fields = TRANSITIONS[action]
     with tournament_errors(), transaction.atomic():

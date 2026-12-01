@@ -4,15 +4,15 @@ from django.contrib.auth import get_user_model
 from django.db import transaction
 from rest_framework.decorators import api_view, parser_classes
 from rest_framework.exceptions import NotAuthenticated
-from rest_framework.parsers import JSONParser
 
 from backend.notifications import notifications as N
+from .json_input import SafeJSONParser
 from . import domain as D
 from .views import body_fields, private
 
 
 @api_view(['POST'])
-@parser_classes([JSONParser])
+@parser_classes([SafeJSONParser])
 def publish(request, tid):
     D.tournament(request.user, tid, staff=True)
     fields = {'headline', 'message'}

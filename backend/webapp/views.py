@@ -19,7 +19,7 @@ from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from django.views.decorators.http import require_http_methods
 from psycopg import DatabaseError as PostgresError, connect
 from rest_framework.decorators import api_view, permission_classes, parser_classes, renderer_classes
-from rest_framework.parsers import JSONParser, MultiPartParser
+from rest_framework.parsers import MultiPartParser
 from rest_framework.permissions import AllowAny
 from rest_framework.exceptions import NotFound, PermissionDenied, UnsupportedMediaType, ValidationError
 from rest_framework.renderers import JSONRenderer
@@ -33,6 +33,7 @@ from backend.submission_bundle import bundle as BU
 from backend.tournament_flow import flow as F
 from backend.notifications import notifications as N
 from backend.tournaments import tournaments as T
+from .json_input import SafeJSONParser, storable
 from . import attempts
 from . import domain as D
 from . import paging
@@ -105,9 +106,9 @@ def login_view(request):
     try:
         body = json.loads(request.body)
         if not isinstance(body, dict) or set(body) != {'username', 'password'} \
-                or not all(isinstance(v, str) and 0 < len(v) <= 256 for v in body.values()):
+                or not all(isinstance(v, str) and 0 < len(v) <= 256 for v in body.values()) or not storable(body):
             raise ValueError()
-    except (ValueError, UnicodeError):
+    except (ValueError, UnicodeError, RecursionError):
         return JsonResponse({'error': {'message': 'Enter a username and password.'}}, status=400)
     keys = attempts.keys(request, body['username'])
     with transaction.atomic():
@@ -334,7 +335,7 @@ def notifications(request):
 
 
 @api_view(['PATCH'])
-@parser_classes([JSONParser])
+@parser_classes([SafeJSONParser])
 def notification_detail(request, nid):
     who = D.notification_recipient(request.user)
     body = body_fields(request, {'read'}, {'read'})
@@ -345,7 +346,7 @@ def notification_detail(request, nid):
 
 
 @api_view(['GET', 'PATCH'])
-@parser_classes([JSONParser])
+@parser_classes([SafeJSONParser])
 def notification_preferences(request):
     who = D.notification_recipient(request.user)
     center = D.runtime().notifications

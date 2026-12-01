@@ -2811,3 +2811,16 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   cases passed.
 - Open: paging the tournament, roster, code and submission lists. Coverage
   counts unchanged: 32 DONE, 56 PARTIAL, 3 TODO.
+
+### 2026-12-01 — BIO-801 Unstorable text in requests
+
+- Started `BIO-801-unstorable-text` after the dispute pages (#174 merged).
+- A probe found `500` responses from sign-in and several writes, and two ways a
+  staff account could break a read for everyone with file stores.
+- Added `SafeJSONParser`, the same check on the plain JSON views, library
+  surrogate checks and route-wide tests (they fail without the fix).
+- 260 Django cases (1 skipped acceptance, passed separately with the engine),
+  831 backend unit cases (50 skipped), 46 Playwright cases and the new tests on
+  PostgreSQL stores passed.
+- Open: independent security review. Coverage counts unchanged: 32 DONE, 56
+  PARTIAL, 3 TODO.

@@ -1946,3 +1946,22 @@ recommended, or the action is the owner's.
 - The API contract no longer marks pagination as undecided.
 - Not paged: tournament, roster, invitation code and submission history lists.
   Each returns everything. The three-item dashboard notice reads stay bounded.
+
+## CN-164 — Text the stores cannot keep (2026-12-01)
+
+- **BIO-801**, found by probing every write route with a NUL and with half of a
+  surrogate pair, both of which JSON can spell.
+- Found: sign-in returned `500` to anyone, signed in or not. With the file
+  stores, an Organizer could save a tournament name or description that made
+  `GET /tournaments/` return `500` afterwards (confirmed again on the unfixed
+  code). Tournament creation, an override value and dispute titles,
+  descriptions and comments returned `500`. An override or deletion reason with
+  such text was accepted and stored.
+- Fix: one JSON parser, used by every API view, and the plain sign-in,
+  registration and verification views refuse such text with `400` before
+  anything is stored. Deeply nested JSON is also `400`. Tournament and roster
+  libraries reject lone surrogates for operator callers.
+- Paired surrogates (for example emoji) are unchanged.
+- Existing stored records are not rewritten. No deployment holds data.
+- Not covered: this is a self-found robustness pass, not the independent
+  security review.

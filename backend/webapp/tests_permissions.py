@@ -141,7 +141,9 @@ def operations():
             yield route, method, body, METHOD_ACCESS.get((route, method), access)
 
 
-class PermissionMatrix(TestCase):
+class RouteFixture(TestCase):
+    """One seeded tournament, an account of each kind and a way to call any route in `ROUTES`."""
+
     @classmethod
     def setUpTestData(cls):
         fixtures.FeatureAPI.setUpTestData.__func__(cls)
@@ -238,6 +240,8 @@ class PermissionMatrix(TestCase):
                 TournamentAccess, UserAccess)],
         }, sort_keys=True, default=str)
 
+
+class PermissionMatrix(RouteFixture):
     def refused(self, user, allowed_access, *, label):
         """Every operation outside `allowed_access` must refuse this account without changing anything."""
         session = self.browser(user)

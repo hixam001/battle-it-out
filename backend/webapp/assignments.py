@@ -5,9 +5,9 @@ import re
 from django.contrib.auth import get_user_model
 from rest_framework.decorators import api_view, parser_classes
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
-from rest_framework.parsers import JSONParser
 
 from backend.tournaments import tournaments as T
+from .json_input import SafeJSONParser
 from . import assignment_store as A, domain as D
 from .paging import number
 from .models import Identity, OrganizerAssignment, TournamentAccess
@@ -105,7 +105,7 @@ def locked_revision(tid, expected_version):
 
 
 @api_view(['GET', 'POST'])
-@parser_classes([JSONParser])
+@parser_classes([SafeJSONParser])
 def assignments(request, tid):
     if request.method == 'GET':
         return list_assignments(request, tid)
@@ -130,7 +130,7 @@ def assignments(request, tid):
 
 
 @api_view(['DELETE'])
-@parser_classes([JSONParser])
+@parser_classes([SafeJSONParser])
 def assignment(request, tid, aid):
     require_admin(request.user)
     _, expected, reason = confirmed_change(request)

@@ -27,6 +27,7 @@ from psycopg import OperationalError as PostgresOperationalError
 
 from backend.match_orchestrator.store import StoreUnavailable
 from backend.registration import registration as G
+from .json_input import storable
 from . import attempts
 from . import domain as D
 from .delivery import hand_over
@@ -61,7 +62,8 @@ def body_of(request, fields):
     try:
         body = json.loads(request.body)
         if not isinstance(body, dict) or set(body) != set(fields) or not all(
-                isinstance(body[name], str) and 0 < len(body[name]) <= limit for name, limit in fields.items()):
+                isinstance(body[name], str) and 0 < len(body[name]) <= limit for name, limit in fields.items()) \
+                or not storable(body):
             raise ValueError()
     except (ValueError, UnicodeError, RecursionError):
         return None, refusal(400, 'Send exactly these text fields: ' + ', '.join(fields) + '.')

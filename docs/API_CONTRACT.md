@@ -49,6 +49,8 @@
 -   Use idempotency keys for operations that may be retried, especially
     match start, upload finalization, deadline extension, and
     destructive actions.
+-   Text: request bodies may not contain NUL or unpaired surrogate
+    characters, in keys or values. They receive `400` (CN-164).
 -   Pagination: `limit` and `offset` query parameters with a nullable
     `next_offset` in the response (decided in CN-154). Pages are separate
     reads, so concurrent changes can shift them. The audit, account,
