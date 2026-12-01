@@ -2517,3 +2517,18 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   All 192 Django tests, system and migration checks passed. The 39 open
   items and nine backlog categories remain, including the global role and
   assignment administration routes.
+
+### 2026-12-01 — BIO-406 Organizer assignment administration
+
+- Continued Codex's uncommitted work on `BIO-406-manage-organizer-assignments`
+  from `a695f40` (PR #147 merged).
+- Added Admin list, grant and revoke routes, tournament access revisions,
+  assignment history (migration `0011`) and transactional audit. The creator
+  and operator-command paths use the same store.
+- Fixed a pagination crash in the draft, and restored operator revocation on a
+  deleted tournament. Added HTTP and PostgreSQL concurrency regressions.
+- Django passed all 197 tests with system and migration checks. The backend ran
+  810 cases on Python 3.15.2 with 48 expected integration skips.
+- Updated the contract, data model, guides, coverage, test plan, Jira, CN-140,
+  changelog and memory. The 39 open items and nine categories remain, including
+  user and role administration, deletion cleanup and an assignment console.

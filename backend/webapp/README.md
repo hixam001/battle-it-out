@@ -71,7 +71,8 @@ is used by this API. Django superusers have Admin scope; ordinary `is_staff`
 does not grant tournament access. Separate staff/participant accounts are the
 interim provisioning rule while broader role composition remains unresolved.
 The command locks the account and records an audit event with the scope change.
-These are operator tools, not the full proposed CN-026 user/role API.
+Admins can also list, grant and revoke assignments over the API (CN-140, see the
+route table). These are not the full proposed CN-026 user/role API.
 
 ## Implemented routes
 
@@ -86,6 +87,8 @@ Canonical paths use a trailing slash, except the CSV export.
 | GET | `/me/` | Signed-in account's effective role, verified team memberships, current Organizer assignments, and applicable notice preferences |
 | GET | `/notifications/` | Linked recipient's bounded feed, unread/tournament filters and counts |
 | GET | `/organizer/approval-notices/` | Recent review history for the creating Organizer with a current assignment |
+| GET/POST | `/tournaments/{id}/organizer-assignments/` | Admin or assigned Organizer lists; Admin grants with confirmation, revision, reason and idempotency key |
+| DELETE | `/tournaments/{id}/organizer-assignments/{assignment_id}/` | Admin revokes and keeps the history record |
 | PATCH | `/notifications/{id}/` | Recipient-only read/unread setter; same-team notices remain private |
 | GET/PATCH | `/me/notification-preferences/` | Shared worker email preference; dashboard always enabled |
 | POST | `/tournaments/{id}/announcements/` | Current staff publish to the verified roster with session CSRF and an idempotency key |

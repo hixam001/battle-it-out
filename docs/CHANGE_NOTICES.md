@@ -1533,3 +1533,20 @@ Decisions from the owner that change or narrow what the requirement documents (P
 - Approval submission still requires the currently assigned creator.
   Admin scope remains global. The user/role and assignment administration
   routes and access revisions remain open.
+
+## CN-140 — Organizer assignment administration (2026-12-01)
+
+- **BIO-406:** Admins can list, grant and revoke Organizer assignments over
+  the API in API_CONTRACT §2.3. Assigned Organizers can read the active list.
+  Writes need confirmation, a reason, an idempotency key and the tournament's
+  current `access_version`.
+- Web, creator and operator-command changes share one revision row and write
+  their audit record in the same PostgreSQL transaction. Migration `0011`
+  adds the revision table and assignment history columns; older rows keep
+  empty history fields.
+- Records add an `active` field. Eligibility is an active non-superuser account
+  with the provisioned Organizer identity.
+- The operator command no longer creates an identity or audit event when there
+  is nothing to revoke.
+- User and role administration, the role-removal cascade, assignment cleanup on
+  tournament deletion, a console screen and last-Admin protection remain open.

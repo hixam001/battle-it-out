@@ -6,6 +6,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- **Organizer assignment API (BIO-406, CN-140)** lets Admins list, grant and
+  revoke tournament assignments with revision checks, history and audit.
+
 - **Admin incident recovery (BIO-604, CN-138)** resumes paused matches and
   revives dead jobs from Operations with a confirmed reason and audit history.
 

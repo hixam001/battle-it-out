@@ -21,11 +21,19 @@ class Identity(models.Model):
 
 class OrganizerAssignment(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
-    tournament_id = models.CharField(max_length=128)
+    tournament_id = models.CharField(max_length=128, db_index=True)
     active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    assigned_by = models.CharField(max_length=128, null=True)
+    revoked_by = models.CharField(max_length=128, null=True)
+    revoked_at = models.DateTimeField(null=True)
     class Meta:
         constraints = [models.UniqueConstraint(fields=['user', 'tournament_id'], condition=Q(active=True), name='one_live_assignment')]
+
+
+class TournamentAccess(models.Model):
+    tournament_id = models.CharField(max_length=128, primary_key=True)
+    version = models.PositiveIntegerField(default=1)
 
 
 class NotificationState(models.Model):

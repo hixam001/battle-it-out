@@ -239,6 +239,13 @@ creation retries without a current assignment. The session tests confirm
 hidden responses after revocation and successful retry after an interrupted
 initial assignment write.
 
+CN-140 executes the assignment parts of AC-07, AC-08, AC-09 and AC-13 over the
+Django API: grant, no-op, retry, revoke and reassignment; hidden and forbidden
+requests; cross-tournament, ineligible and deleted targets; and rollback when the
+audit write fails. A PostgreSQL test holds one writer uncommitted while a second
+uses the same revision, and requires a conflict. AC-01 to AC-06, AC-11, AC-12 and
+AC-14, and deletion cleanup in AC-13, remain open with the role APIs.
+
 #### Implemented audit read subset (BIO-610 / CN-042)
 
 PostgreSQL HTTP checks cover own-team submissions and disputes, currently

@@ -4,7 +4,8 @@ from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from backend.registration import registration as G
-from backend.webapp import domain as D
+from backend.tournaments import tournaments as T
+from backend.webapp import assignment_store as A, domain as D
 from backend.webapp.models import Identity, OrganizerAssignment, AuditEvent
 
 class Command(BaseCommand):
@@ -42,23 +43,21 @@ class Command(BaseCommand):
                 if identity and identity.role != 'participant':
                     raise CommandError('Role composition is unresolved; create separate staff/participant accounts')
                 Identity.objects.update_or_create(user=user, defaults={'role': 'participant', 'roster_user_id': actor.user_id})
-                action = 'roster_identity_linked'
-                tid = ''
+                AuditEvent.objects.create(actor_id_text='operator', tournament_id='', action='roster_identity_linked',
+                                          detail={'user_id': str(user.pk), 'reason': options['reason']})
             else:
                 tid = options['organizer_tournament']
-                if tid not in D.runtime().tournaments.store.snapshot()['tournaments']:
+                tournament = D.runtime().tournaments.store.snapshot()['tournaments'].get(tid)
+                if tournament is None or (tournament['status'] == T.DELETED and not options['revoke']):
                     raise CommandError('No such tournament')
                 if identity and identity.role != 'organizer':
                     raise CommandError('Role composition is unresolved; create separate staff/participant accounts')
-                Identity.objects.update_or_create(user=user, defaults={'role': 'organizer', 'roster_user_id': None})
-                existing = OrganizerAssignment.objects.filter(user=user, tournament_id=tid, active=True)
+                reason = options['reason'].strip()
                 if options['revoke']:
-                    existing.update(active=False)
-                    action = 'organizer_revoked'
+                    existing = OrganizerAssignment.objects.filter(user=user, tournament_id=tid, active=True).first()
+                    if existing is not None:
+                        A.revoke(A.lock_revision(tid), existing, 'operator', reason)
                 else:
-                    if not existing.exists():
-                        OrganizerAssignment.objects.create(user=user, tournament_id=tid)
-                    action = 'organizer_assigned'
-            AuditEvent.objects.create(actor_id_text='operator', tournament_id=tid, action=action,
-                                      detail={'user_id': str(user.pk), 'reason': options['reason']})
+                    Identity.objects.get_or_create(user=user, defaults={'role': 'organizer'})
+                    A.assign(A.lock_revision(tid), user, 'operator', reason)
         self.stdout.write('Access updated; current requests use the new scope.')

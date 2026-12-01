@@ -206,10 +206,11 @@ elimination/tournament end.\
 
 ### 2.1 Identity and authorization rules --- BIO-406
 
-CN-026 proposes the user, role and assignment administration routes below.
+CN-026 proposes the user and role administration routes below. The Organizer
+assignment routes in §2.3 are implemented (BIO-406 / CN-140).
 The current application uses Django sessions and active assignments. CN-139
 enforces that scope in the tournament and registration libraries, including
-draft creation retries. Role and assignment administration remain proposed.
+draft creation retries. User and role administration remain proposed.
 See PRD §6.6 and DATA_MODEL §7 for the role and scope requirements.
 
 - Authenticate to a server-owned `User.id`, then load current account
@@ -327,6 +328,12 @@ retry returns the stored response only after current authorization.
 
 ### 2.3 Organizer assignments --- BIO-406
 
+**Implemented for the scoped Django API (CN-140).** Paths use a trailing
+slash under `/api/v1`, writes use JSON with session CSRF, and the account IDs
+are the current Django account IDs. An eligible Organizer is an active,
+non-superuser account provisioned with the single `organizer` identity; there is
+no separate email verification step for staff accounts yet.
+
 An assignment grants tournament scope only while its account has the
 effective `ORGANIZER` role. Admin access remains global. Assignment does
 not change tournament approval, deadlines, team membership or roster locks.
@@ -335,10 +342,14 @@ Admin manages assignments; Organizers cannot assign themselves or others.
 #### GET `/tournaments/{tournament_id}/organizer-assignments`
 
 **Access:** Admin or currently assigned Organizer; no participant access.\
-**Success `200`:** paginated assignment records plus the tournament's
+**Query:** `limit` (1–200, default 50), `offset` (default 0), `include_revoked`.\
+**Success `200`:** `items`, `next_offset` (or `null`) and the tournament's
 `access_version`. Each record exposes only `id`, `tournament_id`,
-`organizer_user_id`, `assigned_by`, `assigned_at`, `revoked_by`, `revoked_at`.
-Default list contains active assignments; `include_revoked=true` is
+`organizer_user_id`, `assigned_by`, `assigned_at`, `revoked_by`, `revoked_at`,
+`active`. `active` is needed because records revoked before CN-140 carry no
+revocation time or author; `assigned_by` is also `null` on older records and
+`operator` for the operator command.
+Default list contains active assignments of eligible accounts; `include_revoked=true` is
 Admin-only. Organizer responses do not expand account email/profile or
 include audit reasons.\
 **Errors:** `400` invalid query, `401`, `403`, safe `404` per §2.1.
@@ -387,11 +398,14 @@ and audit event when an Organizer creates a draft. If the assignment write
 rolls back, an identical creation retry repairs it. A revoked assignment
 blocks the retry, and management requires a current assignment even for the
 creator. An assigned creator can submit a draft or rejected tournament for
-Admin approval. The rest of CN-026 is proposed. Removing the `ORGANIZER`
+Admin approval. Operator-command grants and revocations use the same
+revision and audit records. The operator command may revoke, but not grant, on a
+deleted tournament. The rest of CN-026 is proposed. Removing the `ORGANIZER`
 role would revoke assignments and increment each affected tournament's
 `access_version`; role and assignment mutations must serialize with each
-other. Reassignment never revives old records. Tournament deletion removes
-operational assignments while retaining their permanent redacted audit.
+other. Reassignment never revives old records. Tournament deletion would remove
+operational assignments while retaining their permanent redacted audit; that
+cleanup is not implemented.
 
 ## 3. Tournament administration --- BIO-EPIC-06
 

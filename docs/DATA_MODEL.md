@@ -62,8 +62,12 @@
 #### BIO-406 proposed access-record additions (CN-026)
 
 These extend the logical model for [API_CONTRACT §2.1–2.3](API_CONTRACT.md).
-They are a contract proposal, not an implemented schema or an approval of
-multiple roles. The existing single-role library `Actor` is unchanged.
+CN-140 implements the assignment history: `OrganizerAssignment` stores
+`assigned_by`, `revoked_by` and `revoked_at` (empty on older rows), and the
+per-tournament `access_version` lives in a `TournamentAccess` row keyed by
+tournament ID, because tournament records may use either store. The `User` and
+`UserRole` rows remain a proposal and do not approve multiple roles. The
+existing single-role library `Actor` is unchanged.
 
 | Record | Proposed additions / meaning |
 |---|---|

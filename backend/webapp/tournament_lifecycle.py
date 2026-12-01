@@ -14,8 +14,8 @@ from rest_framework.parsers import JSONParser
 from backend.registration import registration as G
 from backend.submission_registry import registry as R
 from backend.tournaments import tournaments as T
-from . import domain as D
-from .models import AuditEvent, OrganizerAssignment
+from . import assignment_store as A, domain as D
+from .models import OrganizerAssignment
 from .views import body_fields, private, timestamp
 
 
@@ -122,9 +122,7 @@ def assign_creator(user, tid):
         return
     if assignments.exists():
         raise NotFound()
-    OrganizerAssignment.objects.create(user=user, tournament_id=tid)
-    AuditEvent.objects.create(actor_id_text=str(user.pk), tournament_id=tid, action='organizer_assigned',
-                              detail={'user_id': str(user.pk), 'reason': 'Tournament created'})
+    A.assign(A.lock_revision(tid), user, str(user.pk), 'Tournament created')
 
 
 @api_view(['GET', 'POST'])
