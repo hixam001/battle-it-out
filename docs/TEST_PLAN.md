@@ -865,6 +865,11 @@ Admin on the seeded fixture and checks each at two widths. A new route belongs
 in its list. It checks the state each screen loads in, with the automated rules
 only.
 
+### Narrow reflow (BIO-708 / CN-162)
+
+The automated screen checks run at 320, 390 and 1280 pixels. The 320-pixel pass
+covers WCAG 1.4.10 for the states the suite reaches, not for every state.
+
 ### Account and role screen (BIO-707 / CN-161)
 
 At mobile width the browser changes an account's role and back, sees the

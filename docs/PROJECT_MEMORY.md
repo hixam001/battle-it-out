@@ -22,6 +22,7 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-708 / CN-162 adds 320-pixel reflow checks and wraps long error messages.
 - BIO-707 / CN-161 adds the Admin accounts and roles screen over the CN-157 API.
 - BIO-708 / CN-160 extends the automated accessibility checks to 32 console
   screens at two widths and fixes the faults found. Manual review and formal
