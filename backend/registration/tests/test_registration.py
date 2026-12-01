@@ -832,6 +832,24 @@ class TeamDeletion(Base):
         self.assertEqual(G.report(self.reg, ADMIN, "t1", now=self.clock)["deleted_teams"], ["alpha"])
         self.assertEqual(self.entries(), before)
 
+    def test_access_is_judged_on_one_snapshot_while_a_tournament_is_purged(self):
+        self.archived()
+        real = self.reg.store.snapshot
+
+        def then_purged():
+            state = real()
+            with self.reg.store.transaction() as live:
+                live["tournaments"].pop("t1", None)
+            return state
+
+        for read in (G.actor_for, G.active_memberships):
+            with self.subTest(read=read.__name__):
+                saved = real()["tournaments"]["t1"]
+                with patch.object(self.reg.store, "snapshot", then_purged):
+                    self.assertTrue(read(self.reg, "u1"))
+                with self.reg.store.transaction() as live:
+                    live["tournaments"]["t1"] = saved
+
     def test_repeating_delete_keeps_the_first_record_and_restore_returns_access(self):
         self.archived()
         first = self.delete()

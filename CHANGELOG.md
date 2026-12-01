@@ -4,6 +4,11 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Fixed
+
+- **Team membership reads (BIO-609)** use one registration snapshot, so a
+  concurrent tournament purge can no longer raise a server error.
+
 ### Added
 
 - **Invitation code sender hook (BIO-502, CN-151)** hands new codes to an

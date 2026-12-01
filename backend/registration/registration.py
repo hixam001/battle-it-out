@@ -759,13 +759,18 @@ def confirm_email(reg: Registration, tournament_id: str, user_id: str, *, now: C
 
 def memberships(reg: Registration, user_id: str) -> list[dict]:
     """Every place this account holds, any status, by tournament."""
-    user = _user(user_id)
-    out = []
-    for tid, b in sorted(reg.store.snapshot()["tournaments"].items()):
-        for e in b["entries"].values():
-            if e["user_id"] == user:
-                out.append({**_membership(e), "tournament_id": tid})
-    return out
+    return _places(reg.store.snapshot(), _user(user_id))
+
+
+def _places(state: dict, user: str) -> list[dict]:
+    return [{**_membership(e), "tournament_id": tid} for tid, b in sorted(state["tournaments"].items())
+            for e in b["entries"].values() if e["user_id"] == user]
+
+
+def _active(state: dict, places: list[dict]) -> list[dict]:
+    """The verified places whose team has not been deleted, judged on the same snapshot as the places."""
+    return [m for m in places if m["registration_status"] == REGISTERED
+            and m["team_id"] not in state["tournaments"][m["tournament_id"]].get("deleted_teams", {})]
 
 
 def actor_for(reg: Registration, user_id: str) -> R.Actor:
@@ -773,9 +778,11 @@ def actor_for(reg: Registration, user_id: str) -> R.Actor:
     registered (an unverified claim gives no access), and the teams it captains (the only uploaders, DEC-02).
     An account without any registration gets an Actor that can do nothing."""
     user = _user(user_id)
-    full = [m for m in memberships(reg, user) if m["registration_status"] == REGISTERED]
+    state = reg.store.snapshot()
+    places = _places(state, user)
+    full = [m for m in places if m["registration_status"] == REGISTERED]
     # A deleted team gives no access as that team; the tournament's results stay visible to its former members.
-    teams = active_memberships(reg, user)
+    teams = _active(state, places)
     return R.Actor(user, "participant", frozenset(m["team_id"] for m in teams),
                    frozenset(m["team_id"] for m in teams if m["is_captain"]),
                    frozenset(m["tournament_id"] for m in full))
@@ -790,9 +797,8 @@ def deleted_teams(reg: Registration, tournament_id: str) -> dict[str, dict]:
 
 def active_memberships(reg: Registration, user_id: str) -> list[dict]:
     """The verified places of an account whose team has not been deleted."""
-    state = reg.store.snapshot()["tournaments"]
-    return [m for m in memberships(reg, user_id) if m["registration_status"] == REGISTERED
-            and m["team_id"] not in state[m["tournament_id"]].get("deleted_teams", {})]
+    state = reg.store.snapshot()
+    return _active(state, _places(state, _user(user_id)))
 
 
 def registered_teams(reg: Registration, tournament_id: str) -> list[str]:

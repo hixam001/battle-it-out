@@ -2663,3 +2663,11 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   receipt text.
 - Django, the frontend build and Playwright passed. No provider configured.
 - Open: real provider, retries and queueing.
+
+### 2026-12-01 — BIO-609 Single snapshot for team membership
+
+- Started `BIO-609-single-membership-snapshot` after the sender hook.
+- Fixed a race introduced with CN-145: access read memberships and deleted
+  teams from two snapshots and could fail if a purge landed between them.
+- The new registration test fails on the previous code; 81 registration tests
+  and Django passed.
