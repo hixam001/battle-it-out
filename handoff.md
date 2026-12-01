@@ -2561,3 +2561,17 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - The frontend build passed and all 36 Playwright cases passed locally.
 - Open: password recovery, account deletion screens, email provider and a
   formal accessibility pass. The 39 open items and nine categories remain.
+
+- PR #150 merged into `main` at `41d109e` after hosted checks passed.
+
+### 2026-12-01 — BIO-410 Route permission matrix
+
+- Started `BIO-410-permission-matrix` after the registration screens and rebased
+  it onto merged `main` (`41d109e`).
+- Added `backend/webapp/tests_permissions.py`: every route and method against
+  anonymous, outsider, foreign Organizer, captain, other team, assigned
+  Organizer and Admin, with CSRF and unchanged-state checks.
+- All 222 Django tests passed. Two of three removed-check mutations failed the
+  matrix; the third is also enforced by the roster library.
+- No product code changed and no permission defect was found. The exit suite
+  still lacks combined store recovery and the CN-026 role cases.

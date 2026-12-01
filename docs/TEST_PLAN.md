@@ -218,6 +218,13 @@ removed from historical roster display. - Results/brackets/standings
 remain unchanged by participant/team deletion. - Audit logs are
 immutable and retained after tournament deletion.
 
+**Route permission matrix (BIO-410 / CN-143)** sends real session requests to
+every API route and method. Anonymous callers reach only public routes; writes
+require CSRF; an outsider and a foreign Organizer receive the same answer for a
+hidden and a missing resource; participants, other teams and assigned
+Organizers are refused wider operations; refusals leave every store and feature
+table unchanged; and each readable route answers its intended role.
+
 #### TC-07 access-control contract cases --- BIO-406 / BIO-410
 
 **Planned, not executed:** these check the proposed API_CONTRACT §2.1–2.3

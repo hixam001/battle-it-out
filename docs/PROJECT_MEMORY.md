@@ -22,6 +22,8 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-410 / CN-143 adds a role-by-route permission matrix. New API routes must
+  be added to its table in `backend/webapp/tests_permissions.py`.
 - BIO-702 / CN-142 adds the `/register` and `/verify-email` screens.
   PR #149 (CN-141) merged into `main` at `a23c431` after its hosted checks passed.
 - BIO-405 / BIO-502 / CN-141 adds public registration and email verification
@@ -2676,4 +2678,13 @@ BIO-702 adds the registration and verification screens in
 disposable PostgreSQL database, and the production build passed. Screenshots at
 390 and 1280 pixels were reviewed; they exposed low-contrast sign-in error
 text, now fixed and asserted. The 39 open items, nine categories and 91
+requirement statuses remain.
+
+## CN-143 continuation evidence
+
+BIO-410 adds nine permission matrix tests. All 222 Django tests and system and
+migration checks passed. Removing the analytics scope check or the Operations
+Admin check made the matrix fail. Removing the web staff flag on rosters did
+not, because the registration library enforces staff scope itself. No
+permission defect was found. The 39 open items, nine categories and 91
 requirement statuses remain.

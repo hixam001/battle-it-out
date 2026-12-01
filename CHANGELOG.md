@@ -6,6 +6,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- **Route permission matrix (BIO-410, CN-143)** checks every API route against
+  each role and fails when a new route is not classified.
+
 - **Registration screens (BIO-702, CN-142)** let rostered participants claim a
   place and verify their email, and fix unreadable sign-in error text.
 
