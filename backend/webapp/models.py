@@ -99,6 +99,14 @@ class AuditEvent(models.Model):
     action = models.CharField(max_length=80)
     detail = models.JSONField(default=dict)
     created_at = models.DateTimeField(auto_now_add=True)
+    # Set on a copy of an entry that lived in records a permanent tournament deletion removes (CN-150).
+    retained_source = models.CharField(max_length=16, blank=True, default='')
+    retained_id = models.CharField(max_length=300, blank=True, default='')
+    occurred_at = models.DateTimeField(null=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(
+            fields=['retained_id'], condition=~Q(retained_id=''), name='one_retained_audit_item')]
 
 class Receipt(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)

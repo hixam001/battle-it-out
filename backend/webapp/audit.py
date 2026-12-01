@@ -5,7 +5,7 @@ from heapq import nlargest
 
 from django.db.models import CharField
 from django.db.models.fields.json import KeyTextTransform
-from django.db.models.functions import Cast
+from django.db.models.functions import Cast, Coalesce
 from django.utils.dateparse import parse_datetime
 from rest_framework.decorators import api_view
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
@@ -67,7 +67,9 @@ def _item(source, sequence, timestamp, tournament_id, action, actor, detail):
 
 
 def _web_rows(who, tid, window):
-    query = AuditEvent.objects.all()
+    query = AuditEvent.objects.annotate(at=Coalesce('occurred_at', 'created_at'))
+    if who.role != 'admin':
+        query = query.filter(retained_id='')
     if tid is not None:
         query = query.filter(tournament_id=tid)
     if who.role == 'organizer':
@@ -78,8 +80,17 @@ def _web_rows(who, tid, window):
         query = query.annotate(dispute_ref=KeyTextTransform('id', 'detail')).filter(
             action__in=DISPUTE_ACTIONS, dispute_ref__in=own_dispute_ids,
         )
-    for event in query.order_by('-created_at', '-pk')[:window].iterator():
+    for event in query.order_by('-at', '-pk')[:window].iterator():
         detail = event.detail if isinstance(event.detail, dict) else {}
+        if event.retained_id:
+            # Already projected when it was copied; shown under its original source and ID.
+            item = {'id': event.retained_id, 'source': event.retained_source, 'action': event.action,
+                    'created_at': event.occurred_at.isoformat(), 'tournament_id': event.tournament_id or None,
+                    'detail': detail}
+            if event.actor_id_text:
+                item['actor_id'] = event.actor_id_text
+            yield (event.occurred_at, 'kept:' + event.retained_source, event.retained_id), item
+            continue
         if event.action in DISPUTE_ACTIONS:
             detail = {'dispute_id': detail.get('id'), 'status': detail.get('status'),
                       'version': detail.get('version')}
@@ -196,9 +207,8 @@ def _match_rows(rt, who, tid, submissions):
         yield from _worker_incidents(rt, state, submissions, match_tournaments, tid)
 
 
-def _rows(rt, who, tid, tournament_state, window):
-    yield from _web_rows(who, tid, window)
-    yield from _legacy_rows(tournament_state['audit'], 'tournament', who, tid)
+def record_backed_rows(rt, who, tid):
+    """Entries whose existence or tournament scope comes from records that a permanent deletion removes."""
     submissions = rt.flow.registry.store.snapshot()
 
     def submission_reference(row):
@@ -208,8 +218,6 @@ def _rows(rt, who, tid, tournament_state, window):
     yield from _legacy_rows(submissions['audit'], 'submissions', who, tid, submission_reference)
     yield from _match_rows(rt, who, tid, submissions)
     if who.role != 'participant':
-        registration = rt.registration.store.snapshot()
-        yield from _legacy_rows(registration['audit'], 'registration', who, tid)
         notices = rt.notifications.store.snapshot()
 
         def notice_reference(row):
@@ -217,6 +225,23 @@ def _rows(rt, who, tid, tournament_state, window):
             return note.get('tournament_id'), {}
 
         yield from _legacy_rows(notices['audit'], 'notifications', who, tid, notice_reference)
+
+
+def _rows(rt, who, tid, tournament_state, window):
+    yield from _web_rows(who, tid, window)
+    yield from _legacy_rows(tournament_state['audit'], 'tournament', who, tid)
+    retained = set()
+    if who.role == 'admin':
+        copies = AuditEvent.objects.exclude(retained_id='')
+        if tid is not None:
+            copies = copies.filter(tournament_id=tid)
+        retained = set(copies.values_list('retained_id', flat=True))
+    for key, item in record_backed_rows(rt, who, tid):
+        if item['id'] not in retained:
+            yield key, item
+    if who.role != 'participant':
+        registration = rt.registration.store.snapshot()
+        yield from _legacy_rows(registration['audit'], 'registration', who, tid)
 
 
 def _number(query, key, default, minimum, maximum):

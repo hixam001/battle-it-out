@@ -56,11 +56,14 @@ def _empty() -> dict:
 def publish_deadline_notices(tournaments: T.Tournaments, registration: G.Registration,
                              center: N.Notifications, *, event_id: str | None = None,
                              now: Callable[[], float] = time.time) -> list[str]:
-    """Publish committed deadline notices and return the IDs still pending."""
+    """Publish committed deadline notices and return the IDs still pending. A notice of a tournament that has
+    since been deleted is settled without telling anybody, so a deletion is not followed by new inbox entries."""
     failed = []
     for key, pending in T.pending_notices(tournaments, event_id).items():
         try:
-            N.notify_notice(center, registration, pending["notice"], recipients=pending["recipients"], now=now)
+            record = tournaments.store.snapshot()["tournaments"].get(pending["notice"].get("tournament"))
+            if record is None or record["status"] != T.DELETED:
+                N.notify_notice(center, registration, pending["notice"], recipients=pending["recipients"], now=now)
             T.mark_notice_published(tournaments, key)
         except (N.NotificationError, OSError, StoreError):
             failed.append(key)

@@ -705,3 +705,38 @@ def download_bundle(reg, actor, submission_id, *, now=time.time):
                     _audit(state, now(), actor.user_id, "download_bundle", submission_id=rec["id"], role=actor.role)
                 return BU.export(files)
     raise Unavailable(damage)
+
+
+# ---------------------------------------------------------------------------------------------- deletion
+
+def purge_tournament(reg: Registry, actor: Actor | None, tournament_id: str, *, confirm: bool = False,
+                     now: Callable[[], float] = time.time) -> dict:
+    """Admin only, for a permanently deleted tournament (the caller checks that state): remove every version, its
+    source files, the team records, the pins and the upload receipts. The audit stays and holds ids only. Files go
+    first, under the store lock, so an interrupted call still knows what to remove. Repeating it returns zeros."""
+    if not isinstance(actor, Actor) or actor.role != "admin" or not actor.user_id:
+        raise Forbidden("only an Admin may purge")
+    if confirm is not True:
+        raise Invalid("purging needs confirm=true")
+    if not isinstance(tournament_id, str) or not TOURNAMENT_ID_RE.fullmatch(tournament_id):
+        raise Invalid("tournament id is not a safe identifier")
+    with reg.store.transaction() as state:
+        ids = {sid for sid, rec in state["submissions"].items() if rec["tournament_id"] == tournament_id}
+        for sid in sorted(ids):
+            folder = reg.root / sid
+            if folder.is_symlink():
+                folder.unlink()
+            elif folder.exists():
+                os.chmod(folder, 0o700)             # a finished version is read-only
+                shutil.rmtree(folder)
+        teams = [key for key, team in state["teams"].items() if team["tournament_id"] == tournament_id]
+        for sid in ids:
+            del state["submissions"][sid]
+        for key in teams:
+            del state["teams"][key]
+        for key in [key for key, receipt in state["idempotency"].items() if receipt["id"] in ids]:
+            del state["idempotency"][key]
+        pinned = state["pins"].pop(tournament_id, None) is not None
+        if ids or teams or pinned:
+            _audit(state, now(), actor.user_id, "purge", tournament_id=tournament_id, submissions=len(ids))
+        return {"submissions": len(ids), "teams": len(teams)}

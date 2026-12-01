@@ -18,8 +18,8 @@ It does **not** provide: users, roles, tournaments, brackets, byes, house bots, 
 | Status | Count | Meaning |
 |---|---|---|
 | DONE | 31 | built and tested here (library or tool level), nothing material missing |
-| PARTIAL | 56 | built in part; the gap column says what is still ours to develop |
-| TODO | 4 | not built; no code exists |
+| PARTIAL | 57 | built in part; the gap column says what is still ours to develop |
+| TODO | 3 | not built; no code exists |
 | DEFERRED | 0 | No whole requirement remains deferred; owner activated BIO-REQ-19–23 (CN-028) |
 | **Total** | **91** | 89 requirements are not wholly provided by Battlecode, so they are ours; 60 of the 91 still need development work |
 
@@ -85,7 +85,7 @@ Battlecode column: `Provides` we reuse it; `Partly` it does something related th
 | SRD-066 | Deleted participant removed from rosters; results unchanged | None | **DONE** | Roster entries, codes and personal inbox removed and the account anonymised; results and brackets unchanged (CN-146) | Audit, disputes and bot files keep pseudonymous identifiers and participant-written text |
 | SRD-067 | Captaincy transfers on captain deletion | None | **DONE** | Captaincy passes to the lowest-numbered verified member; with none the team is left captainless or inactive (CN-146/155) | No deployed schedule for executing deletions |
 | SRD-068 | Team deletion after archive; Admin-only restore | None | **DONE** | Archived-only soft delete and Admin restore in the roster library, API and staff screen, with confirmation, reason and audit (CN-145) | Bot file retention at team deletion is `[DECIDE]`; files are retained |
-| SRD-069 | Permanent tournament deletion, Admin only, audit kept | None | **TODO** | BIO-EPIC-06 | Design proposed in CN-150; audit retention and D1–D5 need the owner |
+| SRD-069 | Permanent tournament deletion, Admin only, audit kept | None | **PARTIAL** | Admin preview and deletion API with retained audit, source and file removal and a finishing command (CN-158) | Admin screen; backup retention (CN-150 D5); unlabelled check output from before CN-158 |
 | SRD-070 | Archive deletes replays, keeps results and history | None (engine only writes the replay file) | **PARTIAL** | Serialized purge and staff receipts (CN-012/027/035/066); browser `410` and unchanged results (CN-074); restored-file cleanup and continued maintenance across concurrent archive (CN-079/082/084). Concurrent collectors preserve the first committed replay and its metadata (CN-129). PostgreSQL indexing preserves archive and purge state, including when an archived artifact is restored (CN-131) | Production schedule, worker-output retention, vault backups and target-host restore drill |
 | BIO-REQ-01 | Audit the Battlecode repository and scaffold | None | **DONE** | Docs, handoff, scaffold findings | - |
 | BIO-REQ-02 | Reproducible scaffold compatible with the Python target | Partly | **PARTIAL** | See SRD-002, SRD-003 | See SRD-002 |

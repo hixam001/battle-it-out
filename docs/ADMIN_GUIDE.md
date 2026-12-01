@@ -163,7 +163,13 @@ the retained results from the same panel.
 | **Permanently delete a tournament** | Admin only | Confirmation and reason | Removes operational tournament and team data. **Audit logs stay permanently** | **No** |
 | Participant account deletion | Participant request | Queued while the team is competing | Participant removed from historical rosters; results unchanged | Cancelable only before it runs |
 
-**Recommended:** before archiving, confirm the results and bracket are final and that nobody still needs replays; before permanent deletion, confirm there is no pending dispute. Source-code retention after deletion is `[DECIDE]`.
+**Recommended:** before archiving, confirm the results and bracket are final and that nobody still needs replays; before permanent deletion, confirm there is no pending dispute.
+
+Permanent deletion removes the roster, bot files, brackets, results,
+notifications, queued work and match files. Audit entries and dispute records
+stay, and participant accounts are unaffected. A completed tournament must be
+archived first, a running one cannot be deleted, and deletion waits while a
+worker holds one of its jobs (CN-158).
 
 After archive, open the tournament's team view and select a team to delete its
 profile (Admin or assigned Organizer, reason and confirmation). Its members lose

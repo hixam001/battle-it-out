@@ -2749,3 +2749,15 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   passed five of five with it.
 - Open: account screen, assignment cleanup on deletion, operator-command
   safeguard. BIO-406 is implemented locally (22 scopes, 37 open).
+
+### 2026-12-01 — BIO-609 Permanent tournament deletion
+
+- Started `BIO-609-permanent-deletion` after role administration.
+- Added registry, bracket and queue removal, per-submission check output,
+  retained audit columns (migration `0015`), preview and delete routes and
+  `finish_tournament_deletions`.
+- 254 Django cases, 830 backend unit cases, 41 Playwright cases, the engine
+  acceptance run ending in a deletion, the migration over existing audit rows
+  and the deletion tests on PostgreSQL stores passed.
+- Irreversible. Open: Admin screen, backup retention, older check output.
+- Coverage: 31 DONE, 57 PARTIAL, 3 TODO.

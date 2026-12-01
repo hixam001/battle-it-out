@@ -16,6 +16,7 @@ from . import assignments
 from . import accounts
 from . import deletion
 from . import roles
+from . import tournament_deletion
 urlpatterns = [
     path('api/v1/health/', V.health),
     path('api/v1/ready/', V.readiness),
@@ -32,6 +33,7 @@ urlpatterns = [
     path('api/v1/tournaments/', tournament_lifecycle.tournaments),
     path('api/v1/organizer/approval-notices/', tournament_lifecycle.approval_notices),
     path('api/v1/tournaments/<str:tid>/', tournament_lifecycle.tournament),
+    path('api/v1/tournaments/<str:tid>/deletion-preview/', tournament_deletion.preview),
     path('api/v1/tournaments/<str:tid>/organizer-assignments/', assignments.assignments),
     path('api/v1/tournaments/<str:tid>/organizer-assignments/<str:aid>/', assignments.assignment),
     path('api/v1/tournaments/<str:tid>/submit-for-approval/', tournament_lifecycle.transition, {'action': 'submit-for-approval'}),

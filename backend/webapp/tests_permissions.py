@@ -69,6 +69,7 @@ ROUTES = {
     T + 'organizer-assignments/<str:aid>/': (TOURNAMENT_ADMIN, {'DELETE': ACCESS}),
     T + 'submit-for-approval/': (STAFF, {'POST': VERSION}),
     T + 'approve/': (TOURNAMENT_ADMIN, {'POST': {**VERSION, 'confirm': True}}),
+    T + 'deletion-preview/': (TOURNAMENT_ADMIN, {'GET': None}),
     T + 'reject/': (TOURNAMENT_ADMIN, {'POST': {**VERSION, 'reason': 'Matrix fixture'}}),
     T + 'open-registration/': (STAFF, {'POST': VERSION}),
     'api/v1/admin/operations/': (ADMIN, {'GET': None}),
@@ -118,11 +119,12 @@ ROUTES = {
 # Methods that need a wider role than the route's other methods.
 METHOD_ACCESS = {
     (T, 'PATCH'): STAFF,
+    (T, 'DELETE'): TOURNAMENT_ADMIN,
     (T + 'organizer-assignments/', 'POST'): TOURNAMENT_ADMIN,
     (T + 'teams/<str:team>/', 'DELETE'): STAFF,
 }
 EXTRA_METHODS = {
-    T: {'PATCH': {**VERSION, 'description': 'Matrix'}},
+    T: {'PATCH': {**VERSION, 'description': 'Matrix'}, 'DELETE': CONFIRM},
     T + 'organizer-assignments/': {'POST': {**ACCESS, 'organizer_user_id': '{organizer}'}},
     T + 'teams/<str:team>/': {'DELETE': CONFIRM},
 }
