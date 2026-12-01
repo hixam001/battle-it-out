@@ -2063,3 +2063,13 @@ list behind CN-154.
   The operator must keep it pointing at the deployed version. The sign-in and
   registration screens have no link of their own; they lead back to the public
   page.
+
+## CN-170 — Web acceptance runs in engine smoke (2026-12-01)
+
+- **BIO-804 / BIO-708:** the CI step written with CN-144 is in place. The owner
+  granted the GitHub credential the `workflow` scope.
+- Engine smoke runs the whole-tournament web acceptance test with the real
+  worker and engine on backend and workflow changes, and fails if it is skipped.
+  Its first hosted run passed on pull request #182 (one test, 98 seconds).
+- Not covered: the full-integration workflow does not run it, and the browser
+  flows are not part of it.

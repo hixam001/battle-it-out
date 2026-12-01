@@ -764,7 +764,8 @@ Needs PostgreSQL, the pinned engine JAR, JDK 21, the primary Python worker
 environment and the sandbox. Leave the PostgreSQL service-store variables unset
 so web and service processes share the temporary state directory. The run waits
 for a real 45-second deadline and takes about 90 seconds. It follows FLOW-02 to
-FLOW-06 and tournament archive from FLOW-08 over HTTP.
+FLOW-06 and tournament archive and deletion from FLOW-08 over HTTP. Engine smoke
+runs it on backend changes and fails if it is skipped (CN-170).
 
 ### Archived team deletion (BIO-609 / CN-145)
 
