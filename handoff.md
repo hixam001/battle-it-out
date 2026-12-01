@@ -2876,3 +2876,11 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Owner only: hosting, email and storage, benchmark, outside reviewer, engine
   permission and copyright holder, participant terms, branding, launch.
 - 835 backend unit cases passed (50 skipped).
+
+### 2026-12-01 — BIO-701 Source code link
+
+- Started `BIO-701-source-link` after the decision record.
+- `BIO_SOURCE_URL` adds a source link to the public page and console.
+- 262 Django cases (1 skipped acceptance) and 48 Playwright cases passed.
+- Owner/operator: choose the address of the deployed source. Coverage counts
+  unchanged: 34 DONE, 55 PARTIAL, 2 TODO.

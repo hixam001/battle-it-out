@@ -883,6 +883,12 @@ HTTP checks cover order, both page ends, refused parameters and team scope. The
 browser moves between pages using a rewritten first response; no test creates
 more than one page of real disputes.
 
+### Source code link (BIO-701 / CN-171)
+
+HTTP checks cover accepted and refused addresses and the session field. The
+browser confirms there is no link when unset, then rewrites the session answer
+and checks the public and phone console links.
+
 ### No house bots (BIO-303 / CN-168)
 
 The bracket suite checks for every size up to the limit that gaps are fewer

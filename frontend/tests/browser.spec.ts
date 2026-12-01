@@ -1791,3 +1791,26 @@ test("the dispute queue pages to older reviews", async ({ page, useSession }) =>
   await expect(page.getByRole("button", { name: /Browser fixture review/ })).toBeVisible();
   expect(requested).toContain("50:50");
 });
+
+test("network users are offered the deployed source when its address is set", async ({ page, useSession }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Source code/ })).toHaveCount(0);
+  // The server gets the address from its environment; here the session answer is rewritten instead.
+  await page.route("**/api/v1/auth/session/", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...await response.json(), source_url: "https://example.org/source" } });
+  });
+  await page.reload();
+  await expect(page.getByRole("link", { name: "Source code (AGPL-3.0)" }))
+    .toHaveAttribute("href", "https://example.org/source");
+  await useSession(page, "captain-a");
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/dashboard");
+  const link = page.getByRole("link", { name: "Source code", exact: true });
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute("href", "https://example.org/source");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(24);
+  await page.screenshot({ path: test.info().outputPath("source-link-mobile.png") });
+});

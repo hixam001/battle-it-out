@@ -92,8 +92,9 @@ def readiness(request):
 @require_http_methods(['GET'])
 def session(request):
     user = request.user
-    response = JsonResponse({'csrf': get_token(request), 'user': {'id': user.pk, 'username': user.username,
-                             'admin': user.is_superuser} if user.is_authenticated and user.is_active else None})
+    response = JsonResponse({'csrf': get_token(request), 'source_url': settings.BIO_SOURCE_URL,
+                             'user': {'id': user.pk, 'username': user.username, 'admin': user.is_superuser}
+                             if user.is_authenticated and user.is_active else None})
     response['Cache-Control'] = 'private, no-store'
     return response
 

@@ -2,6 +2,7 @@
 """PostgreSQL web application; engine workers remain separate."""
 import os
 from pathlib import Path
+from urllib.parse import urlsplit
 from django.core.exceptions import ImproperlyConfigured
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -31,6 +32,20 @@ BIO_ENGINE_JAR = Path(os.environ['BIO_ENGINE_JAR']) if os.environ.get('BIO_ENGIN
 BIO_VERIFICATION_SENDER = os.environ.get('BIO_VERIFICATION_SENDER') or None
 # Dotted path of `sender(email=..., tournament_id=..., code=..., expires_at=...)`; unset returns codes to staff only.
 BIO_INVITATION_SENDER = os.environ.get('BIO_INVITATION_SENDER') or None
+
+
+def source_url(value):
+    """The address where network users can get the deployed source (AGPL-3.0 section 13), or None."""
+    if not value:
+        return None
+    parts = urlsplit(value)
+    if (len(value) > 500 or parts.scheme not in ('http', 'https') or not parts.hostname or parts.username
+            or parts.password or any(character <= ' ' for character in value)):
+        raise ImproperlyConfigured('BIO_SOURCE_URL must be an http or https address without credentials or spaces.')
+    return value
+
+
+BIO_SOURCE_URL = source_url(os.environ.get('BIO_SOURCE_URL'))
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = 'Lax'
 SESSION_COOKIE_SECURE = not DEBUG

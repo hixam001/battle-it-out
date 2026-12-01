@@ -2053,3 +2053,13 @@ list behind CN-154.
 | 30, 31 | Written permission for the Battlecode engine, and a confirmed copyright holder, before public launch |
 | 32 | Publish participant terms before registration opens |
 | 35, 36 | Approve branding, runbook, pilot and go-live |
+
+## CN-171 — Source code link for network users (2026-12-01)
+
+- **BIO-701**, from CN-169 item 33: `BIO_SOURCE_URL` makes the public page and
+  the console offer a “Source code” link. The session read carries the address.
+- The address must be plain `http` or `https`; it is validated at start.
+- Unset by default, so no link appears until the operator chooses the address.
+  The operator must keep it pointing at the deployed version. The sign-in and
+  registration screens have no link of their own; they lead back to the public
+  page.
