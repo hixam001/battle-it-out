@@ -152,6 +152,14 @@ test("assignment, team deletion and account deletion states pass the automated c
   await expect(request).toBeVisible();
 });
 
+test("the role change form passes the automated checks", async ({ page }) => {
+  await signIn(page, "admin");
+  await page.goto("/admin/accounts");
+  await page.getByRole("button", { name: "Change role of relief-organizer" }).click();
+  await page.getByLabel("New role").selectOption({ label: "Participant" });
+  await scan(page, "role change");
+});
+
 // Every console route, opened by a role that may use it. A new route belongs in this list.
 const ROUTES: Record<string, string[]> = {
   "captain-a": [
@@ -166,7 +174,7 @@ const ROUTES: Record<string, string[]> = {
     "/announcements/new",
   ],
   admin: [
-    "/admin", "/admin/approvals", "/admin/audit", "/admin/manage-tournaments", "/admin/manage-tournaments/new",
+    "/admin", "/admin/accounts", "/admin/approvals", "/admin/audit", "/admin/manage-tournaments", "/admin/manage-tournaments/new",
     "/admin/manage-tournaments/roster-fixture/settings", "/admin/manage-tournaments/roster-fixture/roster",
     "/admin/manage-tournaments/roster-fixture/teams", "/admin/manage-tournaments/roster-fixture/audit",
     "/admin/manage-tournaments/roster-fixture/organizers", "/admin/tournaments/deadline-fixture", "/admin/invitations",

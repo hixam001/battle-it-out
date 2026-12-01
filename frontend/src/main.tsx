@@ -18,6 +18,7 @@ import { OrganizerAssignments } from "./organizer-assignments";
 import { MatchLogs } from "./match-logs";
 import { Register, VerifyEmail } from "./account";
 import { Mark } from "./mark";
+import { AccountRoles } from "./account-roles";
 import "./style.css";
 
 type User = { id: number; username: string; admin: boolean };
@@ -407,6 +408,7 @@ const consoleLinks = [
   { page: "submissions", href: "/participant/submissions", label: "Bot submissions", icon: "⌘" },
   { page: "disputes", href: "/#disputes", label: "Match disputes", icon: "☷" },
   { page: "operations", href: "/admin", label: "Operations", icon: "⚙" },
+  { page: "accounts", href: "/admin/accounts", label: "Accounts and roles", icon: "◎" },
   { page: "approvals", href: "/admin/approvals", label: "Approvals", icon: "✓" },
   { page: "audit", href: "/admin/audit", label: "Audit log", icon: "☷" },
   { page: "admin-tournaments", href: adminTournamentList, label: "Manage tournaments", icon: "▤" },
@@ -704,9 +706,9 @@ function Console({ user, route, navigate, logout }: {
   const staffSettingsPath = adminManagement ? adminTournamentSettings : organizerTournamentPath;
   const staffTournament = (organizerPage || adminManagement) ? cups.find((record) => record.id === id) : undefined;
   const showTournament = !organizerPage && !adminManagement && !["notifications", "account-settings", "operations", "approvals",
-    "audit", "match", "replay", "match-logs"].includes(page);
+    "audit", "accounts", "match", "replay", "match-logs"].includes(page);
   const canOpen = (target: ConsolePage) => {
-    if (target.startsWith("admin-") || ["operations", "approvals", "audit", "deadlines", "invitations"].includes(target)) return user.admin;
+    if (target.startsWith("admin-") || ["operations", "accounts", "approvals", "audit", "deadlines", "invitations"].includes(target)) return user.admin;
     if (target === "announce") return user.admin || role === "organizer" || loading;
     if (target.startsWith("organizer")) {
       return role === "organizer" || (loading && !user.admin);
@@ -783,6 +785,7 @@ function Console({ user, route, navigate, logout }: {
               ? "Admin access is required to open Operations."
               : page === "approvals" ? "Admin access is required to review tournaments."
               : page === "audit" ? "Admin access is required to open the global audit log."
+              : page === "accounts" ? "Admin access is required to manage accounts."
               : adminManagement ? "Admin access is required to manage tournaments here."
               : page === "deadlines" ? "Admin access is required to change deadlines and locked settings."
               : page === "invitations" ? "Admin access is required to manage invitation codes."
@@ -806,6 +809,8 @@ function Console({ user, route, navigate, logout }: {
               ? { ...cup, status: review.status } : cup))} />
         ) : page === "audit" ? (
           <AuditLog tournaments={cups} />
+        ) : page === "accounts" ? (
+          <AccountRoles selfId={String(user.id)} />
         ) : page === "organizer-audit" || page === "admin-audit" ? (
           loading ? <p role="status">Loading tournament access…</p> : staffTournament ?
             <AuditLog key={`${page}/${staffTournament.id}`}

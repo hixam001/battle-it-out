@@ -865,6 +865,13 @@ Admin on the seeded fixture and checks each at two widths. A new route belongs
 in its list. It checks the state each screen loads in, with the automated rules
 only.
 
+### Account and role screen (BIO-707 / CN-161)
+
+At mobile width the browser changes an account's role and back, sees the
+refusal for the last Admin and clears it by refreshing, lets a second Admin
+give up their own role and lose the screen, and checks that an Organizer is
+refused. The list and the change form are in the automated accessibility checks.
+
 ### Console navigation accessibility (BIO-708 / CN-072/119)
 
 The browser opens a nested Admin screen on a narrow viewport and verifies

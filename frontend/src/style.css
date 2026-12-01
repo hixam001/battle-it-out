@@ -1071,8 +1071,14 @@ th:first-child,
 td:first-child {
   padding-left: 0;
 }
-tr:last-child td {
+tr:last-child td,
+tbody tr:last-child th {
   border-bottom: 0;
+}
+.cell-detail {
+  display: block;
+  font-weight: 400;
+  color: var(--muted);
 }
 .rate {
   display: block;
