@@ -2824,3 +2824,12 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   PostgreSQL stores passed.
 - Open: independent security review. Coverage counts unchanged: 32 DONE, 56
   PARTIAL, 3 TODO.
+
+### 2026-12-01 — BIO-708 Text spacing
+
+- Started `BIO-708-text-spacing` after the text input fix (#175 merged).
+- Added a widened-spacing pass to every screen check, proven to catch a
+  deliberately clipped heading. Wrapped long identifiers on Admin Operations.
+- The frontend build and 46 Playwright cases passed.
+- Open: text resize, focus obscuring, manual review. Coverage counts unchanged:
+  32 DONE, 56 PARTIAL, 3 TODO.

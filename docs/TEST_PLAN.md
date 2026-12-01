@@ -879,6 +879,12 @@ HTTP checks cover order, both page ends, refused parameters and team scope. The
 browser moves between pages using a rewritten first response; no test creates
 more than one page of real disputes.
 
+### Text spacing (BIO-708 / CN-165)
+
+Each automated screen check repeats with line height 1.5, letter spacing 0.12em,
+word spacing 0.16em and 2em paragraph spacing. Text extending past a box that
+hides overflow, or a sideways page scroll, fails it.
+
 ### Narrow reflow (BIO-708 / CN-162)
 
 The automated screen checks run at 320, 390 and 1280 pixels. The 320-pixel pass

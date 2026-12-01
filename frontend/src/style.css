@@ -1125,6 +1125,9 @@ tbody tr:last-child th {
 }
 .map-row span {
   color: var(--muted);
+  /* Rows can name a record by a long identifier. */
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .map-row:last-child {
   border: 0;
