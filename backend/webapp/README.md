@@ -256,6 +256,9 @@ notice channels and a broader Admin mutation console remain open.
 Existing source-upload mutations retain the registry's own durable audit and
 idempotency; cross-store SQL/JSON transactions are not claimed.
 
+Every route in `urls.py` is classified by `tests_permissions` (CN-143). Add a
+new route to its `ROUTES` table with the narrowest role that may use it.
+
 ## HTTP errors and request IDs (BIO-404 / CN-029)
 
 Every `/api/v1` response has a fresh server-generated `X-Request-ID` and

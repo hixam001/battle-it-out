@@ -1585,3 +1585,14 @@ Decisions from the owner that change or narrow what the requirement documents (P
 - Sign-in labels its field “Email or username”. Error text on the dark sign-in
   card had inherited a light colour on the pink panel; it is dark red again.
 - Public recovery and account deletion screens remain open.
+
+## CN-143 — Route permission matrix (2026-12-01)
+
+- **BIO-410:** `tests_permissions.py` classifies every API route as public,
+  session, Admin, tournament Admin, staff, member, team, recipient or
+  Organizer. A new unclassified route fails the suite.
+- No permission behaviour changed. No refused request in the matrix altered a
+  stored record, apart from the registration attempt counter it excludes.
+- Not covered: restart and recovery of every store through this suite, duplicate
+  job delivery (covered by CN-083/135), state-dependent refusals inside a
+  permitted role, and an independent review.
