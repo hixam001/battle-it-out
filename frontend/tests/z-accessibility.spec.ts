@@ -1,0 +1,147 @@
+// Automated WCAG 2.0–2.2 A/AA checks for the account, team and assignment screens (BIO-708).
+// Runs after browser.spec.ts and leaves the fixture tournaments as it found them.
+import { test, expect } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { createRequire } from "node:module";
+
+const axe = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
+const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+const SIZES = [[390, 844], [1280, 720]];
+
+async function scan(page: Page, state: string) {
+  for (const [width, height] of SIZES) {
+    await page.setViewportSize({ width, height });
+    await page.addScriptTag({ path: axe });
+    const violations = await page.evaluate(async (tags) => {
+      const result = await (window as any).axe.run(document, { runOnly: { type: "tag", values: tags } });
+      return result.violations.flatMap((violation: any) =>
+        violation.nodes.map((node: any) => `${violation.id} ${node.target.join(" ")}`));
+    }, TAGS);
+    expect.soft(violations, `${state} at ${width}px`).toEqual([]);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    expect.soft(overflow, `${state} at ${width}px scrolls sideways`).toBeLessThanOrEqual(0);
+  }
+}
+
+async function signIn(page: Page, username: string) {
+  await page.context().clearCookies();
+  const session = await (await page.request.get("/api/v1/auth/session/")).json();
+  const login = await page.request.post("/api/v1/auth/login/", {
+    data: { username, password: "test-fixture-passphrase" }, headers: { "X-CSRFToken": session.csrf },
+  });
+  expect(login.ok()).toBe(true);
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+});
+
+test("sign-in, registration and verification states pass the automated checks", async ({ page }) => {
+  await page.goto("/");
+  await scan(page, "landing");
+
+  await signIn(page, "admin");
+  const csrf = (await (await page.request.get("/api/v1/auth/session/")).json()).csrf;
+  const send = async (path: string, data: object) => {
+    const response = await page.request.post(path, {
+      data, headers: { "X-CSRFToken": csrf, "Idempotency-Key": crypto.randomUUID() },
+    });
+    expect(response.ok(), `${path}: ${await response.text()}`).toBe(true);
+    return response.json();
+  };
+  const days = (count: number) => new Date(Date.now() + count * 86_400_000).toISOString();
+  const cup = await send("/api/v1/tournaments/", {
+    name: "Accessibility fixture", description: "",
+    registration_deadline: days(2), submission_deadline: days(3),
+  });
+  const root = `/api/v1/tournaments/${cup.id}`;
+  const approved = await send(`${root}/approve/`, { confirm: true, expected_version: cup.version });
+  await send(`${root}/open-registration/`, { expected_version: approved.version });
+  const email = `a11y-${cup.id}@uni.edu`;
+  await send(`${root}/roster/import/`, { rows: [
+    { email, team_key: `a11y-${cup.id.slice(0, 8)}`, team_name: "Accessibility", member_number: 1, role: "captain" },
+  ] });
+  const roster = await (await page.request.get(`${root}/roster/`)).json();
+  const code = (await send(`${root}/invitation-codes/`, { roster_entry_ids: [roster.items[0].id] })).issued[0].code;
+  await page.context().clearCookies();
+
+  const password = page.getByLabel("Password", { exact: true });
+  await page.goto("/login");
+  await page.getByLabel("Email or username", { exact: true }).fill("captain-a");
+  await password.fill("wrong-password-fixture");
+  await scan(page, "sign-in");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await scan(page, "sign-in error");
+
+  await page.goto(`/register?tournament=${cup.id}`);
+  await scan(page, "registration");
+  await page.getByLabel("Official email").fill(email);
+  await page.getByLabel("Invitation code").fill("AAAAA-AAAAA-AAAAA-AAAAA");
+  await password.fill("accessible-signup-passphrase");
+  await page.getByLabel("Repeat password").fill("accessible-signup-passphrase");
+  const register = page.getByRole("button", { name: "Register", exact: true });
+  await register.click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await scan(page, "registration error");
+  await page.getByLabel("Invitation code").fill(code);
+  await register.click();
+  await expect(page.getByRole("heading", { name: "One step left." })).toBeVisible();
+  await scan(page, "registration pending");
+
+  await page.goto("/verify-email");
+  await expect(page.getByRole("heading", { name: "Open your link." })).toBeVisible();
+  await scan(page, "verification without a link");
+  await page.goto("/verify-email#token=not-a-token");
+  await scan(page, "verification");
+  await password.fill("accessible-signup-passphrase");
+  await page.getByRole("button", { name: "Verify email" }).click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await scan(page, "verification error");
+});
+
+test("assignment, team deletion and account deletion states pass the automated checks", async ({ page }) => {
+  await signIn(page, "admin");
+  await page.goto("/admin/manage-tournaments/zz-team-archive/organizers");
+  await expect(page.getByRole("table", { name: "Current assignments" })).toBeVisible();
+  await scan(page, "assignments");
+  await page.getByRole("region", { name: "Assign an Organizer" })
+    .getByLabel("Organizer").selectOption({ label: "relief-organizer" });
+  await scan(page, "assignment form");
+  await page.getByRole("button", { name: "Revoke organizer", exact: true }).click();
+  await scan(page, "revocation form");
+
+  await signIn(page, "organizer");
+  await page.goto("/organizer/tournaments/zz-team-archive/teams");
+  const panel = page.getByRole("region", { name: "Delete team profile" });
+  await expect(panel.getByLabel("Reason")).toBeVisible();
+  await scan(page, "team deletion form");
+  await panel.getByLabel("Reason").fill("Accessibility fixture");
+  await panel.getByRole("checkbox").check();
+  await panel.getByRole("button", { name: "Delete team profile" }).click();
+  await expect(page.getByRole("region", { name: "Deleted team" }).getByRole("status")).toBeVisible();
+  await scan(page, "deleted team");
+
+  await signIn(page, "admin");
+  await page.goto("/admin/manage-tournaments/zz-team-archive/teams");
+  const deleted = page.getByRole("region", { name: "Deleted team" });
+  await expect(deleted.getByLabel("Reason")).toBeVisible();
+  await scan(page, "team restore form");
+  await deleted.getByLabel("Reason").fill("Accessibility fixture restore");
+  await deleted.getByRole("checkbox").check();
+  await deleted.getByRole("button", { name: "Restore team" }).click();
+  await expect(panel.getByRole("status")).toBeVisible();
+
+  await signIn(page, "captain-a");
+  await page.goto("/account/settings");
+  const request = page.getByRole("button", { name: "Request deletion" });
+  await expect(request).toBeVisible();
+  await scan(page, "account settings");
+  await page.getByRole("checkbox", { name: "I want to delete my account" }).check();
+  await request.click();
+  const cancel = page.getByRole("button", { name: "Cancel deletion request" });
+  await expect(cancel).toBeVisible();
+  await scan(page, "queued deletion");
+  await cancel.click();
+  await expect(request).toBeVisible();
+});

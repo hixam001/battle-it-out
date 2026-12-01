@@ -777,6 +777,11 @@ HTTP checks cover the Admin-only Organizer list, paging, refused queries and the
 absence of contact data. The browser assigns a second Organizer, confirms their
 access, revokes it and confirms the tournament is hidden again, at mobile width.
 
+### Automated accessibility checks (BIO-708 / CN-148)
+
+`npm test --prefix frontend` includes axe-core checks of the account, team and
+assignment states at two widths. A pass covers only the automated rules.
+
 ### Structured match log view (BIO-705 / CN-071)
 
 The browser opens a selected game's log, checks the latest recorded attempt,

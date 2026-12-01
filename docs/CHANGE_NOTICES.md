@@ -1662,3 +1662,16 @@ Decisions from the owner that change or narrow what the requirement documents (P
   offer a choice. It is not the proposed CN-026 user directory and exposes no
   contact data.
 - Revoked history, account provisioning and role changes are not on this screen.
+
+## CN-148 — Automated accessibility checks for the new screens (2026-12-01)
+
+- **BIO-708:** `frontend/tests/z-accessibility.spec.ts` runs axe-core 4.14.1
+  (WCAG 2.0–2.2 A/AA tags) and a sideways-scroll check at 390 and 1280 pixels
+  over the sign-in, registration, verification, Organizer assignment, team
+  deletion and restore, and account deletion states. It is part of the browser
+  suite, so the web workflow runs it. `axe-core` is a pinned development
+  dependency.
+- The checks found no violation. Reverting the CN-142 sign-in error colour made
+  them fail on all three error states.
+- Not covered: the other console screens (last scanned by hand in CN-119),
+  screen reader use, zoom and a formal accessibility audit.

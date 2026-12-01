@@ -22,6 +22,8 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-708 / CN-148 adds axe-core checks for the new screens to the browser
+  suite (`frontend/tests/z-accessibility.spec.ts`).
 - BIO-406 / CN-147 adds the Admin Organizer assignment screen and
   `/admin/organizers/`. PR #154 (CN-146) merged into `main`.
 - BIO-608 / CN-146 adds participant account deletion with the screen and the
@@ -2728,3 +2730,10 @@ items and nine categories remain.
 
 All Django tests, the production build and 39 Chromium cases passed with the
 assignment screen. The 39 open items and nine categories remain.
+
+## CN-148 continuation evidence
+
+The production build and all 41 Chromium cases passed, including two new
+accessibility cases covering 17 states at two widths. They failed on three
+states when the sign-in error colour fix was reverted. Manual accessibility
+work and the 39 open items remain.
