@@ -2884,3 +2884,8 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - 262 Django cases (1 skipped acceptance) and 48 Playwright cases passed.
 - Owner/operator: choose the address of the deployed source. Coverage counts
   unchanged: 34 DONE, 55 PARTIAL, 2 TODO.
+
+### 2026-12-01 — BIO-804 Web acceptance in engine smoke
+
+- The owner authorised the `workflow` scope. Pushed the held branch and added
+  its documentation (CN-170). The step passed in hosted engine smoke on #182.

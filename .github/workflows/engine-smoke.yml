@@ -168,6 +168,7 @@ jobs:
                          import_submission_registry import_replay_index import_match_store; do
             "$python" "$manage" "$command" --empty
           done
+          printf 'BIO_CI_WEB_PYTHON=%s\n' "$python" >> "$GITHUB_ENV"
           "$python" --version
           BIO_INTEGRATION=1 "$python" - <<'PYTHON'
           import unittest
@@ -179,6 +180,28 @@ jobs:
           if not result.testsRun or result.skipped or not result.wasSuccessful():
               raise SystemExit(1)
           PYTHON
+      - name: Walk a whole tournament through the web API
+        if: ${{ !inputs.full_python }}
+        env:
+          BIO_WEB_DEBUG: '1'
+          BIO_PGHOST: 127.0.0.1
+          BIO_PGPORT: ${{ job.services.postgres.ports[5432] }}
+          BIO_PGDATABASE: bio_qa_engine
+          BIO_PGUSER: bio_ci
+          BIO_PGPASSWORD: disposable-fixture-password
+          BIO_INTEGRATION: '1'
+        run: |
+          set -o pipefail
+          umask 077
+          BIO_WEB_SECRET_KEY=$("$BIO_CI_WEB_PYTHON" -c 'import secrets; print(secrets.token_urlsafe(48))')
+          echo "::add-mask::$BIO_WEB_SECRET_KEY"
+          export BIO_WEB_SECRET_KEY
+          log="$RUNNER_TEMP/bio-web-acceptance.log"
+          "$BIO_CI_WEB_PYTHON" backend/webapp/manage.py test backend.webapp.tests_acceptance --noinput -v 2 2>&1 | tee "$log"
+          if grep -q skipped "$log"; then
+            echo 'The acceptance run must not be skipped.'
+            exit 1
+          fi
       - name: Run the complete backend integration suite
         if: ${{ inputs.full_python }}
         env:

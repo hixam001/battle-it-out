@@ -22,6 +22,7 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-804 / CN-170 runs the web acceptance tournament in engine smoke.
 - BIO-701 / CN-171 shows a source code link when `BIO_SOURCE_URL` is set.
 - BIO-303 / CN-168 closes house bots; CN-169 records the remaining decisions.
 - BIO-708 / CN-167 walks every screen with the keyboard.
@@ -85,9 +86,8 @@ remaining backlog after every task.
   staff screen. SRD-068 is DONE and BIO-REQ-18 is PARTIAL.
   PR #152 (CN-144) merged into `main` after its hosted checks passed.
 - BIO-708 / BIO-802 / CN-144 runs a whole tournament over HTTP with the real
-  worker and engine on demand. Its engine-smoke step waits unpushed on local
-  branch `BIO-804-web-acceptance-ci`: the owner must grant the `workflow` scope
-  (`gh auth refresh -h github.com -s workflow`) before it can be pushed.
+  worker and engine. Engine smoke runs it since CN-170; the `gh` login now has
+  the `workflow` scope.
 - BIO-410 / CN-143 adds a role-by-route permission matrix. New API routes must
   be added to its table in `backend/webapp/tests_permissions.py`.
   PR #150 (CN-142) merged into `main` at `41d109e` after its hosted checks passed.
@@ -660,9 +660,7 @@ configuration remain BIO-804 work.
 2. **Service operation:** deploy/supervise the CN-027/028 worker, maintenance,
    email, alert and web processes; approve/implement real email/Admin adapters;
    target-host restart/outage drills; pinned worker/container image and runtime
-   digest; secure production database/configuration/TLS. The whole-tournament
-   web acceptance run (CN-144) has no CI step until its workflow change is
-   pushed with a `workflow`-scoped credential. The systemd template is
+   digest; secure production database/configuration/TLS. The systemd template is
    validated syntax, not deployed supervision. One-host/fixed-port assumptions,
    a match-attempt lease that is restarted at game start but not renewed
    during a game (CN-166), and final automatic retry-cap policy remain. CN-138 uses Admin-only manual recovery.
