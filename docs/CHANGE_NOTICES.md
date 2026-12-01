@@ -2091,3 +2091,22 @@ list behind CN-154.
   covers a claimant who needs a new one.
 - Known limit: the sender runs in the request, so a slow sender could reveal by
   timing that an account exists. It must queue.
+
+## CN-173 — Qualification draw (2026-12-02)
+
+- **BIO-303 / SRD-027 / DEC-14**, the method adopted in CN-169 item 8. The
+  tournament has no qualification stage, so staff supply the tie: they choose
+  the tied registered teams and the free places on **Manage rounds**, once,
+  during open registration and before bot versions are pinned.
+- The system draws with the operating system's secure random source and stores
+  the inputs, the teams through, the time and the actor in the tournament record
+  and the audit. A repeated identical request returns the stored draw; nothing
+  can redraw or change it.
+- Tournament members see the result on **Bracket & results**; staff also see who
+  made it.
+- A tied team not drawn is left out of the bracket and its pins. The bracket is
+  still drawn automatically at the submission deadline, so the draw has to be
+  made before then. Teams left out are not sent a notice; they see the result.
+- Not covered: a notification to left-out teams, and proof to an outsider that
+  no earlier draw was discarded; the single stored record and its audit entry
+  are the evidence.

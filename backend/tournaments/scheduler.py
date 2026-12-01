@@ -131,9 +131,10 @@ def open_ready_bracket(reg: T.Tournaments, flow: F.Flow, tid: str, *, teams_of: 
         nonlocal drawn
         if not rec["map_pool_id"]:
             raise F.FlowError("the tournament has no map pool; an Admin or its Organizer must set one")
-        if not teams:
+        entering = T.qualified(rec, teams)
+        if not entering:
             raise F.FlowError("no team to draw (none registered or none uploaded); nothing can be drawn")
-        drawn = F.open_bracket(flow, tid, tid, list(teams), rec["map_pool_id"], catalogue, engine_version,
+        drawn = F.open_bracket(flow, tid, tid, entering, rec["map_pool_id"], catalogue, engine_version,
                                deadline_at=rec["deadlines"][T.SUBMISSION], now=now, rng=rng)
         if tell is not None:
             tell(tid, drawn["excluded"])

@@ -37,7 +37,9 @@ import copy
 import hashlib
 import math
 import os
+import random
 import time
+import uuid
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
@@ -66,6 +68,7 @@ OVERRIDABLE = ("name", "description", "map_pool_id")
 MAX_NAME, MAX_DESCRIPTION, MAX_REASON = 120, 2000, 500
 # Interim: a tournament is a few hundred teams at most, and the audit list must not grow without limit.
 MAX_TOURNAMENTS, MAX_AUDIT = 10_000, 100_000
+MAX_DRAW_TEAMS = 1024
 
 
 class TournamentError(Exception):
@@ -664,6 +667,74 @@ def delete(reg: Tournaments, actor: R.Actor | None, tournament_id: str, reason: 
                     "delete_audit": len(state["audit"])})
         _move(rec, DELETED, state, t, actor.user_id, "delete", reason=reason)
         return {"status": DELETED, "audit_event_id": rec["delete_audit"]}
+
+
+# ------------------------------------------------------------------------------- the qualification draw
+
+def draw_qualification(reg: Tournaments, actor: R.Actor | None, tournament_id: str, teams: list[str], slots: int, *,
+                       eligible, pinned: Callable[[], bool] | None = None, rng=None,
+                       now: Callable[[], float] = time.time) -> dict:
+    """Draw which tied teams take the free places (SRD-027, DEC-14; CN-169, CN-173).
+
+    Staff say which registered teams are tied and how many places are free; the choice is made here with the
+    operating system's secure random source. A tournament has one draw: it is never repeated or changed, and a
+    repeated request for the same teams and places returns it. It must be made while registration is open and
+    before bot versions are pinned for the bracket (`pinned` is asked under the tournament lock). `eligible` is
+    the registered teams.
+    """
+    actor = _who(actor)
+    tid = _id(tournament_id)
+    if not isinstance(teams, list) or not 2 <= len(teams) <= MAX_DRAW_TEAMS \
+            or not all(isinstance(team, str) and R.TEAM_ID_RE.fullmatch(team) for team in teams) \
+            or len(set(teams)) != len(teams):
+        raise Invalid(f"name 2 to {MAX_DRAW_TEAMS} different tied teams")
+    if type(slots) is not int or not 1 <= slots < len(teams):
+        raise Invalid("the free places must be at least 1 and fewer than the tied teams")
+    tied = sorted(teams)
+    with reg.store.transaction() as state:
+        rec = _managed_rec(state, actor, tid)
+        draw = rec.get("qualification_draw")
+        if draw is not None:
+            if (draw["teams"], draw["slots"]) != (tied, slots):
+                raise Conflict("the qualification draw has been made; it is never repeated or changed")
+            return _draw_view(draw, actor)
+        if rec["status"] != OPEN:
+            raise Conflict("a qualification draw needs open registration, before the bracket is drawn")
+        if set(tied) - set(eligible):
+            raise Invalid("every tied team must be a registered team of this tournament")
+        if pinned is not None and pinned():
+            raise Conflict("bot versions are already pinned for the bracket draw")
+        _check_audit_capacity(state)
+        t = now()
+        selected = (rng or random.SystemRandom()).sample(tied, slots)
+        draw = {"id": uuid.uuid4().hex, "teams": tied, "slots": slots, "selected": sorted(selected),
+                "drawn_at": _iso(t), "drawn_by": actor.user_id}
+        rec["qualification_draw"] = draw
+        rec["version"] += 1
+        _audit(state, t, actor.user_id, "qualification_draw", tid, draw_id=draw["id"])
+        return _draw_view(draw, actor)
+
+
+def qualification(reg: Tournaments, actor: R.Actor | None, tournament_id: str) -> dict | None:
+    """The recorded draw for anybody who may see the tournament, or None. Staff also see who made it."""
+    with reg.store.transaction() as state:
+        draw = _visible_rec(state, actor, tournament_id).get("qualification_draw")
+        return None if draw is None else _draw_view(draw, actor)
+
+
+def qualified(rec: dict, teams: list[str]) -> list[str]:
+    """The teams a bracket draw may include: tied teams the qualification draw did not select are left out."""
+    draw = rec.get("qualification_draw")
+    if draw is None:
+        return list(teams)
+    out = set(draw["teams"]) - set(draw["selected"])
+    return [team for team in teams if team not in out]
+
+
+def _draw_view(draw: dict, actor: R.Actor) -> dict:
+    keys = ("id", "teams", "slots", "selected", "drawn_at") + (
+        ("drawn_by",) if actor.role in ("admin", "organizer") else ())
+    return copy.deepcopy({key: draw[key] for key in keys})
 
 
 # ------------------------------------------------------------------------------------------------- reading

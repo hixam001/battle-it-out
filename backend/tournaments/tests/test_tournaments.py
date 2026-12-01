@@ -6,6 +6,7 @@ All unit tests: a fake clock, a JSON file in a temporary folder, a real replay v
     python3 -m unittest backend.tournaments.tests.test_tournaments -v
 """
 import json
+import random
 import tempfile
 import threading
 import unittest
@@ -603,6 +604,79 @@ class Storage(Base):
         with self.assertRaises(T.Conflict):
             T.approve(self.reg, ADMIN, "t1", confirm=True, now=self.clock)
         self.assertEqual((self.dir / "tournaments.json").read_bytes(), raw)
+
+
+class QualificationDraw(Base):
+    TIED = ["tc", "ta", "tb"]
+
+    def opened(self, tid="t1", who=ORG):
+        self.approved(who, tid)
+        T.open_registration(self.reg, who, tid, now=self.clock)
+
+    def draw(self, who=ORG, teams=None, slots=1, **kw):
+        kw.setdefault("eligible", ["ta", "tb", "tc", "td"])
+        return T.draw_qualification(self.reg, who, "t1", self.TIED if teams is None else teams, slots,
+                                    now=self.clock, **kw)
+
+    def test_the_draw_is_recorded_once_with_its_inputs_and_audited(self):
+        self.opened()
+        before = T.get(self.reg, ADMIN, "t1")["version"]
+        first = self.draw(slots=2, rng=random.Random(5))
+        self.assertEqual((first["teams"], first["slots"], first["drawn_by"]), (["ta", "tb", "tc"], 2, ORG.user_id))
+        self.assertEqual(first["selected"], sorted(random.Random(5).sample(["ta", "tb", "tc"], 2)))
+        self.assertEqual(T.get(self.reg, ADMIN, "t1")["version"], before + 1)
+        # The same request returns the stored draw, whatever the random source would now say.
+        self.assertEqual(self.draw(slots=2, rng=random.Random(99), teams=["tb", "tc", "ta"]), first)
+        for teams, slots in ((None, 1), (["ta", "tb"], 1), (["ta", "tb", "td"], 2)):
+            with self.subTest(teams=teams, slots=slots), self.assertRaisesRegex(T.Conflict, "never repeated"):
+                self.draw(ADMIN, teams=teams, slots=slots)
+        entries = [a for a in T.audit_log(self.reg, ADMIN, "t1") if a["action"] == "qualification_draw"]
+        self.assertEqual([(a["actor"], a["draw_id"]) for a in entries], [(ORG.user_id, first["id"])])
+
+    def test_every_team_can_be_selected_by_the_system_random_source(self):
+        picked = set()
+        for number in range(60):
+            self.opened(f"t{number + 10}", ADMIN)
+            picked.update(T.draw_qualification(self.reg, ADMIN, f"t{number + 10}", ["ta", "tb", "tc"], 1,
+                                               eligible=["ta", "tb", "tc"], now=self.clock)["selected"])
+        self.assertEqual(picked, {"ta", "tb", "tc"})
+
+    def test_members_see_the_draw_without_the_staff_name_and_others_see_nothing(self):
+        self.opened()
+        self.assertIsNone(T.qualification(self.reg, PART, "t1"))
+        made = self.draw()
+        shown = T.qualification(self.reg, PART, "t1")
+        self.assertEqual(shown, {key: made[key] for key in ("id", "teams", "slots", "selected", "drawn_at")})
+        for stranger in (PART_OUT, ORG_OTHER):
+            with self.assertRaises(T.NotFound):
+                T.qualification(self.reg, stranger, "t1")
+
+    def test_only_assigned_staff_may_draw_and_only_during_open_registration(self):
+        self.approved()
+        with self.assertRaisesRegex(T.Conflict, "open registration"):
+            self.draw()
+        T.open_registration(self.reg, ORG, "t1", now=self.clock)
+        with self.assertRaises(T.Forbidden):
+            self.draw(PART)
+        with self.assertRaises(T.NotFound):
+            self.draw(ORG_OTHER)
+        with self.assertRaisesRegex(T.Conflict, "pinned"):
+            self.draw(pinned=lambda: True)
+        self.assertIsNone(T.qualification(self.reg, ADMIN, "t1"))
+
+    def test_unusable_requests_store_nothing(self):
+        self.opened()
+        for teams, slots in ((["ta"], 1), ([], 1), ("ta,tb", 1), (["ta", "ta"], 1), (["ta", 5], 1),
+                             (["ta", "bad id"], 1), (["ta", "tb"], 0), (["ta", "tb"], 2), (["ta", "tb"], True),
+                             (["ta", "tb"], 1.0), (["ta", "unregistered"], 1)):
+            with self.subTest(teams=teams, slots=slots), self.assertRaises(T.Invalid):
+                self.draw(teams=teams, slots=slots)
+        self.assertIsNone(T.qualification(self.reg, ADMIN, "t1"))
+
+    def test_only_unselected_tied_teams_are_left_out(self):
+        record = {"qualification_draw": {"teams": ["ta", "tb", "tc"], "selected": ["tb"]}}
+        self.assertEqual(T.qualified(record, ["ta", "tb", "tc", "td"]), ["tb", "td"])
+        self.assertEqual(T.qualified({}, ["ta", "td"]), ["ta", "td"])
 
 
 if __name__ == "__main__":

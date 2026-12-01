@@ -158,7 +158,12 @@ invitation codes** lists eligible roster entries. Select the recipients,
 issue the codes and use the one-time receipt for private handoff.
 
 Open **Manage rounds** to select a stored map pool before the submission
-deadline and confirm the draw after it passes. The draw pins bot versions.
+deadline and confirm the draw after it passes. If teams are tied for the last
+places, use **Qualification draw** on the same page during open registration:
+choose the tied teams and the free places, confirm, and the system picks at
+random, once. Everyone in the tournament sees the result on **Bracket &
+results**. Teams not picked are left out of the bracket, which is drawn
+automatically at the submission deadline, so make this draw before then. The draw pins bot versions.
 Confirm **Start round** separately for a ready round. Refresh the controls
 for current round state or open **Bracket & results** to review progression.
 

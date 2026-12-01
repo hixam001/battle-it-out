@@ -2899,3 +2899,12 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - 272 Django cases (1 skipped acceptance) and 49 Playwright cases passed.
 - Open: a real email sender. Next: the qualification draw (DEC-14). Coverage
   counts unchanged: 34 DONE, 55 PARTIAL, 2 TODO; 24 scopes implemented, 35 open.
+
+### 2026-12-02 — BIO-303 Qualification draw
+
+- Started `BIO-303-qualification-draw` after the password reset PR.
+- Added the draw to the tournament library, a staff and member route, the
+  bracket filter, the rounds and bracket screens, and two fixture tournaments.
+- Library and scheduler cases, 4 HTTP cases and 50 Playwright cases passed.
+- SRD-027 is DONE: 35 DONE, 55 PARTIAL, 1 TODO (BIO-NFR-11); 25 scopes
+  implemented, 34 open.

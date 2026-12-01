@@ -214,6 +214,7 @@ const ROUTES: Record<string, string[]> = {
   organizer: [
     "/organizer", "/organizer/tournaments/new", "/organizer/tournaments/organizer-draft",
     "/organizer/tournaments/roster-fixture/roster", "/organizer/tournaments/round-fixture/rounds",
+    "/organizer/tournaments/tie-fixture/rounds", "/organizer/tournaments/tie-open-fixture/rounds",
     "/organizer/tournaments/organizer-archive/teams", "/organizer/tournaments/issue-fixture/audit",
     "/announcements/new",
   ],

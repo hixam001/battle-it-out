@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ApiError, api } from "./api";
+import { QualificationResult } from "./qualification-draw";
 
 type GameRef = { match_id: string; status: string };
 type Sides<T> = { A: T; B: T };
@@ -96,6 +97,7 @@ export function BracketResults({ tournament }: { tournament: { id: string; name:
         <div><p className="eyebrow">{tournament.name}</p><h1>Bracket &amp; results</h1></div>
         <button className="text-button" onClick={refresh}>Refresh bracket</button>
       </div>
+      <QualificationResult tournamentId={tournament.id} revision={data} />
       {error ? <p className="error" role="alert">{error}</p> :
         !data ? <p role="status">Loading bracket…</p> :
         !bracket ? <section className="panel"><h2>Awaiting bracket draw</h2></section> : (

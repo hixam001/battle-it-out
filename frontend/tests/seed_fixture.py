@@ -155,6 +155,13 @@ def main():
             issued_entry = next(entry for entry in registration.list_roster(fixture.rt.registration, ADM, 'issue-fixture')
                                 if entry['email'] == 'already-issued@uni.edu')
             registration.issue_codes(fixture.rt.registration, ADM, 'issue-fixture', [issued_entry['id']])
+            fixture.make_cup('tie-fixture', fixture.now + 3600, fixture.now + 7200)
+            fixture.register('tie-fixture', [('a', 'tie-one'), ('b', 'tie-two'), ('captain-c', 'tie-three')])
+            OrganizerAssignment.objects.create(user=FeatureAPI.org, tournament_id='tie-fixture')
+            # Never drawn, so the accessibility checks can scan the draw form.
+            fixture.make_cup('tie-open-fixture', fixture.now + 3600, fixture.now + 7200)
+            fixture.register('tie-open-fixture', [('a', 'open-one'), ('b', 'open-two')])
+            OrganizerAssignment.objects.create(user=FeatureAPI.org, tournament_id='tie-open-fixture')
             fixture.make_cup('roster-fixture', fixture.now + 3600, fixture.now + 7200)
             fixture.register('roster-fixture', [('a', 'registered-roster-team')])
             OrganizerAssignment.objects.create(user=FeatureAPI.org, tournament_id='roster-fixture')

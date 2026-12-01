@@ -77,6 +77,18 @@ class Opening(SchedBase):
         self.assertEqual((out["opened"], out["blocked"], out["waiting"]), ([], {}, {}))
         self.assertEqual((self.status(), self.snap()["pins"]), ("registration_open", {}))
 
+    def test_the_bracket_leaves_out_tied_teams_the_qualification_draw_did_not_select(self):
+        self.ready(("ta", "tb", "tc"))
+        draw = T.draw_qualification(self.treg, ORG, "t1", ["tb", "tc"], 1, eligible=["ta", "tb", "tc"],
+                                    now=self.clock)
+        self.clock.t = DEADLINE
+        out = self.tick(teams_of=lambda tid: ["ta", "tb", "tc"])
+        self.assertEqual(out["opened"], ["t1"])
+        bracket = B.get_bracket(self.flow.store, "t1")
+        self.assertEqual(sorted(entry["team"] for entry in bracket["teams"]), sorted(["ta", *draw["selected"]]))
+        self.assertEqual(sorted(self.snap()["pins"]["t1"]["teams"]), sorted(["ta", *draw["selected"]]))
+        self.assertEqual(out["excluded"], {})
+
     def test_at_the_deadline_the_bracket_is_drawn_and_the_tournament_runs(self):
         self.ready()
         self.clock.t = DEADLINE

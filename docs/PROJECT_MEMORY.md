@@ -22,6 +22,7 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-303 / CN-173 adds the qualification draw (SRD-027).
 - BIO-508 / CN-172 adds participant password reset by single-use link.
 - BIO-804 / CN-170 runs the web acceptance tournament in engine smoke.
 - BIO-701 / CN-171 shows a source code link when `BIO_SOURCE_URL` is set.
@@ -416,7 +417,7 @@ remaining backlog after every task.
   ran 20 times each on 3.13 and 3.15, totaling 120 real matches. Unit mode
   skips integration cases; three engine-dependent tests need the project venv.
   These are Claude's recorded results, not a new four-version run by Codex.
-- Coverage currently records **34 DONE / 55 PARTIAL / 2 TODO / 0 DEFERRED**
+- Coverage currently records **35 DONE / 55 PARTIAL / 1 TODO / 0 DEFERRED**
   across **91** requirements. DONE denotes the documented library/tool scope,
   not owner acceptance or an independent security review. Counts and row-level
   gaps live in [REQUIREMENTS_COVERAGE.md](REQUIREMENTS_COVERAGE.md).
@@ -617,7 +618,7 @@ in temporary directories; existing user replays were preserved.
 
 This list reconciles Claude's `project-unimplemented-backlog.md` after CN-025
 with current code and the coverage matrix. The local Jira table has 59 keys,
-including 24 implemented scopes and 35 open items. CN-138 completes the
+including 25 implemented scopes and 34 open items. CN-138 completes the
 local BIO-604, BIO-613 and BIO-707 scopes. Production runtime approval and Java
 configuration remain BIO-804 work.
 
@@ -688,8 +689,7 @@ configuration remain BIO-804 work.
 3. **Execution gates:** realistic target-hardware limits benchmark (DEC-04),
    independent sandbox/security review, the SR-07 policy choice (retry or charge
    the engine-named team after a bad parameter, CN-153), engine seed control or accepted TC-04 waiver,
-   the qualification-cutoff draw (DEC-14, decided in CN-169), and
-   complete TC-05 including these scenarios. The round-start route and
+   and complete TC-05 (the qualification draw is built, CN-173). The round-start route and
    configured worker re-verify pinned map pools (CN-080). The shared catalogue reader
    reports damage as a failed preflight check (CN-104). Custom-map safety,
    suitability and production persistence remain.
@@ -840,9 +840,9 @@ review remains. Local work not waiting on the owner: paging the tournament,
 roster, code and submission lists (BIO-404), raw engine score fields (SRD-028),
 a review of what server logs expose (BIO-NFR-10) and library suites on
 PostgreSQL stores (BIO-403). CN-168 closes house bots. CN-169 takes the
-remaining decisions on the assistant's recommendation: build the qualification
-draw (the source code link is built in CN-171 and password reset with
-verification of pending claims in CN-172). Still
+remaining decisions on the assistant's recommendation, now built: the
+qualification draw (CN-173), the source code link (CN-171) and password reset
+with verification of pending claims (CN-172). Still
 waiting on the owner: hosting, email and storage providers, the benchmark, an
 outside reviewer, the legal items, branding and launch approvals.
 
@@ -888,7 +888,7 @@ not rerun for this docs-only change. No HTTP permission result is claimed.
 | DEC-03 | Approved (CN-154): Python 3.15.2 on Linux x86_64 |
 | DEC-04 | Global limits provisional, not benchmark-approved; the trial map, trial count and upload cap are approved (CN-154) |
 | DEC-05 | Approved (CN-154): 10 total attempts; Admin-only resume (CN-138) |
-| DEC-06, DEC-14 | No house bot is placed (CN-168). Qualification draw method decided (CN-169), not built |
+| DEC-06, DEC-14 | No house bot is placed (CN-168). Qualification draw decided (CN-169) and built (CN-173) |
 | DEC-07 | Approved (CN-154): no successor leaves the team captainless or inactive |
 | DEC-08 | Approved (CN-154): no separate configuration-freeze deadline |
 | DEC-09 | Owner approved private viewing for signed-in tournament members, assigned Organizers and Admins (CN-028); public spectators not approved |

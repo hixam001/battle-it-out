@@ -891,6 +891,19 @@ generated bracket retains its stored pool. A stale revision or locked
 tournament returns `409`. The Organizer round screen uses this endpoint
 and the separate confirmed draw and start routes (CN-062).
 
+### GET and POST `/tournaments/{id}/qualification-draw/`
+
+CN-173 (DEC-14). GET: anybody who can see the tournament; returns
+`{"draw": null}` or `{"draw": {"id","teams","slots","selected","drawn_at"}}`, and
+staff also see `drawn_by`. POST: Admin or the assigned Organizer, session CSRF,
+exactly `{"teams":["a","b","c"],"slots":2,"confirm":true}`: the tied registered
+teams (at least two) and the free places (at least 1, fewer than the teams). The
+system chooses with the operating system's secure random source and stores the
+inputs, the selection, the time and the actor once. Repeating the same request
+returns the stored draw; any other request returns `409`, as does a draw outside
+open registration or after bot versions are pinned for the bracket. A tied team
+the draw did not select is left out of the bracket.
+
 ### GET `/tournaments/{id}/bracket`
 
 **Purpose:** View bracket and progression.\
