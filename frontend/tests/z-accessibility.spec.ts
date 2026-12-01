@@ -229,3 +229,66 @@ test("every console route passes the automated checks", async ({ page }) => {
     }
   }
 });
+
+// WCAG 2.4.7 and 2.4.11: every Tab stop shows a focus indicator and is not entirely covered, and Tab never sticks.
+async function walk(page: Page, state: string) {
+  const faults: string[] = [];
+  let repeats = 0;
+  let stops = 0;
+  await page.evaluate(() => { (document.activeElement as HTMLElement | null)?.blur(); (window as any).lastStop = null; });
+  for (let press = 0; press < 300; press += 1) {
+    await page.keyboard.press("Tab");
+    const stop = await page.evaluate(() => {
+      const element = document.activeElement as HTMLElement | null;
+      if (!element || element === document.body) return null;
+      const same = (window as any).lastStop === element;
+      (window as any).lastStop = element;
+      const seen = (window as any).seenStops ??= new WeakSet<Element>();
+      const revisit = seen.has(element) && !same;
+      seen.add(element);
+      const style = getComputedStyle(element);
+      const marked = (style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0) || style.boxShadow !== "none";
+      // A box can wrap over several lines, so each of its rectangles is probed at the middle and near the corners.
+      const reachable = [...element.getClientRects()].some((box) =>
+        [[0.5, 0.5], [0.1, 0.5], [0.9, 0.5], [0.5, 0.15], [0.5, 0.85]].some(([x, y]) => {
+          const hit = document.elementFromPoint(box.left + box.width * x, box.top + box.height * y);
+          return Boolean(hit && (element.contains(hit) || hit.closest("label")?.contains(element)));
+        }));
+      return { same, revisit, marked, reachable,
+        name: `${element.tagName}.${element.className} ${(element.getAttribute("aria-label") || element.textContent || "").trim().slice(0, 30)}` };
+    });
+    if (!stop || stop.revisit) break;
+    repeats = stop.same ? repeats + 1 : 0;
+    // A date and time field takes several Tab presses for its parts.
+    if (repeats > 12) { faults.push(`keyboard stuck on ${stop.name}`); break; }
+    if (stop.same) continue;
+    stops += 1;
+    if (!stop.marked) faults.push(`no focus indicator: ${stop.name}`);
+    if (!stop.reachable) faults.push(`focus covered or off screen: ${stop.name}`);
+  }
+  expect.soft(faults, state).toEqual([]);
+  return stops;
+}
+
+test("every console route can be walked with the keyboard", async ({ page }) => {
+  test.setTimeout(240_000);
+  await signIn(page, "admin");
+  const bracket = await (await page.request.get("/api/v1/tournaments/cup/bracket/")).json();
+  const match = bracket.bracket.rounds[0].matches[0].series.games[0].match_id;
+  const pages: [string, string][] = [["", "/"], ["", "/login"], ["", "/register"], ["", "/verify-email#token=fixture"],
+    ...Object.entries(ROUTES).flatMap(([user, paths]) => paths.map((path): [string, string] => [user, path]))];
+  for (const [width, height] of [[390, 844], [1280, 720]]) {
+    await page.setViewportSize({ width, height });
+    let current = "";
+    for (const [user, path] of pages) {
+      if (user && user !== current) await signIn(page, user);
+      if (!user) await page.context().clearCookies();
+      current = user;
+      await page.goto("about:blank");
+      await page.goto(path.replace("{match}", match));
+      await expect(page.locator("h1, main h2").first(), `${user} ${path}`).toBeVisible();
+      await expect(page.getByRole("status").filter({ hasText: /Loading|Checking/ })).toHaveCount(0);
+      expect(await walk(page, `${user} ${path} at ${width}px`), `${user} ${path} at ${width}px`).toBeGreaterThan(0);
+    }
+  }
+});

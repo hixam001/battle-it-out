@@ -2843,3 +2843,12 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   web acceptance run and the PostgreSQL match store and recovery cases passed.
 - Open: no heartbeat during a game. Coverage counts unchanged: 32 DONE, 56
   PARTIAL, 3 TODO.
+
+### 2026-12-01 — BIO-708 Keyboard walk
+
+- Started `BIO-708-keyboard-walk` after the match lease change.
+- Added a Tab walk over every screen at two widths, proven to catch removed
+  focus outlines. Fixed a phone menu link that stayed off screen when focused.
+- The frontend build and 47 Playwright cases passed.
+- Open: screen-reader review, focus order and manual acceptance. Coverage counts
+  unchanged: 32 DONE, 56 PARTIAL, 3 TODO.

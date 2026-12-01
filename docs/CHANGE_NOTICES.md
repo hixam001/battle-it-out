@@ -1987,3 +1987,15 @@ recommended, or the action is the owner's.
 - Unchanged: a worker that really disappears is detected one lease after it
   claimed or started, there is no heartbeat during a game, and job leases are
   renewed as before.
+
+## CN-167 — Keyboard walk (2026-12-01)
+
+- **BIO-708 / BIO-NFR-12**, WCAG 2.2 AA success criteria 2.4.7 and 2.4.11: the
+  browser suite tabs through the public, sign-in and console screens at phone
+  and desktop widths and checks that every stop shows a focus indicator, is not
+  covered or off screen, and that Tab does not stick.
+- Fixed: in the phone menu, tabbing to **Bot submissions** left all but a thin
+  edge of the focused link off screen. The menu now scrolls a focused link into
+  view.
+- Not covered: whether the order makes sense, screen-reader output, focus after
+  actions on most screens, and manual review.
