@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """One whole tournament over the HTTP API with the real service processes and engine (BIO-708 / BIO-802).
 
-FLOW-02 to FLOW-06 and the archive part of FLOW-08: accounts register themselves, upload bots, and the shipped
+FLOW-02 to FLOW-06 and the archive and permanent deletion parts of FLOW-08: accounts register themselves, upload bots, and the shipped
 worker and maintenance commands check them, draw the bracket and play every match. Run it with
 `BIO_INTEGRATION=1` and the pinned engine; it takes about two minutes and is skipped otherwise.
 """
@@ -222,3 +222,23 @@ class TournamentAcceptance(TestCase):
                              {item['action'] for item in audit})
         status = self.service('status')
         self.assertEqual((status['open_incidents'], status['queue'].get('dead', 0)), (0, 0))
+
+        # FLOW-08: permanent deletion removes the real worker's files and keeps the audit.
+        submissions = D.runtime().flow.registry.store.snapshot()['submissions']
+        checks = [self.data / 'out' / 'checks' / sid for sid in submissions]
+        self.assertTrue(any(folder.is_dir() for folder in checks))
+        self.assertTrue(list((self.data / 'out' / 'matches').iterdir()))
+        preview = admin.get(root + 'deletion-preview/').json()
+        self.assertEqual((preview['deletable'], preview['counts']['submissions']), (True, len(submissions)))
+        history = {item['id'] for item in admin.get(
+            f'admin/audit-logs/?tournament_id={tid}&limit=200').json()['items']}
+        gone = admin.send('DELETE', root, {'confirm': True, 'reason': 'Acceptance run finished.'})
+        self.assertEqual((gone['status'], gone['operational_data']), ('deleted', 'removed'))
+        self.assertFalse(any(folder.exists() for folder in checks))
+        self.assertEqual(list((self.data / 'out' / 'matches').iterdir()), [])
+        self.assertEqual([p for p in (self.data / 'submissions').iterdir() if p.is_dir()], [])
+        kept = {item['id'] for item in admin.get(
+            f'admin/audit-logs/?tournament_id={tid}&limit=200').json()['items']}
+        self.assertLessEqual(history, kept)
+        self.assertEqual(self.service('maintenance')['completed'], 0)
+        self.assertEqual(self.service('worker'), {'ran': 0, 'dead': 0})

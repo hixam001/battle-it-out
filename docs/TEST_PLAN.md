@@ -834,6 +834,16 @@ A real match with a probe bot checks that indicator and timeline text appear in
 the replay and that source, log, exception and path markers do not. Repeat it
 when the engine version changes.
 
+### Permanent tournament deletion (BIO-609 / CN-158)
+
+HTTP and command checks cover the preview, state and role refusals, a worker
+holding a job, removal from every store and file location, another
+tournament's data, identical audit entries before and after, no duplicates,
+append-only copies, interrupted completion and pending deadline notices. The
+engine acceptance run ends with a deletion of real worker output. The tests also
+passed on PostgreSQL stores. Concurrent maintenance during a deletion and
+backups are not covered.
+
 ### Structured match log view (BIO-705 / CN-071)
 
 The browser opens a selected game's log, checks the latest recorded attempt,

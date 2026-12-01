@@ -599,14 +599,25 @@ another confirmed request verifies the folder again without duplicating the
 archive event. This response describes the shared replay vault. Worker output,
 backups and production storage follow their retention workflows.
 
-### DELETE `/tournaments/{id}`
+### GET `/tournaments/{id}/deletion-preview/`
+
+**Purpose:** Show what a permanent deletion would remove (BIO-609 / CN-158).\
+**Access:** Admin only.\
+**Success:** `tournament_id`, `status`, `deletable`, `blocked_reason`,
+`operational_data` (`present` or `removed`) and `counts`: `roster_entries`,
+`submissions`, `matches`, `notifications`, `jobs`, `organizer_assignments` and
+`disputes_kept`.
+
+### DELETE `/tournaments/{id}/`
 
 **Purpose:** Permanently delete tournament operational data.\
-**Access:** Admin only.\
+**Access:** Admin only, with session CSRF.\
 **Request:** `{"confirm":true,"reason":"..."}`\
-**Success:** `{"status":"deleted","audit_event_id":"..."}`. Audit logs
-remain permanently.\
-**Errors:** `403`, `409`, `422`.
+**Success:** `{"status":"deleted","audit_event_id":"...","operational_data":"removed"}`.
+`pending` means a worker took a job after the check; repeating the request or
+`finish_tournament_deletions` completes it. Audit logs remain permanently.\
+**Errors:** `400` confirmation or reason, `403`, `404`, `409` for a running or
+unarchived completed tournament, or while a worker holds one of its jobs.
 
 ## 4. Roster, teams, invitations --- BIO-EPIC-05
 

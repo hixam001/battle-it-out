@@ -157,9 +157,12 @@ def revision(data):
     return version
 
 
-@api_view(['GET', 'PATCH'])
+@api_view(['GET', 'PATCH', 'DELETE'])
 @parser_classes([JSONParser])
 def tournament(request, tid):
+    if request.method == 'DELETE':
+        from . import tournament_deletion  # that module builds on this one
+        return tournament_deletion.delete(request, tid)
     reg = D.runtime().tournaments
     with tournament_errors():
         if request.method == 'GET':

@@ -116,6 +116,18 @@ Reviewable systemd [service](battle-it-out-account-deletions.service) and
 restore, `reapply_account_deletion USER_ID --reason …` queues a deletion the
 snapshot had lost (CN-149).
 
+## Permanent tournament deletion (BIO-609 / CN-158)
+
+There is no undo. The web process needs write access to the shared data
+directory. If a deletion is interrupted or reports `pending`, finish it with:
+
+```bash
+backend/.venvs/web/bin/python backend/webapp/manage.py finish_tournament_deletions
+```
+
+It prints counts of removed, pending and failed tournaments and exits non-zero
+on a failure.
+
 ## Implemented routes
 
 Canonical paths use a trailing slash, except the CSV export.
@@ -150,6 +162,8 @@ Canonical paths use a trailing slash, except the CSV export.
 | PUT | `/users/{id}/roles/` | Admin replaces the single role with revision, reason, confirmation and idempotency key |
 | GET | `/admin/organizers/` | Admin-only list of active Organizer accounts for assignment |
 | GET/POST/DELETE | `/me/deletion-request/` | Participant: show, request and cancel account deletion |
+| GET | `/tournaments/{id}/deletion-preview/` | Admin: counts and blockers before a permanent deletion |
+| DELETE | `/tournaments/{id}/` | Admin, confirmation and reason: permanently delete operational data and keep audit |
 | GET | `/dependencies/` | Public curated dependency names, versions and hashes |
 | GET | `/tournaments/{id}/live/` | Authoritative match metadata and allowlisted numeric latest boards; authorization on every poll; archived returns 410 |
 | GET | `/matches/{match_id}/replay/` | Current-scope `.bc26` attachment from the private replay vault; hidden/missing 404, archived 410, unavailable 503 |

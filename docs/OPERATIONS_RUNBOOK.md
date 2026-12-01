@@ -126,6 +126,20 @@ backend/.venvs/web/bin/python backend/webapp/manage.py process_account_deletions
 3. A captain nobody can succeed does not wait (CN-155). The roster report lists
    teams left without a captain and teams with no members.
 
+## Permanent tournament deletion
+
+An Admin deletes through the API after reading the preview; nothing can undo
+it. Take a backup first if policy allows one. If the response is `pending` or
+the request failed part way, fix the cause and run
+`finish_tournament_deletions` with the web environment until it reports no
+pending or failed tournament. Confirm the preview shows
+`operational_data: removed` and that the global audit log still lists the
+tournament's history.
+
+Still on disk afterwards: backups, check output written before CN-158 (folders
+under `out/checks` not named by a submission), and the id-only records each
+store keeps for audit.
+
 ## Deadline change request
 
 1. Record the tournament ID, the deadline type, current and requested times
@@ -268,8 +282,8 @@ reviewed cutover.
    Reconcile deliveries already handed off since the snapshot before enabling
    a sender.
 5. Reapply what happened after the snapshot before opening the restored system:
-   account deletions, team deletions or restores, Organizer revocations and
-   invitation revocations. A restore brings deleted personal data back. From the
+   account deletions, permanent tournament deletions, team deletions or
+   restores, role changes, Organizer revocations and invitation revocations. A restore brings deleted personal data back. From the
    newer system or its protected audit export, collect the `account_deleted`
    user IDs, then queue and execute each one on the restored copy (CN-149).
 

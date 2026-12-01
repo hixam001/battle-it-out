@@ -352,6 +352,16 @@ class Wiring(Base):
         self.assertEqual(worker.run_once()["outcome"], J.DONE)
         self.assertEqual(len(played), 1)
 
+    def run_one_check(self, S, submission_id="sub-1", **kw):
+        """Build a worker and invoke the upload check it wired, without a registry entry or a game."""
+        from unittest import mock
+        wired = []
+        with mock.patch.object(S.H, "check_submission_handler", lambda reg, check, **_: wired.append(check)), \
+                mock.patch.object(S.T, "check_submission", lambda folder, play: {}):
+            worker = S.build_worker(self.dir, **kw)
+            wired[0](self.dir / "submissions" / submission_id)
+        return worker
+
     def test_trial_games_and_tournament_games_share_one_host_lock_and_the_registry_is_the_bots_dir(self):
         from unittest import mock
         from backend.work_queue import service as S
@@ -365,13 +375,15 @@ class Wiring(Base):
             seen["run"] = (Path(bots_dir), Path(out_root), kw["lock_path"], kw["sandbox"])
             return lambda ctx: {}
         with mock.patch.object(S.T, "launcher_play", fake_play), mock.patch.object(S.O, "launcher_run_fn", fake_run_fn):
-            w = S.build_worker(self.dir, sandbox=True)
+            w = self.run_one_check(S, sandbox=True)
         self.assertEqual(sorted(w.handlers), [J.CHECK_SUBMISSION, J.RUN_ROUND])
         self.assertEqual(seen["play"][1], seen["run"][2])
         self.assertEqual(seen["play"][1], self.dir / "host.lock")
         self.assertEqual(seen["run"][0], self.dir / "submissions")
         self.assertEqual((seen["play"][2], seen["run"][3]), (True, True))
         self.assertNotEqual(seen["play"][0], seen["run"][1])
+        # A check's output is filed under its submission, so a tournament deletion can find it.
+        self.assertEqual(seen["play"][0], self.dir / "out" / "checks" / "sub-1")
 
     def test_no_sandbox_is_only_used_when_asked_for(self):
         from unittest import mock
@@ -379,8 +391,8 @@ class Wiring(Base):
         seen = []
         with mock.patch.object(S.T, "launcher_play", lambda *a, **kw: seen.append(kw["sandbox"]) or (lambda *x: {})), \
                 mock.patch.object(S.O, "launcher_run_fn", lambda *a, **kw: seen.append(kw["sandbox"]) or (lambda c: {})):
-            S.build_worker(self.dir)
-            S.build_worker(self.dir, sandbox=False)
+            self.run_one_check(S)
+            self.run_one_check(S, sandbox=False)
         self.assertEqual(seen, [True, True, False, False])
 
 

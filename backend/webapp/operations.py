@@ -102,7 +102,7 @@ def operations(request):
                     'account_deletions': deletion.operations_summary(rt),
                     'audit': [{'action': a.action, 'tournament_id': a.tournament_id,
                                'created_at': a.created_at.isoformat(), 'detail': a.detail}
-                              for a in AuditEvent.objects.order_by('-pk')[:100]]})
+                              for a in AuditEvent.objects.filter(retained_id='').order_by('-pk')[:100]]})
 
 
 @api_view(['POST'])

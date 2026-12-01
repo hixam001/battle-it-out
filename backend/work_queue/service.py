@@ -61,11 +61,15 @@ def build_worker(data_dir: Path, *, python_version: str | None = None, python: P
     queue = J.JobQueue(data_dir / "queue.json", max_attempts=max_attempts)
     reg = R.Registry(data_dir / "submissions", data_dir / "registry.json")
     store = match_store(data_dir / "matches.json")
+    checks_play = None
     if play is None or run_fn is None:
         py = L.resolve_python(python_version, python, L.load_lock())
         lock_path = data_dir / "host.lock"
         if play is None:
-            play = T.launcher_play(L.DEFAULT_SCAFFOLD, py, data_dir / "out" / "checks", lock_path=lock_path, sandbox=sandbox)
+            # A check's output sits under its submission id (the checked folder's name).
+            def checks_play(submission_id):
+                return T.launcher_play(L.DEFAULT_SCAFFOLD, py, data_dir / "out" / "checks" / submission_id,
+                                       lock_path=lock_path, sandbox=sandbox)
         if run_fn is None:
             run_fn = O.launcher_run_fn(L.DEFAULT_SCAFFOLD, py, reg.root, data_dir / "out" / "matches",
                                        lock_path=lock_path, sandbox=sandbox, live_dir=live_dir)
@@ -76,8 +80,9 @@ def build_worker(data_dir: Path, *, python_version: str | None = None, python: P
             M.verified_pool(store, pool_id, M.load_engine_maps(engine_jar), L.load_lock()["engine_version"])
 
     handlers = {
-        J.CHECK_SUBMISSION: H.check_submission_handler(reg, lambda folder: T.check_submission(folder, play=play),
-                                                       on_decided=on_decided),
+        J.CHECK_SUBMISSION: H.check_submission_handler(
+            reg, lambda folder: T.check_submission(folder, play=play or checks_play(folder.name)),
+            on_decided=on_decided),
         J.RUN_ROUND: H.run_round_handler(store, run_fn, alert=alert, on_round=on_round,
                                         verify_map_pool=verify_map_pool),
     }

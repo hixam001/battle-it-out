@@ -1867,3 +1867,23 @@ recommended, or the action is the owner's.
 - Not built: an account screen, account creation or suspension over the API,
   assignment cleanup on tournament deletion, and a last-Admin safeguard for
   operator commands.
+
+## CN-158 — Permanent tournament deletion (2026-12-01)
+
+- **BIO-609 / SRD-069**, following CN-150 with D1–D4 approved in CN-154: an
+  Admin previews and then deletes with confirmation and reason.
+- Order: refuse a running or unarchived completed tournament, or one whose job a
+  worker holds; mark the record deleted; copy the submission, series, incident
+  and notification audit entries into the append-only table with their original
+  IDs, times and scope; remove jobs, match files, live boards, check output,
+  brackets, series and matches, submissions and source files, roster and codes
+  and notifications; revoke assignments; record completion.
+- The audit feed shows each copied entry once, under its original source. Admin
+  Operations omits copies from its recent-event list.
+- Kept: the tournament's id-and-history shell, disputes and their history (D2),
+  audit lists and incidents in each store, shared map pools and accounts.
+- Check output is now filed under its submission. Output from earlier checks is
+  unlabelled and is not removed.
+- A pending deadline notice of a deleted tournament is settled without sending.
+- Not built: the Admin screen (next), backup retention (CN-150 D5) and removal
+  from backups.

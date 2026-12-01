@@ -186,6 +186,24 @@ def enqueue_round(q: JobQueue, bracket_id: str, round_no: int, **kw) -> dict:
     return enqueue(q, RUN_ROUND, {"bracket_id": bracket_id, "round_no": round_no}, **kw)
 
 
+def remove(q: JobQueue, job_ids: set[str], *, now: Callable[[], float] = time.time) -> dict:
+    """Delete jobs whose work no longer exists. A job somebody holds a live lease on is left and counted as
+    `running`; the caller tries again later. Incidents stay."""
+    t = now()
+    removed = running = 0
+    with q.store.transaction() as state:
+        for job_id in sorted(job_ids):
+            job = state["jobs"].get(job_id)
+            if job is None:
+                continue
+            if job["status"] == RUNNING and job["claim"] and job["claim"]["expires"] > t:
+                running += 1
+                continue
+            del state["jobs"][job_id]
+            removed += 1
+    return {"removed": removed, "running": running}
+
+
 # ------------------------------------------------------------------------------------------ consuming
 
 def _note(job: dict, t: float, event: str, detail: str = "") -> None:

@@ -298,3 +298,24 @@ def public_view(bracket: dict) -> dict:
                     "final": r["number"] == len(bracket["rounds"]),
                     "matches": [{"index": m["index"], "a": m["a"], "b": m["b"], "bye": m["bye"], "winner": m["winner"],
                                  "result_type": m["result_type"]} for m in r["matches"]]} for r in bracket["rounds"]]}
+
+
+def tournament_records(state: dict, tournament_id: str) -> dict:
+    """The bracket, series and match ids that belong to one tournament, from a store snapshot."""
+    brackets = {key for key, b in state.get("brackets", {}).items() if b.get("tournament_id") == tournament_id}
+    series = {m["series_id"] for key in brackets for rd in state["brackets"][key]["rounds"]
+              for m in rd["matches"] if m["series_id"] in state.get("series", {})}
+    matches = {game["match_id"] for sid in series for game in state["series"][sid]["games"]
+               if game["match_id"] in state["matches"]}
+    return {"brackets": brackets, "series": series, "matches": matches}
+
+
+def purge_tournament(store: JsonFileStore, tournament_id: str) -> dict:
+    """Remove a permanently deleted tournament's operational results (the caller checks that state and keeps the
+    audit history first). Map pools are shared and stay, as do incidents. Repeating it returns zeros."""
+    with store.transaction() as state:
+        found = tournament_records(state, tournament_id)
+        for section, keys in found.items():
+            for key in keys:
+                del state[section][key]
+        return {section: len(keys) for section, keys in found.items()}

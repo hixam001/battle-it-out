@@ -22,6 +22,8 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-609 / CN-158 adds permanent tournament deletion with retained audit. A
+  restore from backup brings deleted data back; reapply deletions.
 - BIO-406 / CN-157 adds Admin user listing and single-role replacement.
 - BIO-305 / CN-156: replays disclose indicator strings and timeline markers to
   tournament participants and nothing else probed. Participants are now told.
@@ -392,7 +394,7 @@ remaining backlog after every task.
   ran 20 times each on 3.13 and 3.15, totaling 120 real matches. Unit mode
   skips integration cases; three engine-dependent tests need the project venv.
   These are Claude's recorded results, not a new four-version run by Codex.
-- Coverage currently records **31 DONE / 56 PARTIAL / 4 TODO / 0 DEFERRED**
+- Coverage currently records **31 DONE / 57 PARTIAL / 3 TODO / 0 DEFERRED**
   across **91** requirements. DONE denotes the documented library/tool scope,
   not owner acceptance or an independent security review. Counts and row-level
   gaps live in [REQUIREMENTS_COVERAGE.md](REQUIREMENTS_COVERAGE.md).
@@ -697,9 +699,8 @@ configuration remain BIO-804 work.
    installs/custom runtimes remain unapproved.
 5. **Tournament operations and deletion:** remaining management screens;
    raw engine point display; a deployed account deletion schedule; staff
-   account deletion; and permanent tournament
-   deletion across every legacy and new store with audit retained (proposed in
-   CN-150, awaiting D1–D5). Archived team delete/restore (CN-145), participant
+   account deletion; and for permanent tournament deletion (API built in
+   CN-158) its screen and backup retention. Archived team delete/restore (CN-145), participant
    account deletion including captains without a successor (CN-146/155)
    exist. Feature match disputes now support private comments/staff
    review/version/idempotency and immutable history; appeals/reopening/outcome

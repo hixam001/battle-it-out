@@ -15,6 +15,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- **Permanent tournament deletion API (BIO-609, CN-158)** removes operational
+  data and source files while the audit history stays readable.
+
 - **User and role administration (BIO-406, CN-157)** lists accounts and replaces
   roles with revision checks, assignment revocation and last-Admin protection.
 
