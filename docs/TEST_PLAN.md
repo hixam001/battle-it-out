@@ -763,6 +763,14 @@ reason, current Organizer scope, loss and return of member access, retained
 roster and bracket, staff reads, Admin-only restore, audit entries, no restore
 after tournament deletion, and keyboard focus after the change.
 
+### Account deletion (BIO-608 / CN-146)
+
+Library, HTTP, command and browser checks cover queuing while a team competes,
+elimination, cancellation, captain transfer, the held captain case, removal of
+roster entries, codes and inbox without changing results, anonymised sign-in,
+an interrupted execution that cannot be cancelled and completes on retry, and
+staff refusal. A deployed schedule and concurrent load are not covered.
+
 ### Structured match log view (BIO-705 / CN-071)
 
 The browser opens a selected game's log, checks the latest recorded attempt,

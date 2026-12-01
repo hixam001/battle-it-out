@@ -92,6 +92,20 @@ The command locks the account and records an audit event with the scope change.
 Admins can also list, grant and revoke assignments over the API (CN-140, see the
 route table). These are not the full proposed CN-026 user/role API.
 
+## Account deletion (BIO-608 / CN-146)
+
+Participants request deletion in Account settings. Run the processor on a
+schedule you control, with the same environment and data directory as the web
+process:
+
+```bash
+backend/.venvs/web/bin/python backend/webapp/manage.py process_account_deletions
+```
+
+It prints counts of executed, queued, held, skipped and failed requests, plus
+the account IDs held because a captain has no successor. It exits non-zero if a
+request failed; the next run repeats it safely. No schedule is installed.
+
 ## Implemented routes
 
 Canonical paths use a trailing slash, except the CSV export.
@@ -122,6 +136,7 @@ Canonical paths use a trailing slash, except the CSV export.
 | PATCH | `/tournaments/{id}/roster/{entry_id}/` | Current staff, exact roster entry version and registration lock |
 | GET/POST | `/tournaments/{id}/invitation-codes/` | Current staff list metadata or issue initial codes for selected roster entries |
 | POST | `/tournaments/{id}/invitation-codes/{code_id}/revoke/`, `/replace/` | Admin only with session CSRF, confirmation and reason |
+| GET/POST/DELETE | `/me/deletion-request/` | Participant: show, request and cancel account deletion |
 | GET | `/dependencies/` | Public curated dependency names, versions and hashes |
 | GET | `/tournaments/{id}/live/` | Authoritative match metadata and allowlisted numeric latest boards; authorization on every poll; archived returns 410 |
 | GET | `/matches/{match_id}/replay/` | Current-scope `.bc26` attachment from the private replay vault; hidden/missing 404, archived 410, unavailable 503 |

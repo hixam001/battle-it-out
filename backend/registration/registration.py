@@ -27,12 +27,15 @@ from, and who may upload for it:
   * `delete_team` / `restore_team`
         After archive, staff remove a team's operational profile and only an Admin restores it (SRD-068). The
         roster, results and audit are kept; the members stop having access as that team.
+  * `removal_blockers` / `remove_account`
+        Account deletion (SRD-065..067): whether a participant is still competing or is a captain nobody can
+        succeed, and the removal of their roster entries with captaincy passed on. Results are untouched.
   * `purge_tournament`
         Removes the personal data of a deleted tournament (the audit keeps only ids).
 
 Not here: the HTTP API, passwords and sessions (the caller creates the account and passes its `user_id`),
-sending codes or email (the issuer gets the plaintext back), captaincy transfer and account deletion (SRD-065..
-067), any correction of a locked entry (an Admin exception is an open decision), the database (DEC-11): the
+sending codes or email (the issuer gets the plaintext back), the account itself and the deletion request (the
+account layer owns both), any correction of a locked entry (an Admin exception is an open decision), the database (DEC-11): the
 state is a JSON file with the same lock rules as the other stores. Times are epoch seconds. Standard library.
 """
 from __future__ import annotations
@@ -122,6 +125,14 @@ class CodeUnavailable(Conflict):
 
 class Closed(RegistrationError):
     """Registration is not open, or its deadline has passed (410)."""
+
+
+class StillNeeded(Conflict):
+    """An account cannot be removed yet: its team is competing, or nobody can take over the captaincy."""
+
+    def __init__(self, blockers: dict):
+        super().__init__("the account cannot be removed yet")
+        self.blockers = blockers
 
 
 class RateLimited(RegistrationError):
@@ -897,6 +908,72 @@ def _set_team_deleted(reg: Registration, rec: dict, actor: R.Actor, team_id, rea
                    reason=reason)
         return {"team_id": team_id, "tournament_id": tid, "status": "deleted" if delete else "active",
                 "deleted_at": gone[team_id]["at"] if delete else None}
+
+
+# ------------------------------------------------------------------------------------------------ account removal
+
+def _successor(entries: dict, leaving: dict) -> dict | None:
+    """The next eligible member for a captaincy: the lowest member number among the other verified members."""
+    others = [e for e in entries.values() if e["team_key"] == leaving["team_key"] and e["status"] == REGISTERED
+              and e["user_id"] != leaving["user_id"]]
+    return min(others, key=lambda e: e["member_number"], default=None)
+
+
+def _blockers(tournaments: dict, state: dict, user: str, eliminated: Callable[[str, str], bool]) -> dict:
+    competing, stranded = set(), []
+    for tid, b in sorted(state["tournaments"].items()):
+        status = tournaments["tournaments"].get(tid, {}).get("status")
+        for e in b["entries"].values():
+            if e["user_id"] != user or e["status"] != REGISTERED:
+                continue
+            gone = e["team_key"] in b.get("deleted_teams", {})
+            if not gone and (status in (T.APPROVED, T.OPEN)
+                             or (status == T.RUNNING and not eliminated(tid, e["team_key"]))):
+                competing.add(tid)
+            # No successor is an open decision (DEC-07): the removal waits instead of guessing.
+            if e["role_label"] == CAPTAIN and _successor(b["entries"], e) is None:
+                stranded.append({"tournament_id": tid, "team_id": e["team_key"]})
+    return {"competing": sorted(competing), "no_successor": stranded}
+
+
+def removal_blockers(reg: Registration, user_id: str, *, eliminated: Callable[[str, str], bool]) -> dict:
+    """Why an account cannot be removed now: `{"competing": [tournament ids], "no_successor": [...]}`.
+    `eliminated(tournament_id, team_id)` comes from the official bracket; a running team that is not eliminated is
+    competing, and so is a verified member of a tournament that is still open."""
+    user = _user(user_id)
+    return _blockers(reg.tournaments.store.snapshot(), reg.store.snapshot(), user, eliminated)
+
+
+def remove_account(reg: Registration, user_id: str, *, eliminated: Callable[[str, str], bool],
+                   now: Callable[[], float] = time.time) -> dict:
+    """Remove a participant from every roster, with no placeholder (SRD-066): their entries, the codes of those
+    entries and any unclaimed entry with the same email. A captaincy passes to the next eligible member
+    (SRD-067). Raises `StillNeeded` while the account is blocked. Repeating the call finds nothing."""
+    user = _user(user_id)
+    removed = transferred = 0
+    with reg.tournaments.store.transaction() as tournaments, reg.store.transaction() as state:
+        blockers = _blockers(tournaments, state, user, eliminated)
+        if blockers["competing"] or blockers["no_successor"]:
+            raise StillNeeded(blockers)
+        emails = {e["email"] for b in state["tournaments"].values() for e in b["entries"].values()
+                  if e["user_id"] == user}
+        t = now()
+        for tid, b in sorted(state["tournaments"].items()):
+            entries = b["entries"]
+            mine = [e for e in entries.values()
+                    if e["user_id"] == user or (e["user_id"] is None and e["email"] in emails)]
+            for e in mine:
+                heir = _successor(entries, e) if e["role_label"] == CAPTAIN and e["user_id"] == user else None
+                del entries[e["id"]]
+                if heir is not None:
+                    heir.update({"role_label": CAPTAIN, "version": heir["version"] + 1})
+                    transferred += 1
+                    _audit(state, t, user, "captain_transfer", tid, entry=heir["id"], team=heir["team_key"])
+                for code_id in [c["id"] for c in b["codes"].values() if c["entry_id"] == e["id"]]:
+                    del b["codes"][code_id]
+                removed += 1
+                _audit(state, t, user, "account_removed", tid, entry=e["id"], team=e["team_key"])
+    return {"entries": removed, "captaincies": transferred}
 
 
 def purge_tournament(reg: Registration, actor: R.Actor | None, tournament_id: str, *, confirm: bool = False,

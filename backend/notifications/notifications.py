@@ -598,6 +598,22 @@ def delivery_status(center: Notifications, actor: R.Actor | None, notification_i
 
 # ------------------------------------------------------------------------------------------------ deletion
 
+def forget_recipient(center: Notifications, user_id: str, *, now: Callable[[], float] = time.time) -> dict:
+    """A deleted account's inbox, queued deliveries and preference are removed; the audit keeps the id and a count.
+    A system call made by the account layer. Repeating it finds nothing."""
+    user = _user(user_id)
+    with center.store.transaction() as state:
+        gone = [i for i, n in state["notifications"].items() if n["recipient"] == user]
+        for i in gone:
+            del state["notifications"][i]
+            state["deliveries"].pop(i, None)
+        known = state["inbox"].pop(user, None) is not None
+        known = state["preferences"].pop(user, None) is not None or known
+        if gone or known:
+            _audit(state, now(), user, "forget_recipient", notifications=len(gone))
+    return {"notifications": len(gone)}
+
+
 def purge_tournament(center: Notifications, reg: G.Registration, actor: R.Actor | None, tournament_id: str, *,
                      confirm: bool = False, now: Callable[[], float] = time.time) -> dict:
     """Admin only, after the tournament was deleted: remove its notifications and their delivery records. The
