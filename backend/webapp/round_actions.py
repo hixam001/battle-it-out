@@ -8,7 +8,6 @@ from django.contrib.auth import get_user_model
 from django.db import transaction
 from rest_framework.decorators import api_view, parser_classes
 from rest_framework.exceptions import APIException, NotAuthenticated, NotFound, ValidationError
-from rest_framework.parsers import JSONParser
 
 from backend.match_orchestrator import bracket as B, maps as M, orchestrator as O
 from backend.match_runner import launcher as L
@@ -17,6 +16,7 @@ from backend.registration import registration as G
 from backend.submission_registry import registry as R
 from backend.tournament_flow import flow as F
 from backend.tournaments import scheduler as S, tournaments as T
+from .json_input import SafeJSONParser
 from . import domain as D, results
 from .views import body_fields, mutate, private
 
@@ -51,7 +51,7 @@ def conflict(message):
 
 
 @api_view(['GET', 'PUT'])
-@parser_classes([JSONParser])
+@parser_classes([SafeJSONParser])
 def map_pool(request, tid):
     runtime = D.runtime()
     if request.method == 'GET':
@@ -82,7 +82,7 @@ def map_pool(request, tid):
 
 
 @api_view(['POST'])
-@parser_classes([JSONParser])
+@parser_classes([SafeJSONParser])
 def generate(request, tid):
     with transaction.atomic():
         actor, tournament = locked_scope(request, tid)
@@ -116,7 +116,7 @@ def generate(request, tid):
 
 
 @api_view(['POST'])
-@parser_classes([JSONParser])
+@parser_classes([SafeJSONParser])
 def start(request, tid, round_number):
     D.tournament(request.user, tid, staff=True)
     body = body_fields(request, ('confirm', 'idempotency_key'), ('confirm', 'idempotency_key'))

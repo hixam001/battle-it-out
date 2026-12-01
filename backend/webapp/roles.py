@@ -9,8 +9,8 @@ from django.contrib.auth import get_user_model
 from django.db import connection, transaction
 from rest_framework.decorators import api_view, parser_classes
 from rest_framework.exceptions import NotFound, ValidationError
-from rest_framework.parsers import JSONParser
 
+from .json_input import SafeJSONParser
 from . import assignment_store as A
 from .assignments import record_id, require_admin
 from .paging import number
@@ -89,7 +89,7 @@ def roles(request):
 
 
 @api_view(['PUT'])
-@parser_classes([JSONParser])
+@parser_classes([SafeJSONParser])
 def user_roles(request, user_id):
     require_admin(request.user)
     fields = ('roles', 'expected_version', 'reason', 'confirm')
@@ -100,8 +100,6 @@ def user_roles(request, user_id):
     if not isinstance(wanted, list) or len(wanted) != 1 or wanted[0] not in ROLES:
         raise ValidationError('roles must name exactly one of: ' + ', '.join(ROLES) + '.')
     expected, reason = revision(body), text(body, 'reason', 500)
-    if any('\ud800' <= character <= '\udfff' for character in reason):
-        raise ValidationError('Enter a valid reason.')
 
     def action():
         return replace_role(request.user, user_id, wanted[0], expected, reason)

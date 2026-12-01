@@ -9,13 +9,14 @@ from django.contrib.auth import get_user_model
 from django.db import transaction
 from rest_framework.decorators import api_view, parser_classes
 from rest_framework.exceptions import (
-    APIException, NotAuthenticated, NotFound, ParseError, PermissionDenied, ValidationError,
+    APIException, NotAuthenticated, NotFound, PermissionDenied, ValidationError,
 )
 from rest_framework.parsers import BaseParser, JSONParser, MultiPartParser
 
 from backend.registration import registration as G
 from backend.submission_registry import registry as R
 from backend.tournaments import tournaments as T
+from .json_input import SafeJSONParser
 from . import domain as D
 from .delivery import hand_over
 from .views import body_fields, private
@@ -35,10 +36,7 @@ class RosterJSONParser(BaseParser):
         raw = stream.read(G.MAX_CSV_BYTES + 1)
         if len(raw) > G.MAX_CSV_BYTES:
             raise RosterTooLarge()
-        try:
-            return JSONParser().parse(io.BytesIO(raw), media_type, parser_context)
-        except RecursionError as exc:
-            raise ParseError('The roster must be a JSON object containing rows.') from exc
+        return SafeJSONParser().parse(io.BytesIO(raw), media_type, parser_context)
 
 
 def _apply(request, tid, action, *, write=False):

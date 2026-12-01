@@ -6,6 +6,10 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Fixed
 
+- **Server errors from unusual text (BIO-801, CN-164):** a NUL or half of a
+  surrogate pair in a request is now refused. It could break sign-in, or, from a
+  staff account, the tournament list for everyone.
+
 - **Older disputes (BIO-404, CN-163)** are no longer hidden after the newest
   200; the queue is paged.
 

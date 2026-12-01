@@ -158,7 +158,7 @@ def _id(value) -> str:
 
 def _text(kind: str, value, limit: int, *, required: bool = True) -> str:
     if not isinstance(value, str) or (required and not value.strip()) or len(value) > limit \
-            or any(ord(c) < 32 and c not in "\n\t" for c in value):
+            or any(ord(c) < 32 and c not in "\n\t" or "\ud800" <= c <= "\udfff" for c in value):
         raise Invalid(f"{kind} must be {'non-empty ' if required else ''}text of at most {limit} characters")
     return value.strip()
 

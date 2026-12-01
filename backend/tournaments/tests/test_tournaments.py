@@ -118,6 +118,7 @@ class Create(Base):
 
     def test_bad_input_is_refused_and_nothing_is_stored(self):
         bad = [dict(name=""), dict(name="x" * 121), dict(name=7), dict(description="x" * 2001), dict(name="a\x00b"),
+               dict(name="a\ud800b"), dict(description="a\udfffb"),
                dict(reg_d=NOW - 1), dict(reg_d=float("nan")), dict(reg_d=True), dict(reg_d="2027-01-01"),
                dict(reg_d=SUB_D + 1), dict(sub_d=float("inf")), dict(tid="../x"), dict(tid=""), dict(key="bad key")]
         for i, kw in enumerate(bad):

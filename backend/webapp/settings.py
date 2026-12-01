@@ -44,6 +44,9 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = 256 * 1024
 REST_FRAMEWORK = {'DEFAULT_AUTHENTICATION_CLASSES': ['rest_framework.authentication.SessionAuthentication'],
                   'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticated'],
                   'DEFAULT_RENDERER_CLASSES': ['rest_framework.renderers.JSONRenderer'],
+                  'DEFAULT_PARSER_CLASSES': ['backend.webapp.json_input.SafeJSONParser',
+                                             'rest_framework.parsers.FormParser',
+                                             'rest_framework.parsers.MultiPartParser'],
                   'EXCEPTION_HANDLER': 'backend.webapp.api_errors.exception_handler'}
 AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
