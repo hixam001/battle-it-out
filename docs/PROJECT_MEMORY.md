@@ -22,6 +22,8 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-609 / CN-150 proposes permanent tournament deletion; not implemented.
+  The audit feed depends on operational records. Owner decisions D1–D5 gate it.
 - BIO-805 / CN-149 adds account operations to the runbook, deletion timer
   templates and `reapply_account_deletion`. DEC-07 now blocks deletion for any
   captain without a successor once a roster is locked.
@@ -780,6 +782,12 @@ configuration remain BIO-804 work.
    outcome/appeal policies need separate work/decisions. Hosting is not approved.
 
 ## Decision register and next work
+
+Waiting on the owner as of 2026-12-01: DEC-07 (captain without a successor now
+blocks real deletion requests, CN-146/149), CN-150 D1–D5 for permanent
+tournament deletion, and the `workflow` scope needed to push the web
+acceptance CI step. Interim defaults to review: CN-141 D1–D5, CN-145 D1–D3,
+CN-146 D1–D4.
 
 The owner will handle the Supabase migration and email integration later.
 Prioritize finishing local backlog items that can use the current stack.

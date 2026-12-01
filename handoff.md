@@ -2648,3 +2648,10 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Django passed; templates verified with `systemd-analyze`. Nothing installed.
 - Owner attention: DEC-07 blocks one-person teams from deleting accounts after
   their roster locks.
+
+### 2026-12-01 — BIO-609 Permanent deletion proposal
+
+- Started `BIO-609-permanent-deletion-proposal` after the runbook work.
+- Documentation only (CN-150): the audit feed reads operational records, so
+  deletion needs an audit copy first. Five owner decisions listed.
+- No tests apply. SRD-069 stays TODO.
