@@ -8,6 +8,9 @@ const axe = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 // 320 CSS pixels is the width WCAG 1.4.10 (Reflow) requires without sideways scrolling.
 const SIZES = [[320, 640], [390, 844], [1280, 720]];
+// The spacing a reader may apply under WCAG 1.4.12 without losing content.
+const SPACING = `* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }
+  p { margin-bottom: 2em !important; }`;
 
 async function scan(page: Page, state: string) {
   for (const [width, height] of SIZES) {
@@ -21,6 +24,33 @@ async function scan(page: Page, state: string) {
     expect.soft(violations, `${state} at ${width}px`).toEqual([]);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     expect.soft(overflow, `${state} at ${width}px scrolls sideways`).toBeLessThanOrEqual(0);
+    const style = await page.addStyleTag({ content: SPACING });
+    const spaced = await page.evaluate(() => {
+      const clipped: string[] = [];
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const text = range.getBoundingClientRect();
+        if (!node.textContent!.trim() || !text.width) continue;
+        for (let box = node.parentElement; box && box !== document.body; box = box.parentElement) {
+          const { overflowX, overflowY } = getComputedStyle(box);
+          // Text in a scrolling box stays reachable; a one-pixel box is hidden from sight on purpose.
+          if ([overflowX, overflowY].some((value) => value === "auto" || value === "scroll") || box.clientWidth <= 1) break;
+          const edge = box.getBoundingClientRect();
+          const hides = (value: string) => value === "hidden" || value === "clip";
+          if ((hides(overflowX) && (text.left < edge.left - 1 || text.right > edge.right + 1)) ||
+              (hides(overflowY) && (text.top < edge.top - 1 || text.bottom > edge.bottom + 1))) {
+            clipped.push(`${box.tagName}.${box.className} ${node.textContent!.trim().slice(0, 40)}`);
+            break;
+          }
+        }
+      }
+      return { overflow: document.documentElement.scrollWidth - innerWidth, clipped };
+    });
+    expect.soft(spaced.clipped, `${state} at ${width}px with text spacing clips text`).toEqual([]);
+    expect.soft(spaced.overflow, `${state} at ${width}px with text spacing scrolls sideways`).toBeLessThanOrEqual(0);
+    await style.evaluate((node) => (node as HTMLStyleElement).remove());
   }
 }
 

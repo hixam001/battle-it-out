@@ -1965,3 +1965,12 @@ recommended, or the action is the owner's.
 - Existing stored records are not rewritten. No deployment holds data.
 - Not covered: this is a self-found robustness pass, not the independent
   security review.
+
+## CN-165 — Text spacing (2026-12-01)
+
+- **BIO-708 / BIO-NFR-12**, WCAG 2.2 AA success criterion 1.4.12: every state
+  the screen checks reach is also checked with the wider line, letter, word and
+  paragraph spacing a reader may apply, for cut-off text and sideways scrolling.
+- Fixed: the Admin Operations screen scrolled sideways on a narrow phone because
+  record identifiers in the recent-event rows did not wrap.
+- Not covered: 200% text resize, focus obscuring and manual review.

@@ -22,6 +22,7 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-708 / CN-165 checks the screens with widened text spacing.
 - BIO-801 / CN-164 refuses NUL and lone surrogates on every write route. New
   routes must use `SafeJSONParser` and appear in the route matrix.
 - BIO-404 / CN-163 pages the dispute queue with the `limit`/`offset` standard.
