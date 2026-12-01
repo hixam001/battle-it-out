@@ -807,6 +807,15 @@ threads and unaffected router verdicts. Real matches with a hostile bot assert
 that the opponent is never charged, on both sides. Repeat stress runs after a
 change to this logic: at least 20 per side on two Python versions.
 
+### New features on PostgreSQL stores (BIO-403, 2026-12-01)
+
+On `main` at `889c9da` with all eight service stores in a disposable PostgreSQL
+18.7 database: the 41 browser cases passed; the real-engine web acceptance run
+passed; and 59 web tests (account deletion, team lifecycle, accounts,
+permissions, roster, team profile and audit modules) passed, each test on freshly
+initialised stores. Hosted checks do not repeat the web tests in this mode.
+Execution-library suites were not run against PostgreSQL stores.
+
 ### Structured match log view (BIO-705 / CN-071)
 
 The browser opens a selected game's log, checks the latest recorded attempt,

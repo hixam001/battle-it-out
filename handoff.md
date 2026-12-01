@@ -2704,3 +2704,14 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   the CN-141/145/146 defaults, and the `workflow` scope for local branch
   `BIO-804-web-acceptance-ci`.
 - The owner keeps Supabase, email, hosting, review and legal gates.
+
+### 2026-12-01 — BIO-403 New features on PostgreSQL stores
+
+- Started `BIO-403-verify-new-features-on-postgres` from merged `889c9da`.
+- Verification only: 41 Playwright cases, the engine acceptance run and 59 web
+  tests passed with all eight PostgreSQL stores. The per-test runner was a
+  temporary local script and is not committed.
+- PR #163 (checkpoint) merged into `main`; it is documentation only, so no
+  hosted workflow applied.
+- Open: library-suite parity on PostgreSQL, relational normalisation and
+  production cutover.
