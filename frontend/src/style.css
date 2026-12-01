@@ -430,6 +430,9 @@ p {
   line-height: 1.7;
   color: #999bb1;
 }
+.public-footer > span a {
+  color: var(--lime);
+}
 .offline {
   margin: 0;
   padding: 0.5rem 6%;
@@ -638,6 +641,11 @@ textarea {
   font-size: 0.75rem;
   min-height: 24px;
   padding: 0.5rem 0;
+}
+.account a {
+  color: #b7b7ce;
+  font-size: 0.75rem;
+  min-height: 24px;
 }
 .workspace {
   padding: 0 3.5rem 3rem;
@@ -1427,6 +1435,9 @@ p code {
   }
   .account button {
     padding: 0.2rem 0;
+    font-size: 0.65rem;
+  }
+  .account a {
     font-size: 0.65rem;
   }
   .workspace {

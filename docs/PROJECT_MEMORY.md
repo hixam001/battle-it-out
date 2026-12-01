@@ -22,6 +22,7 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-701 / CN-171 shows a source code link when `BIO_SOURCE_URL` is set.
 - BIO-303 / CN-168 closes house bots; CN-169 records the remaining decisions.
 - BIO-708 / CN-167 walks every screen with the keyboard.
 - BIO-306 / CN-166 restarts the match lease when the game begins.
@@ -841,7 +842,8 @@ roster, code and submission lists (BIO-404), raw engine score fields (SRD-028),
 a review of what server logs expose (BIO-NFR-10) and library suites on
 PostgreSQL stores (BIO-403). CN-168 closes house bots. CN-169 takes the
 remaining decisions on the assistant's recommendation: build the qualification
-draw, password reset with verification resend and a source code link. Still
+draw and password reset with verification resend; the source code link is
+built (CN-171). Still
 waiting on the owner: hosting, email and storage providers, the benchmark, an
 outside reviewer, the legal items, branding and launch approvals.
 

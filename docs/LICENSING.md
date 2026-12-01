@@ -37,6 +37,6 @@ A submitted `bot.py` is the participant's work. It is run by the platform; it is
 1. **The Java engine has no declared license.** Ask the Battlecode team (the package metadata lists `battlecode@mit.edu`) for written confirmation that using the official release to host a competition platform is permitted, and under what terms. Until then the risk is unresolved.
 2. Copyright holder and whether INNOFEST or the institution must approve AGPL.
 3. Participant terms (section 4) and who publishes them.
-4. Source-offer link on the website and in the API documentation (section 13), to plan with the website phase.
+4. Source-offer link: the website shows one when `BIO_SOURCE_URL` is set (CN-171). Set it to the deployed version before serving anyone; the API documentation has no separate offer.
 5. If the platform ever bundles the engine package or jar (container images), add their notices and re-check redistribution terms.
 6. Before publishing, ask a qualified person to review this file.

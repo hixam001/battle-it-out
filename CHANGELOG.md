@@ -43,6 +43,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- **Source code link (BIO-701, CN-171):** a configured address is offered to
+  every visitor, for the AGPL source obligation.
+
 - **Accounts and roles screen (BIO-707, CN-161)** lets an Admin list accounts
   and change a role with a reason and confirmation.
 

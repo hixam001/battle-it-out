@@ -32,6 +32,12 @@ For local HTTP only, set `BIO_WEB_DEBUG=1`; production defaults use secure sessi
 and CSRF cookies. Configure `BIO_WEB_HOSTS` and `BIO_WEB_ORIGINS` for the actual
 origin. No deployment topology, TLS or reverse-proxy policy is implied.
 
+Set `BIO_SOURCE_URL` to the address where users can get the **source of the
+deployed version** (AGPL-3.0 section 13). The public page and the console then
+show a “Source code” link (CN-171). It must be an `http` or `https` address
+without credentials; anything else stops the web process at start. Unset shows
+no link. The platform does not check that the address serves that version.
+
 ```bash
 backend/.venvs/web/bin/python backend/webapp/manage.py migrate
 backend/.venvs/web/bin/python backend/webapp/manage.py createsuperuser
