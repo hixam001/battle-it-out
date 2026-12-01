@@ -22,6 +22,7 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-502 / CN-151 adds the optional `BIO_INVITATION_SENDER` hook.
 - BIO-609 / CN-150 proposes permanent tournament deletion; not implemented.
   The audit feed depends on operational records. Owner decisions D1–D5 gate it.
 - BIO-805 / CN-149 adds account operations to the runbook, deletion timer

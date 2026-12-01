@@ -3,10 +3,11 @@
 import json
 
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 
 from backend.registration import registration as G
 from backend.tournaments import tournaments as T
+from . import delivery
 from . import tests as fixtures
 from .models import OrganizerAssignment
 
@@ -16,6 +17,17 @@ INVITES = '/api/v1/tournaments/editing/invitation-codes/'
 ROW = {'email': 'new@uni.edu', 'team_key': 'new-team', 'team_name': 'New team',
        'member_number': 1, 'role': 'captain'}
 CSV = b'email,team_key,team_name,member_number,role\nnew@uni.edu,new-team,New team,1,captain\n'
+
+
+SENT = []
+
+
+def record_sender(**message):
+    SENT.append(message)
+
+
+def broken_sender(**message):
+    raise OSError('provider down for ' + message['email'] + ' ' + message['code'])
 
 
 class RosterAPI(TestCase):
@@ -160,6 +172,31 @@ class RosterAPI(TestCase):
             self.assertEqual(response.status_code, status, response.content)
             self.assertEqual(response.json()['error']['request_id'], response['X-Request-ID'])
         self.assertEqual(self.rt.registration.store.snapshot(), before)
+
+    def test_a_configured_sender_receives_each_new_code_and_a_failure_keeps_it_usable(self):
+        SENT.clear()
+        admin = self.session(self.admin)
+        with override_settings(BIO_INVITATION_SENDER=__name__ + '.record_sender'):
+            _, issued = self.issue_invitation(admin)
+            self.assertEqual(issued['delivery'], 'sent')
+            self.assertEqual(SENT, [{'email': 'new@uni.edu', 'tournament_id': 'editing', 'code': issued['code'],
+                                     'expires_at': SENT[0]['expires_at']}])
+            self.assertTrue(SENT[0]['expires_at'].endswith('Z'))
+            revoke = {'confirm': True, 'reason': 'Lost'}
+            replaced = self.invite(admin, f'{INVITES}{issued["code_id"]}/replace/', revoke)
+            self.assertEqual(replaced.json()['delivery'], 'sent')
+            self.assertEqual(SENT[-1]['code'], replaced.json()['code'])
+            revoked = self.invite(admin, f'{INVITES}{replaced.json()["code_id"]}/revoke/', revoke)
+            self.assertNotIn('delivery', revoked.json())
+            self.assertEqual(len(SENT), 2)
+        with override_settings(BIO_INVITATION_SENDER=__name__ + '.broken_sender'):
+            with self.assertLogs(delivery.logger, 'ERROR') as logs:
+                failed = self.invite(admin, f'{INVITES}{replaced.json()["code_id"]}/replace/', revoke)
+        self.assertEqual((failed.status_code, failed.json()['delivery']), (200, 'failed'))
+        self.assertNotIn(failed.json()['code'], '\n'.join(logs.output))
+        self.assertNotIn('new@uni.edu', '\n'.join(logs.output))
+        G.claim(self.rt.registration, 'editing', 'new@uni.edu', failed.json()['code'], 'delivered-later',
+                now=lambda: self.now - 4000)
 
     def test_initial_issuance_is_scoped_and_only_issued_once(self):
         organizer = self.session(self.org)

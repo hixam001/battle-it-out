@@ -110,6 +110,10 @@ provider is configured yet, so an operator prints a verification link with the
 and delivers it to the official address only. There is no tool yet to reset a
 pending claim whose password is lost.
 
+If an operator configures an invitation sender, the issuance receipt shows
+whether each code was handed to it. Share any code marked **Not sent**
+privately (CN-151).
+
 ## 5. Operating a tournament and handling incidents
 
 Open **Operations** (`/admin`) to see open incidents and dead jobs.

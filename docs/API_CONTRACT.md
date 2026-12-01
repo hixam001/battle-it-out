@@ -657,6 +657,9 @@ service stores hashes, and only the first successful issuance response
 contains the plaintext code. The Admin and assigned Organizer consoles
 use this endpoint to issue codes for a selected group (CN-064).
 
+With an invitation sender configured, each newly issued or replacement code
+item also carries `delivery`: `sent` or `failed` (CN-151).
+
 ### POST `/tournaments/{id}/invitation-codes/{code_id}/revoke/`
 
 **Purpose:** Revoke lost/compromised code.\

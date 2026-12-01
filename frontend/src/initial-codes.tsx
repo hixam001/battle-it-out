@@ -4,7 +4,7 @@ import { api } from "./api";
 
 type Entry = { id: string; email: string; status: string };
 type IssueResponse = {
-  issued: { entry_id: string; code_id: string; code: string }[];
+  issued: { entry_id: string; code_id: string; code: string; delivery?: "sent" | "failed" }[];
   skipped: { entry_id: string; reason: string }[];
 };
 type Receipt = Omit<IssueResponse, "issued"> & { issued: (IssueResponse["issued"][number] & { email: string })[] };
@@ -109,13 +109,19 @@ function IssueReceipt({ receipt, dismiss }: { receipt: Receipt; dismiss: () => v
       <p role="status">Issued {receipt.issued.length}. Skipped {receipt.skipped.length}.</p>
       {receipt.issued.length > 0 && (
         <>
-          <p>Match each code to its roster entry and share it privately.</p>
+          <p>
+            {receipt.issued.every((entry) => entry.delivery === "sent")
+              ? "Each code was handed to the email sender. Share a code privately if it does not arrive."
+              : "Match each code to its roster entry and share it privately."}
+          </p>
           <div className="table-wrap">
             <table aria-label="Issued invitation codes">
-              <thead><tr><th scope="col">Roster participant</th><th scope="col">Code ID</th><th scope="col">Code</th></tr></thead>
+              <thead><tr><th scope="col">Roster participant</th><th scope="col">Code ID</th><th scope="col">Code</th>
+                {receipt.issued.some((entry) => entry.delivery) && <th scope="col">Email</th>}</tr></thead>
               <tbody>{receipt.issued.map((entry) => (
                 <tr key={entry.code_id}><th scope="row">{entry.email}</th><td>{entry.code_id}</td>
-                  <td><code>{entry.code}</code></td></tr>
+                  <td><code>{entry.code}</code></td>
+                  {entry.delivery && <td>{entry.delivery === "sent" ? "Handed to sender" : "Not sent"}</td>}</tr>
               ))}</tbody>
             </table>
           </div>

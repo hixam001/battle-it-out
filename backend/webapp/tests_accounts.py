@@ -10,7 +10,7 @@ from django.test import Client, TestCase, override_settings
 
 from backend.registration import registration as G
 from backend.tournaments import tournaments as T
-from . import accounts
+from . import accounts, delivery
 from . import tests as fixtures
 from .models import AccountVerification, AuditEvent, Identity
 
@@ -246,7 +246,7 @@ class RegistrationAPI(TestCase):
             first = self.register()
         self.assertEqual(first.json()['verification_delivery'], 'unavailable')
         with override_settings(BIO_VERIFICATION_SENDER=__name__ + '.broken_sender'):
-            with self.assertLogs(accounts.logger, 'ERROR') as logs:
+            with self.assertLogs(delivery.logger, 'ERROR') as logs:
                 second = self.register()
         self.assertEqual(second.status_code, 201, second.content)
         self.assertEqual(second.json()['verification_delivery'], 'failed')
