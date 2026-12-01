@@ -855,7 +855,7 @@ not rerun for this docs-only change. No HTTP permission result is claimed.
 |---|---|
 | DEC-01, DEC-02 | Approved (CN-154): per-participant codes and captain-only uploads |
 | DEC-03 | Approved (CN-154): Python 3.15.2 on Linux x86_64 |
-| DEC-04 | Global limits provisional, not benchmark-approved; trial map/count and upload cap also need confirmation |
+| DEC-04 | Global limits provisional, not benchmark-approved; the trial map, trial count and upload cap are approved (CN-154) |
 | DEC-05 | Approved (CN-154): 10 total attempts; Admin-only resume (CN-138) |
 | DEC-06, DEC-14 | Byes-first approved; house-bot outcome needs the CN-154 confirmation. Qualification draw still unspecified |
 | DEC-07 | Approved (CN-154): no successor leaves the team captainless or inactive |
