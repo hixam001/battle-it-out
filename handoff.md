@@ -2915,3 +2915,17 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   showed the console's tournament list squeezed to one letter; fixed with its
   own line and a browser check.
 - The frontend build and 51 Playwright cases passed.
+
+### 2026-12-02 — BIO-EPIC-00 Checkpoint after PRs #180–#185
+
+- Verified the tree merged at `fa0b33d`: 274 Django and 842 backend unit cases
+  with integration on and no skips, the frontend build and 51 Playwright cases.
+  No open PRs.
+- Done from the owner's answers: house bots closed (CN-168), remaining decisions
+  recorded (CN-169), CI acceptance step (CN-170), source link (CN-171), password
+  reset (CN-172), qualification draw (CN-173), tournament list on phones (CN-174).
+- Coverage: 35 DONE, 55 PARTIAL, 1 TODO (BIO-NFR-11 load capacity).
+- Owner only: hosting, email and storage providers, the benchmark, an outside
+  reviewer, engine permission and copyright holder, participant terms, branding
+  and launch approvals. Local work possible: list paging, raw engine score
+  fields, log exposure review, PostgreSQL library suites.

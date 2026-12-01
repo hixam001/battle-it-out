@@ -53,6 +53,12 @@ remaining backlog after every task.
   the other features of this run also pass with all eight PostgreSQL stores (41
   browser cases, the acceptance tournament and 59 per-test web cases). No defect
   was found. Library-suite parity on PostgreSQL remains open.
+- **Checkpoint 2026-12-02 (third):** PRs #180–#185 (CN-168 to CN-174) merged
+  into `main` at `fa0b33d`, with no open PRs. On that tree, with integration on:
+  274 Django tests and 842 backend unit cases on Python 3.15.2 with no skips,
+  the frontend build and 51 Chromium cases passed. Hosted engine smoke now runs
+  the whole-tournament web acceptance test. One hosted run failed on a Maven
+  Central download and passed on rerun.
 - **Checkpoint 2026-12-01 (second):** PRs #163–#178 (CN-154 to CN-167) merged
   into `main` at `2a0e4ab`, with no open PRs. On that tree, with integration on:
   260 Django tests and 834 backend unit cases on Python 3.15.2 with no skips,
