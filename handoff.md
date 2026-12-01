@@ -2689,3 +2689,18 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   repeats of the real log tests, 80 hostile and 40 normal matches on Python
   3.15 and 3.13. No opponent charged; 3 hostile runs charged nobody.
 - Open: whether to charge the engine-named team instead of retrying (CN-153).
+
+### 2026-12-01 — BIO-EPIC-00 Checkpoint after PRs #149–#162
+
+- All fourteen PRs target `main` and merged after their hosted checks. `main` is
+  at `028555f` with no open PRs.
+- Verified on that code: 238 Django tests including the engine acceptance run,
+  827 backend unit cases (49 skips), frontend build and 41 Playwright cases.
+- Coverage: 29 DONE, 58 PARTIAL, 4 TODO. The Jira table keeps 39 open items.
+  The full remaining backlog is in `docs/PROJECT_MEMORY.md`.
+- The four TODO requirements: house bots (DEC-06), qualification draw
+  (DEC-14), permanent tournament deletion (CN-150) and load capacity.
+- Waiting on the owner: DEC-07, CN-150 D1–D5, the CN-153 blame choice, review of
+  the CN-141/145/146 defaults, and the `workflow` scope for local branch
+  `BIO-804-web-acceptance-ci`.
+- The owner keeps Supabase, email, hosting, review and legal gates.
