@@ -22,6 +22,8 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-305 / CN-156: replays disclose indicator strings and timeline markers to
+  tournament participants and nothing else probed. Participants are now told.
 - BIO-608 / CN-155 implements DEC-07: captains without a successor are deleted
   and the team is left captainless or inactive.
 - BIO-EPIC-00 / CN-154 records the owner's approval of the recommended
@@ -743,7 +745,7 @@ configuration remain BIO-804 work.
    checks email preference at handoff and settles only the active attempt.
 7. **Replays/logs/privacy:** object storage,
    short-lived URLs, full browser replay player (DEC-10), deployed purge schedule,
-   backups/restore, indicator-text exposure review, durable log retention and
+   backups/restore, the indicator-text disclosure option (reviewed, CN-156), durable log retention and
    complete end-to-end privacy verification. Private live numeric boards now
    omit arbitrary text, check current scope per poll and are denied/purged after
    archive. Full viewer overlays/traps/animations and production reconnect/load

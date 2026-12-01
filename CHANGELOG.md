@@ -15,6 +15,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- **Replay disclosure notice (BIO-305, CN-156)** tells participants which bot
+  text other teams can read, backed by a real-engine check.
+
 - **Captain deletion (BIO-608, CN-155)** no longer waits for a successor; the
   team is left captainless or inactive.
 

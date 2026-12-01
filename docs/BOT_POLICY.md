@@ -55,7 +55,16 @@ The engine does not restrict the following, and this policy does not change that
 
 Therefore the real protection is host-level. The launcher now provides it (`docs/TECHNICAL_DOCUMENTATION.md` section 3.6, decisions in `CHANGE_NOTICES.md` CN-005): one runner process per team in a bubblewrap sandbox with no network, a read-only file system, a seccomp filter and optional cgroup limits; a wall-clock and memory watchdog; and automatic classification of a limit breach as a bot forfeit. The numeric limits are an **interim profile that was not benchmark-approved** (DEC-04), and it has not been reviewed by an independent security tester, so **do not run untrusted bots on a machine that holds anything of value** until it has been.
 
-## 6. How the policy is kept honest
+## 6. What other participants can see
+
+Every registered participant of a tournament can download its replays until it
+is archived. A replay carries the text your bot passes to
+`set_indicator_string` and `set_timeline_marker`, along with team names and the
+game itself. It does not carry your source code, `log()` output, error
+tracebacks or server paths (verified with engine 1.2.6, CN-156). Keep private
+notes out of those two calls.
+
+## 7. How the policy is kept honest
 
 - `generate_policy.py --check` compares `policy.json` with the installed engine and fails on drift; run it whenever the engine package or Python version changes (it is also a unit test).
 - A test runs the same code through the validator and through the real engine runner and requires the same accept or reject verdict for module-level code.

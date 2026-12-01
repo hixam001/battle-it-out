@@ -2731,3 +2731,11 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   command and screens, and added inactive-team reporting.
 - SRD-067 is DONE: 31 DONE, 56 PARTIAL, 4 TODO. BIO-608 is implemented locally
   (21 scopes, 38 open).
+
+### 2026-12-01 — BIO-305 Replay disclosure review
+
+- Started `BIO-305-replay-text-review` after the captainless deletion work.
+- Probed a real replay: indicator strings and timeline markers are readable by
+  opponents; source, logs, exceptions and paths were absent.
+- Added a real-engine test, an upload-screen notice and policy wording. Dots,
+  lines, squeaks and shared arrays were not probed.

@@ -822,6 +822,12 @@ Library and HTTP checks cover captainless and inactive teams, staff-only views,
 reserved team keys, rejoining, audit entries and unchanged results. They replace
 the held-request cases of CN-146 and CN-152.
 
+### Replay disclosure (BIO-305 / CN-156)
+
+A real match with a probe bot checks that indicator and timeline text appear in
+the replay and that source, log, exception and path markers do not. Repeat it
+when the engine version changes.
+
 ### Structured match log view (BIO-705 / CN-071)
 
 The browser opens a selected game's log, checks the latest recorded attempt,
