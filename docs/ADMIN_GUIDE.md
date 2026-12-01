@@ -165,7 +165,9 @@ the retained results from the same panel.
 
 **Recommended:** before archiving, confirm the results and bracket are final and that nobody still needs replays; before permanent deletion, confirm there is no pending dispute.
 
-Permanent deletion removes the roster, bot files, brackets, results,
+To delete, open the tournament in **Manage tournaments**, select **Review what
+would be removed** under **Delete permanently**, then enter a reason and
+confirm (CN-159). Permanent deletion removes the roster, bot files, brackets, results,
 notifications, queued work and match files. Audit entries and dispute records
 stay, and participant accounts are unaffected. A completed tournament must be
 archived first, a running one cannot be deleted, and deletion waits while a

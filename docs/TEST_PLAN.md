@@ -844,6 +844,13 @@ engine acceptance run ends with a deletion of real worker output. The tests also
 passed on PostgreSQL stores. Concurrent maintenance during a deletion and
 backups are not covered.
 
+### Permanent deletion screen (BIO-609 / CN-159)
+
+At mobile width the browser reviews counts, checks that the button needs both a
+reason and confirmation, deletes a disposable tournament, finds it gone from the
+list and its audit entries present. The review state is in the automated
+accessibility checks.
+
 ### Structured match log view (BIO-705 / CN-071)
 
 The browser opens a selected game's log, checks the latest recorded attempt,

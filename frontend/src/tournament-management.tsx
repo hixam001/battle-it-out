@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { api, ApiError } from "./api";
 import { deadlineToIso, localDeadlineInput } from "./deadline-time";
+import { TournamentDeletion } from "./tournament-deletion";
 
 type Summary = { id: string; name: string; status: string };
 type Tournament = Summary & {
@@ -245,6 +246,7 @@ function ManagedTournament({ id, userId, admin, listPath, onChange }: {
             <TournamentForm key={record.version} record={record} disabled={stale || busy} conflict={() => setStale(true)}
               save={(updated) => update(updated, "Tournament settings saved.")} />
           </section>}
+          {admin && <TournamentDeletion key={`delete/${record.id}`} id={record.id} name={record.name} />}
         </>
       )}
     </>
