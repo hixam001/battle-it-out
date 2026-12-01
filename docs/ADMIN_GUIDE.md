@@ -61,6 +61,11 @@ running, completed and archived. Rejected drafts can be revised and
 resubmitted through **Manage tournaments**. The assigned Organizer can open
 registration manually from the approved tournament.
 
+To change who manages a tournament, open it in **Manage tournaments** and select
+**Assigned Organizers** (CN-147). Assigning and revoking need a reason and a
+confirmation, and apply at the Organizer's next request. An operator still
+creates Organizer accounts.
+
 ## 3. Deadlines and emergency overrides
 
 Open **Deadline controls** and select the tournament. Review its dates,

@@ -362,6 +362,13 @@ effective `ORGANIZER` role. Admin access remains global. Assignment does
 not change tournament approval, deadlines, team membership or roster locks.
 Admin manages assignments; Organizers cannot assign themselves or others.
 
+#### GET `/admin/organizers/`
+
+Admin-only list of assignable accounts for the assignment screen (CN-147):
+`{"items":[{"id":"…","username":"…"}],"next_offset":null}`, ordered by
+username, with `limit` (1–200, default 50) and `offset`. Only active,
+non-superuser accounts with the Organizer identity appear.
+
 #### GET `/tournaments/{tournament_id}/organizer-assignments`
 
 **Access:** Admin or currently assigned Organizer; no participant access.\

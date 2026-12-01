@@ -1603,3 +1603,42 @@ test("a competing participant queues account deletion by keyboard and cancels it
   await expect(panel.getByRole("status")).toHaveText("Deletion request cancelled.");
   await expect(request).toBeDisabled();
 });
+
+test("Admin assigns and revokes a tournament Organizer with a reason", async ({ page, browser, useSession }) => {
+  await useSession(page, "admin");
+  await page.goto("/admin/manage-tournaments/zz-team-archive/settings");
+  await page.getByRole("link", { name: "Assigned Organizers" }).click();
+  await expect(page).toHaveURL("/admin/manage-tournaments/zz-team-archive/organizers");
+  const table = page.getByRole("table", { name: "Current assignments" });
+  await expect(table.getByRole("rowheader", { name: "organizer", exact: true })).toBeVisible();
+  const assign = page.getByRole("region", { name: "Assign an Organizer" });
+  await assign.getByLabel("Organizer").selectOption({ label: "relief-organizer" });
+  await expect(assign.getByRole("button", { name: "Assign Organizer" })).toBeDisabled();
+  await assign.getByLabel("Reason").fill("Browser fixture cover");
+  await assign.getByRole("checkbox", { name: "Confirm assigning relief-organizer" }).check();
+  await assign.getByRole("button", { name: "Assign Organizer" }).click();
+  await expect(page.getByRole("status")).toHaveText("Organizer assigned.");
+  await expect(page.getByRole("heading", { name: "Assigned Organizers", level: 1 })).toBeFocused();
+  await expect(table.getByRole("rowheader", { name: "relief-organizer" })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: test.info().outputPath("assignments-mobile.png"), fullPage: true });
+
+  const relief = await browser.newContext({ baseURL: test.info().project.use.baseURL });
+  try {
+    const other = await relief.newPage();
+    await useSession(other, "relief-organizer");
+    const tournament = "/api/v1/tournaments/zz-team-archive/";
+    expect((await other.request.get(tournament)).status()).toBe(200);
+    await page.getByRole("button", { name: "Revoke relief-organizer" }).click();
+    const current = page.getByRole("region", { name: "Current access" });
+    await current.getByLabel("Reason").fill("Browser fixture cover ended");
+    await current.getByRole("checkbox", { name: "Confirm revoking relief-organizer" }).check();
+    await current.getByRole("button", { name: "Revoke assignment" }).click();
+    await expect(page.getByRole("status")).toHaveText("Assignment revoked.");
+    await expect(table.getByRole("rowheader", { name: "relief-organizer" })).toHaveCount(0);
+    expect((await other.request.get(tournament)).status()).toBe(404);
+  } finally {
+    await relief.close();
+  }
+});

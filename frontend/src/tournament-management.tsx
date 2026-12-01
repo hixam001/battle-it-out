@@ -209,7 +209,8 @@ function ManagedTournament({ id, userId, admin, listPath, onChange }: {
               <a href={tournamentPath + "/teams"}>View teams</a>{" · "}
               <a href={tournamentPath + "/audit"}>Tournament audit log</a>{" · "}
               {admin ? <a href={`/admin/tournaments/${encodeURIComponent(id)}`}>Deadline controls</a>
-                : <a href={tournamentPath + "/rounds"}>Manage rounds</a>}</p>
+                : <a href={tournamentPath + "/rounds"}>Manage rounds</a>}
+              {admin && <>{" · "}<a href={tournamentPath + "/organizers"}>Assigned Organizers</a></>}</p>
             <p role="status">{formatStatus(record.status)}</p>
             {!editable.includes(record.status) && record.description && <p>{record.description}</p>}
             {record.status === "rejected" && <p><strong>Rejection reason:</strong> {record.rejection_reason}</p>}

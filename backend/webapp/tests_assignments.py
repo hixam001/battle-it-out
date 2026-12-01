@@ -48,6 +48,27 @@ class OrganizerAssignmentAPI(TestCase):
             headers['X-CSRFToken'] = client.csrf
         return client.generic(method, path or self.base, json.dumps(body), content_type='application/json', headers=headers)
 
+    def test_only_an_admin_lists_assignable_organizers_without_contact_details(self):
+        path = '/api/v1/admin/organizers/'
+        users = get_user_model().objects
+        for name, changes in (('suspended', {'is_active': False}), ('root', {'is_superuser': True})):
+            Identity.objects.create(user=users.create_user(name, **changes), role='organizer')
+        response = self.admin_session.get(path)
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json(), {'items': [
+            {'id': str(self.new_organizer.pk), 'username': 'new-organizer'},
+            {'id': str(self.org.pk), 'username': 'organizer'},
+        ], 'next_offset': None})
+        self.assertNotIn('private@example.org', response.content.decode())
+        paged = self.admin_session.get(path + '?limit=1').json()
+        self.assertEqual((len(paged['items']), paged['next_offset']), (1, 1))
+        self.assertEqual(self.admin_session.get(path + '?limit=1&offset=1').json()['next_offset'], None)
+        for query in ('?limit=0', '?limit=201', '?offset=-1', '?role=admin', '?limit=1&limit=2'):
+            self.assertEqual(self.admin_session.get(path + query).status_code, 400, query)
+        for user in (self.org, self.a):
+            self.assertEqual(self.browser(user).get(path).status_code, 403)
+        self.assertEqual(Client().get(path).status_code, 401)
+
     def test_grant_revoke_and_reassign_preserve_only_current_scope(self):
         organizer = self.browser(self.new_organizer)
         tournament = '/api/v1/tournaments/cup/'

@@ -771,6 +771,12 @@ roster entries, codes and inbox without changing results, anonymised sign-in,
 an interrupted execution that cannot be cancelled and completes on retry, and
 staff refusal. A deployed schedule and concurrent load are not covered.
 
+### Organizer assignment screen (BIO-406 / CN-147)
+
+HTTP checks cover the Admin-only Organizer list, paging, refused queries and the
+absence of contact data. The browser assigns a second Organizer, confirms their
+access, revokes it and confirms the tournament is hidden again, at mobile width.
+
 ### Structured match log view (BIO-705 / CN-071)
 
 The browser opens a selected game's log, checks the latest recorded attempt,

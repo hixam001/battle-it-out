@@ -2620,3 +2620,14 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   build and 38 Playwright cases passed.
 - Open: deployed schedule, held-request screen, permanent tournament deletion
   and retention of participant-written text.
+
+- PR #154 merged into `main` after hosted checks passed.
+
+### 2026-12-01 — BIO-406 Organizer assignment screen
+
+- Started `BIO-406-assignment-console` after account deletion.
+- Added `/admin/organizers/` and the Assigned Organizers screen with revision,
+  reason and confirmation.
+- Django, the frontend build and 39 Playwright cases passed.
+- Open: role administration, role-removal cascade, assignment cleanup on
+  permanent deletion and the last-Admin rule.

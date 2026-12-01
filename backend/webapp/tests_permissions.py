@@ -69,6 +69,7 @@ ROUTES = {
     'api/v1/admin/operations/matches/<str:target>/resume/': (ADMIN, {'POST': RECOVERY}),
     'api/v1/admin/operations/jobs/<str:target>/revive/': (ADMIN, {'POST': RECOVERY}),
     'api/v1/admin/audit-logs/': (ADMIN, {'GET': None}),
+    'api/v1/admin/organizers/': (ADMIN, {'GET': None}),
     'api/v1/matches/<str:mid>/replay/': (MEMBER, {'GET': None}),
     'api/v1/matches/<str:mid>/replay-status/': (MEMBER, {'GET': None}),
     'api/v1/matches/<str:mid>/logs/': (MEMBER, {'GET': None}),
