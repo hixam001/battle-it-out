@@ -28,6 +28,7 @@ Production static assets are generated into ignored `frontend/dist/`. Serve
 `/admin/manage-tournaments`, `/admin/manage-tournaments/new`,
 `/admin/manage-tournaments/{id}/settings`, `/admin/manage-tournaments/{id}/roster`,
 `/admin/manage-tournaments/{id}/teams`, `/admin/manage-tournaments/{id}/audit`,
+`/admin/manage-tournaments/{id}/organizers`,
 `/admin/tournaments`, `/admin/tournaments/{id}`, `/admin/invitations`, `/organizer`,
 `/organizer/tournaments/new`, `/organizer/tournaments/{id}`,
 `/organizer/tournaments/{id}/roster`, `/organizer/tournaments/{id}/rounds`,

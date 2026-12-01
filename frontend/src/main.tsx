@@ -14,6 +14,7 @@ import { Roster } from "./roster";
 import { RoundControls } from "./rounds";
 import { StaffTeams } from "./staff-teams";
 import { Operations } from "./operations";
+import { OrganizerAssignments } from "./organizer-assignments";
 import { MatchLogs } from "./match-logs";
 import { Register, VerifyEmail } from "./account";
 import { Mark } from "./mark";
@@ -416,7 +417,7 @@ const consoleLinks = [
 ] as const;
 type ConsolePage = (typeof consoleLinks)[number]["page"] | "match" | "replay" | "match-logs"
   | "organizer-roster" | "organizer-rounds" | "organizer-teams" | "organizer-audit"
-  | "admin-roster" | "admin-teams" | "admin-audit";
+  | "admin-roster" | "admin-teams" | "admin-audit" | "admin-organizers";
 type ConsoleRoute = { page: ConsolePage; id?: string; create?: boolean };
 const detailRoutes: [RegExp, ConsolePage][] = [
   [/^\/participant\/tournaments\/([^/#]+)\/bracket$/, "bracket"],
@@ -433,6 +434,7 @@ const detailRoutes: [RegExp, ConsolePage][] = [
   [/^\/admin\/manage-tournaments\/([^/#]+)\/roster$/, "admin-roster"],
   [/^\/admin\/manage-tournaments\/([^/#]+)\/teams$/, "admin-teams"],
   [/^\/admin\/manage-tournaments\/([^/#]+)\/audit$/, "admin-audit"],
+  [/^\/admin\/manage-tournaments\/([^/#]+)\/organizers$/, "admin-organizers"],
   [/^\/admin\/tournaments\/([^/#]+)$/, "deadlines"],
 ];
 
@@ -823,6 +825,9 @@ function Console({ user, route, navigate, logout }: {
         ) : page === "organizer-teams" || page === "admin-teams" ? (
           loading ? <p role="status">Loading tournament access…</p> : id &&
             <StaffTeams key={id} tournament={staffTournament} backPath={staffSettingsPath(id)} admin={user.admin} />
+        ) : page === "admin-organizers" ? (
+          loading ? <p role="status">Loading tournament access…</p> : id &&
+            <OrganizerAssignments key={id} tournament={staffTournament} backPath={staffSettingsPath(id)} />
         ) : page === "match" ? (
           id && <MatchResult key={id} matchId={id} />
         ) : page === "replay" ? (

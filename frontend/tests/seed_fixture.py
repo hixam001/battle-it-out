@@ -23,7 +23,7 @@ def main():
     from backend.registration import registration
     from backend.submission_registry import registry
     from backend.tournaments import tournaments
-    from backend.webapp.models import OrganizerAssignment
+    from backend.webapp.models import Identity, OrganizerAssignment
     from backend.webapp.tests import ADM, BOT, FeatureAPI, verdict
     from backend.work_queue import jobs
 
@@ -171,6 +171,8 @@ def main():
                                              idempotency_key=f'fixture-{team}', deadline_at=fixture.now - 1800,
                                              now=fixture.clock)
                 registry.record_verdict(stored, registry.claim_check(stored, submission['id']), verdict(BOT))
+            relief = get_user_model().objects.create_user('relief-organizer', password='test-fixture-passphrase')
+            Identity.objects.create(user=relief, role='organizer')
             fixture.make_cup('zz-team-archive', fixture.now - 3600, fixture.now - 1800)
             fixture.register('zz-team-archive', [('a', 'retiring-team')])
             with fixture.rt.tournaments.store.transaction() as data:

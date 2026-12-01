@@ -6,6 +6,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- **Organizer assignment screen (BIO-406, CN-147)** lets Admins assign and
+  revoke tournament Organizers in the console.
+
 - **Account deletion (BIO-608, CN-146)** queues a participant's request while
   their team competes, transfers captaincy and removes personal records while
   keeping results.

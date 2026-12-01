@@ -60,6 +60,21 @@ def list_assignments(request, tid):
                     'next_offset': offset + limit if len(items) > limit else None})
 
 
+@api_view(['GET'])
+def organizers(request):
+    """Accounts an Admin may assign: active, provisioned Organizers. Not the proposed user directory (CN-026)."""
+    require_admin(request.user)
+    query = request.query_params
+    if set(query) - {'limit', 'offset'} or any(len(query.getlist(key)) != 1 for key in query):
+        raise ValidationError('Unsupported or repeated Organizer query parameters.')
+    limit = _number(query, 'limit', 50, 1, 200)
+    offset = _number(query, 'offset', 0, 0, 2_147_483_647)
+    accounts = get_user_model().objects.filter(is_active=True, is_superuser=False, identity__role='organizer')
+    items = list(accounts.order_by('username', 'pk')[offset:offset + limit + 1])
+    return private({'items': [{'id': str(user.pk), 'username': user.username} for user in items[:limit]],
+                    'next_offset': offset + limit if len(items) > limit else None})
+
+
 def record_id(value):
     if not isinstance(value, str) or not re.fullmatch(r'[1-9][0-9]{0,18}', value) or int(value) > 2**63 - 1:
         return None

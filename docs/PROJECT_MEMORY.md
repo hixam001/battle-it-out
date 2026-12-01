@@ -22,6 +22,8 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-406 / CN-147 adds the Admin Organizer assignment screen and
+  `/admin/organizers/`. PR #154 (CN-146) merged into `main`.
 - BIO-608 / CN-146 adds participant account deletion with the screen and the
   `process_account_deletions` command. DEC-07 cases are held.
   PR #153 (CN-145) merged into `main` after its hosted checks passed.
@@ -801,8 +803,9 @@ Organizer creation would record an explicit assignment; revocation would
 remove creator access and role restoration would not revive old assignments.
 CN-139 implements current creator scope in the shared libraries. CN-140
 implements Admin assignment administration and tournament access revisions.
-Global role administration, the role-removal cascade, deletion cleanup, a
-console screen and the last-Admin policy remain open.
+The assignment console screen was added in CN-147. Global role administration,
+the role-removal cascade, deletion cleanup and the last-Admin policy remain
+open.
 
 BIO-406 documentation verification on 2026-11-26: JSON examples, local links,
 unique method/path pairs (seven new routes), 14 unique planned TC-07 cases,
@@ -2720,3 +2723,8 @@ All 233 Django tests (web acceptance skipped), 820 backend unit cases on Python
 3.15.2 with 48 expected integration skips, the production build and 38 Chromium
 cases passed. SRD-065 and SRD-066 are DONE and SRD-067 PARTIAL. The 39 open
 items and nine categories remain.
+
+## CN-147 continuation evidence
+
+All Django tests, the production build and 39 Chromium cases passed with the
+assignment screen. The 39 open items and nine categories remain.

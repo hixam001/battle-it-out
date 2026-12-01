@@ -136,6 +136,7 @@ Canonical paths use a trailing slash, except the CSV export.
 | PATCH | `/tournaments/{id}/roster/{entry_id}/` | Current staff, exact roster entry version and registration lock |
 | GET/POST | `/tournaments/{id}/invitation-codes/` | Current staff list metadata or issue initial codes for selected roster entries |
 | POST | `/tournaments/{id}/invitation-codes/{code_id}/revoke/`, `/replace/` | Admin only with session CSRF, confirmation and reason |
+| GET | `/admin/organizers/` | Admin-only list of active Organizer accounts for assignment |
 | GET/POST/DELETE | `/me/deletion-request/` | Participant: show, request and cancel account deletion |
 | GET | `/dependencies/` | Public curated dependency names, versions and hashes |
 | GET | `/tournaments/{id}/live/` | Authoritative match metadata and allowlisted numeric latest boards; authorization on every poll; archived returns 410 |

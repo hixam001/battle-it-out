@@ -1651,3 +1651,14 @@ Decisions from the owner that change or narrow what the requirement documents (P
   command runs. The response carries no `execute_after`.
 - Not built: a deployed schedule for the command, an Admin screen for held
   requests, staff account deletion and permanent tournament deletion.
+
+## CN-147 — Organizer assignment screen (2026-12-01)
+
+- **BIO-406:** Admins manage a tournament's Organizers at
+  `/admin/manage-tournaments/{id}/organizers`, with the CN-140 revision checks,
+  reason and confirmation.
+- `GET /api/v1/admin/organizers/` is a new Admin-only list of active
+  provisioned Organizer accounts (ID and username). It exists so the screen can
+  offer a choice. It is not the proposed CN-026 user directory and exposes no
+  contact data.
+- Revoked history, account provisioning and role changes are not on this screen.
