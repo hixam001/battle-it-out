@@ -1859,3 +1859,42 @@ test("network users are offered the deployed source when its address is set", as
   expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(24);
   await page.screenshot({ path: test.info().outputPath("source-link-mobile.png") });
 });
+
+test("an Organizer runs the qualification draw once and members see it", async ({ page, browser, useSession }) => {
+  await useSession(page, "organizer");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/organizer/tournaments/tie-fixture/rounds");
+  const panel = page.getByRole("region", { name: "Qualification draw" });
+  const run = panel.getByRole("button", { name: "Run qualification draw" });
+  await expect(run).toBeDisabled();
+  await panel.getByRole("checkbox", { name: "TIE-ONE (tie-one)" }).check();
+  await panel.getByRole("checkbox", { name: "TIE-TWO (tie-two)" }).check();
+  await panel.getByRole("checkbox", { name: "TIE-THREE (tie-three)" }).check();
+  await panel.getByLabel("Free places").fill("3");
+  await expect(panel.getByRole("checkbox", { name: "Choose at least two tied teams and fewer places than teams" }))
+    .toBeDisabled();
+  await panel.getByLabel("Free places").fill("2");
+  await panel.getByRole("checkbox", { name: "Confirm one final draw of 2 places among 3 teams" }).check();
+  await run.click();
+  await expect(panel.getByRole("heading", { name: "Qualification draw" })).toBeFocused();
+  await expect(panel.getByText("3 tied teams drew for 2 places")).toBeVisible();
+  const through = (await panel.getByRole("definition").first().textContent())!;
+  expect(through.split(", ")).toHaveLength(2);
+  await expect(run).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: test.info().outputPath("qualification-mobile.png"), fullPage: true });
+  await page.reload();
+  await expect(panel.getByRole("definition").first()).toHaveText(through);
+
+  const member = await browser.newContext({ baseURL: test.info().project.use.baseURL });
+  try {
+    const captain = await member.newPage();
+    await useSession(captain, "captain-a");
+    await captain.goto("/participant/tournaments/tie-fixture/bracket");
+    const result = captain.getByRole("region", { name: "Qualification draw" });
+    await expect(result.getByRole("definition").first()).toHaveText(through);
+    await expect(captain.getByRole("button", { name: "Run qualification draw" })).toHaveCount(0);
+  } finally {
+    await member.close();
+  }
+});

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "./api";
+import { QualificationControls } from "./qualification-draw";
 
 type Tournament = { id: string; name: string; status: string; deadlines: { submission: number } };
 type Pool = { id: string; maps: { play: string[]; tiebreak_normal: string[]; tiebreak_final: string[] } };
@@ -127,6 +128,8 @@ function TournamentRounds({ tournament }: { tournament: Tournament }) {
               {pool && <p>Play: {pool.maps.play.join(", ")}. Normal tie-break: {pool.maps.tiebreak_normal.join(", ")}.
                 Final tie-breaks: {pool.maps.tiebreak_final.join(", ")}.</p>}
             </section>
+            <QualificationControls tournamentId={tournament.id}
+              open={!data.bracket && tournament.status === "registration_open"} />
             {!data.bracket ? (
               <section className="panel">
                 <h2>Bracket draw</h2>

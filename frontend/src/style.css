@@ -926,6 +926,14 @@ textarea {
   padding-top: 1rem;
 }
 .notice-choice,
+.choice-list {
+  display: grid;
+  gap: 0.25rem;
+  border: 1px solid #dedee9;
+  border-radius: 4px;
+  padding: 0.75rem 1rem;
+  min-width: 0;
+}
 .review-confirm {
   display: flex;
   align-items: center;

@@ -115,6 +115,7 @@ ROUTES = {
     T + 'dispute-notices/': (MEMBER, {'GET': None}),
     T + 'bracket/': (MEMBER, {'GET': None}),
     T + 'bracket/generate/': (STAFF, {'POST': {'confirm': True}}),
+    T + 'qualification-draw/': (MEMBER, {'GET': None, 'POST': {'teams': ['ta', 'tb'], 'slots': 1, 'confirm': True}}),
     T + 'map-pool/': (STAFF, {'GET': None, 'PUT': {**VERSION, 'map_pool_id': 'pool'}}),
     T + 'rounds/<int:round_number>/start/': (STAFF, {'POST': {'confirm': True, 'idempotency_key': 'matrix'}}),
 }
@@ -123,6 +124,7 @@ METHOD_ACCESS = {
     (T, 'PATCH'): STAFF,
     (T, 'DELETE'): TOURNAMENT_ADMIN,
     (T + 'organizer-assignments/', 'POST'): TOURNAMENT_ADMIN,
+    (T + 'qualification-draw/', 'POST'): STAFF,
     (T + 'teams/<str:team>/', 'DELETE'): STAFF,
 }
 EXTRA_METHODS = {

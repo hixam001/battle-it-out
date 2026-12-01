@@ -884,6 +884,18 @@ HTTP checks cover order, both page ends, refused parameters and team scope. The
 browser moves between pages using a rewritten first response; no test creates
 more than one page of real disputes.
 
+### Qualification draw (BIO-303 / CN-173)
+
+Library checks cover one draw per tournament, a repeated identical request, a
+refused different one, who may draw and see it, the open-registration and
+pinned-versions rules, invalid input, audit and every team being selectable. A
+scheduler case checks that unselected tied teams are left out of the pins and the
+bracket. HTTP checks cover roles, the member view and invalid requests. The
+browser runs a draw at phone width and reads it as a member; both states are in
+the accessibility and keyboard checks. TC-05's draw step is covered here. The
+method gives no way to prove the choice was not repeated before it was stored;
+the record and audit entry are what make it reviewable.
+
 ### Password reset (BIO-508 / CN-172)
 
 HTTP checks cover single use, expiry, forged and foreign tokens, ineligible

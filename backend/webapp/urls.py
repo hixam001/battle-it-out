@@ -8,6 +8,7 @@ from . import views as V
 from . import tournament_archive
 from . import tournament_lifecycle
 from . import deadlines
+from . import qualification
 from . import audit
 from . import roster
 from . import match_logs
@@ -81,6 +82,7 @@ urlpatterns = [
     path('api/v1/tournaments/<str:tid>/dispute-notices/', V.dispute_notices),
     path('api/v1/tournaments/<str:tid>/bracket/', results.bracket),
     path('api/v1/tournaments/<str:tid>/bracket/generate/', round_actions.generate),
+    path('api/v1/tournaments/<str:tid>/qualification-draw/', qualification.qualification_draw),
     path('api/v1/tournaments/<str:tid>/map-pool/', round_actions.map_pool),
     path('api/v1/tournaments/<str:tid>/rounds/<int:round_number>/start/', round_actions.start),
     path('api/v1/matches/<str:mid>/', results.match_detail),

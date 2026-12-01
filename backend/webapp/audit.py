@@ -26,7 +26,7 @@ ORGANIZER_FEATURE_ACTIONS = (*DISPUTE_ACTIONS, 'submission_history_read', 'submi
 SERIES_ACTIONS = frozenset({'created', 'in_progress', 'game_finished', 'paused', 'tiebreak_game',
                             'coin_flip', 'completed'})
 DETAIL_TOKENS = {
-    'tournament': ('from', 'to', 'status', 'deadline_type', 'setting'),
+    'tournament': ('from', 'to', 'status', 'deadline_type', 'setting', 'draw_id'),
     'registration': ('team',),
     'submissions': ('submission_id', 'team_id', 'status', 'role'),
     'notifications': ('event_type', 'announcement_id'),

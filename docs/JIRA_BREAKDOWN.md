@@ -10,7 +10,7 @@ PRD §10 and PROJECT_PLAN §6 define the tasks of BIO-EPIC-00 to BIO-EPIC-03 and
 ## How to read this
 
 - **Covers** lists requirement IDs (`SRD-nnn`, `BIO-REQ-nn`, `BIO-NFR-nn`) of `REQUIREMENTS_COVERAGE.md`, and the test cases of `TEST_PLAN.md`. A requirement is closed only when its row in the coverage matrix says so.
-- **State today** records repository evidence. The table has 59 proposed keys, with 24 locally implemented scopes and 35 open items:
+- **State today** records repository evidence. The table has 59 proposed keys, with 25 locally implemented scopes and 34 open items:
   - **Library done**: the rules exist as a tested library with JSON-file stores (`backend/...`, named by its change notice). What remains is the layer around it. It is not accepted by the owner or reviewed independently.
   - **Not started**: no code exists.
   - **Owner first**: an open decision (`DEC-nn`) must be answered before the task can be finished. Nothing is invented here; the default in force is named where one exists.
@@ -26,7 +26,7 @@ These keep their original keys. They are listed because later epics wait for the
 |---|---|---|---|
 | BIO-204 | Benchmark the limits on target hardware and publish the fixed numbers | Interim profile and repeatable local control command with runtime and usage evidence (CN-005/087) | Approved target hardware, representative bots and maps, and DEC-04 sign-off |
 | BIO-203 | Independent review of the sandbox (SR-06) | Self-review only | A reviewer outside the project |
-| BIO-303 | The qualification cutoff draw (SRD-027) | House bots closed: none is placed (CN-168). The draw is decided (CN-169) and not built | Implementation |
+| BIO-303 | The qualification cutoff draw (SRD-027) | **Implemented locally (CN-168/173):** no house bot is placed; staff-recorded one-time draw with a secure random source, shown to members and audited | |
 | BIO-304 | Re-verify the pinned map pool before each round | **Implemented (CN-080/104/109):** round start and the configured worker check stored map pins. Damaged catalogues give structured failures, and the worker verifies the configured Java JAR digest. The real tournament and map cases passed with no skips | Production JAR configuration is tracked in BIO-804 |
 | BIO-306 | New random seed on a retry (TC-04); a real Admin alert channel | Seed is not controllable in the engine; alert is a function | Engine change or an accepted waiver; BIO-409 for the channel |
 | BIO-305 | Replay endpoint, object storage, player | Vault (CN-012) and private download (BIO-605 / CN-032); object storage and player open | BIO-408, DEC-10 |

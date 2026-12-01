@@ -37,7 +37,7 @@ The docs describe the mechanism but do not state a positioning claim, so none is
 - Registration and submission deadlines are independent. Admin can extend either, including after it passes. Deadlines must be shown with their timezone.
 - Matches run sequentially. An Organizer starts each round; the system queues matches, records results and replays, and advances winners exactly once.
 - Bracket: single elimination, random pairings, automatic byes (human teams get bye priority; house bots may fill gaps but can never advance or win).
-- Ties: a normal-stage tie runs one predefined tie-break map; a final tie runs three, in order; a remaining tie is settled by a logged, publicly displayed 50/50 digital coin flip with no rerolls. A qualification-cutoff tie is settled by an automatic random draw.
+- Ties: a normal-stage tie runs one predefined tie-break map; a final tie runs three, in order; a remaining tie is settled by a logged, publicly displayed 50/50 digital coin flip with no rerolls. A qualification-cutoff tie is settled by an automatic random draw that staff record once (CN-173).
 - Bot crash, timeout, or instruction-limit violation is an automatic loss with no rematch. An engine or platform failure restarts the match with the same map and bot versions and a new seed, up to 10 times, then alerts the Admin.
 - Replays are kept until the tournament is archived, then deleted for everyone, Admin included. Results, brackets, standings, and match history remain visible to authenticated users until permanent deletion.
 - Dashboard notifications are mandatory. Email is optional per participant.
@@ -63,7 +63,7 @@ Explicitly undecided (`[DECIDE]`, do not assume):
 - dispute appeals;
 - hosting, email provider and object-storage provider.
 
-Taken on the assistant's recommendation (CN-169, owner may overrule): no house bot is placed; the qualification draw method; password reset by emailed link; retention periods and recovery targets; no dispute appeals at launch.
+Taken on the assistant's recommendation (CN-169, owner may overrule): no house bot is placed; the qualification draw method (now built); password reset by emailed link; retention periods and recovery targets; no dispute appeals at launch.
 
 Out of scope for the first release: additional languages, multi-file submissions, custom environments, public anonymous results, live streaming, advanced analytics, dispute workflow.
 

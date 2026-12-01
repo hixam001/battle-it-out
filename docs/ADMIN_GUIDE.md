@@ -147,7 +147,7 @@ worker jobs along with pending, sending, sent, failed and skipped email.
 
 ### 5.3 Ties
 
-You do not decide ties. Normal ties use one tie-break map, finals use three in order, then a public 50/50 coin flip with no rerolls; qualification-cutoff ties use an automatic random draw after scores and slots are final. All are logged and shown. The qualification draw's exact inputs and randomness audit are `[DECIDE]` (DEC-14), and the house-bot placement algorithm is `[DECIDE]` (DEC-06).
+You do not decide ties. Normal ties use one tie-break map, finals use three in order, then a public 50/50 coin flip with no rerolls; qualification-cutoff ties use an automatic random draw after scores and slots are final. All are logged and shown. There is no qualification stage: when teams are tied for the last places, staff record the tied teams and free places once on **Manage rounds** and the system draws (CN-173); it is never repeated. No house bot is placed (CN-168).
 
 ## 6. Archive, deletion and restore
 

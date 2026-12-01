@@ -43,6 +43,10 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- **Qualification draw (BIO-303, CN-173):** staff record tied teams and free
+  places once; the system draws, shows and audits the result and leaves the
+  others out of the bracket.
+
 - **Password reset (BIO-508, CN-172):** participants set a new password with a
   single-use emailed link; it also completes a pending verification.
 
