@@ -1,0 +1,14 @@
+# Reviewable template, not an installed unit. Adapt the user, paths and environment file.
+[Unit]
+Description=Battle It Out account deletion processing
+After=network.target
+
+[Service]
+Type=oneshot
+User=bio
+Group=bio
+WorkingDirectory=/opt/battle-it-out
+# The same BIO_WEB_*, BIO_PG* and BIO_DATA_DIR settings as the web process, readable only by this account.
+EnvironmentFile=/etc/battle-it-out/web.env
+ExecStart=/opt/battle-it-out/backend/.venvs/web/bin/python backend/webapp/manage.py process_account_deletions
+UMask=0077

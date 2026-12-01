@@ -6,6 +6,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- **Account operations runbook (BIO-805, CN-149)** with deletion timer
+  templates and a command that reapplies deletions after a restore.
+
 - **Accessibility regression checks (BIO-708, CN-148)** scan the account, team
   and assignment screens in the browser suite.
 

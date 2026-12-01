@@ -1,0 +1,11 @@
+# Reviewable template, not an installed unit. The interval is also the longest time an eligible request can
+# still be cancelled; choose it with the owner.
+[Unit]
+Description=Run Battle It Out account deletion processing daily
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+
+[Install]
+WantedBy=timers.target

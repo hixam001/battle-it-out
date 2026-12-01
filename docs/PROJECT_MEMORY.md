@@ -22,6 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-805 / CN-149 adds account operations to the runbook, deletion timer
+  templates and `reapply_account_deletion`. DEC-07 now blocks deletion for any
+  captain without a successor once a roster is locked.
 - BIO-708 / CN-148 adds axe-core checks for the new screens to the browser
   suite (`frontend/tests/z-accessibility.spec.ts`).
 - BIO-406 / CN-147 adds the Admin Organizer assignment screen and
@@ -2737,3 +2740,9 @@ The production build and all 41 Chromium cases passed, including two new
 accessibility cases covering 17 states at two widths. They failed on three
 states when the sign-in error colour fix was reverted. Manual accessibility
 work and the 39 open items remain.
+
+## CN-149 continuation evidence
+
+All Django tests passed. The deletion unit templates passed
+`systemd-analyze verify` with local paths, and the processor ran against a
+fresh disposable database. No unit was installed. The 39 open items remain.

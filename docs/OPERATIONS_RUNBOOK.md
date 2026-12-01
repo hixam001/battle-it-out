@@ -89,6 +89,45 @@ log**. Confirm one result per game and one advancement per winner.
    provider remediation belongs to the approved adapter owner. Record whether
    the Admin received the alert and whether dashboard notices stayed readable.
 
+## Registration and verification problems
+
+| Signal | Meaning | Action |
+| --- | --- | --- |
+| `422 ROSTER_MISMATCH` | The email and code do not match the roster. Nothing is consumed. | Check the official roster entry. An Admin replaces a lost code. |
+| `409` about an existing account | The email already has an account and its password was not confirmed, or it is a staff or suspended account. | The participant enters that account's password. Password recovery is not built. |
+| `409` about a used or revoked code | Another account claimed it, or it was revoked. | Check the roster entry and the registration audit. There is no tool to reset a pending claim. |
+| `410` | Registration is closed, or the link is older than 48 hours. | An Admin extends the deadline, or the participant registers again with the same password. |
+| `429` | Too many failures for the email, account or connection address. | Wait for the 15-minute window. Behind a proxy, confirm the web process sees real client addresses. |
+| `verification_delivery` is `failed` or `unavailable` | The account is pending and no email left. | Fix the sender, or print a link for that official address. |
+
+```bash
+backend/.venvs/web/bin/python backend/webapp/manage.py verification_link \
+  participant@example.org --reason 'Delivery failed; sent by the Organizer'
+```
+
+Treat the printed link as a secret and send it only to the official address.
+
+## Account deletion processing
+
+Run the processor with the web process's environment and data directory. The
+[service](../backend/webapp/battle-it-out-account-deletions.service) and
+[timer](../backend/webapp/battle-it-out-account-deletions.timer) files are
+reviewable templates; nothing is installed. Execution cannot be undone, and an
+eligible request can be cancelled only until a run picks it up.
+
+```bash
+backend/.venvs/web/bin/python backend/webapp/manage.py process_account_deletions
+```
+
+1. Record the printed counts. A non-zero exit means a request failed. Check the
+   web database, roster and notification stores, then run it again; completed
+   steps are not repeated.
+2. **Queued** requests wait for elimination or the end of the tournament.
+3. **Held** requests are captains with no other verified member
+   (`held_user_ids`). A new member can be added only while that tournament's
+   roster is editable and before its registration deadline. After that the
+   request stays held until the owner decides DEC-07. Tell the participant.
+
 ## Deadline change request
 
 1. Record the tournament ID, the deadline type, current and requested times
@@ -230,7 +269,20 @@ reviewed cutover.
    index. Keep artifact access disabled until state and retention reconcile.
    Reconcile deliveries already handed off since the snapshot before enabling
    a sender.
-5. Record elapsed recovery time, snapshot age, what was lost and the results
+5. Reapply what happened after the snapshot before opening the restored system:
+   account deletions, team deletions or restores, Organizer revocations and
+   invitation revocations. A restore brings deleted personal data back. From the
+   newer system or its protected audit export, collect the `account_deleted`
+   user IDs, then queue and execute each one on the restored copy (CN-149).
+
+   ```bash
+   backend/.venvs/web/bin/python backend/webapp/manage.py reapply_account_deletion \
+     USER_ID --reason 'Deleted after the restored snapshot'
+   backend/.venvs/web/bin/python backend/webapp/manage.py process_account_deletions
+   ```
+
+   If no newer record exists, treat the list of deletions as lost and escalate.
+6. Record elapsed recovery time, snapshot age, what was lost and the results
    of the checks. Preserve failed staging state for diagnosis. Rehearse from
    a fresh isolated target after a failure.
 
