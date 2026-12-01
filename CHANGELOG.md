@@ -6,6 +6,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Fixed
 
+- **Tournament list on a narrow phone (BIO-708, CN-174):** it keeps a readable
+  width at 320 pixels.
+
 - **Phone menu with a keyboard (BIO-708, CN-167):** a focused menu link is
   scrolled fully into view.
 

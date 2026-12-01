@@ -22,6 +22,7 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-708 / CN-174 gives the tournament list its own line below 420 pixels.
 - BIO-303 / CN-173 adds the qualification draw (SRD-027).
 - BIO-508 / CN-172 adds participant password reset by single-use link.
 - BIO-804 / CN-170 runs the web acceptance tournament in engine smoke.
