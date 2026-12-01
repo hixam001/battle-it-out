@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Current staff scope for the existing official roster operations."""
 import io
+import logging
 from datetime import UTC, datetime
 
 from django.conf import settings
@@ -18,6 +19,8 @@ from backend.tournaments import tournaments as T
 from . import domain as D
 from .delivery import hand_over
 from .views import body_fields, private
+
+logger = logging.getLogger(__name__)
 
 
 class RosterTooLarge(APIException):
@@ -146,13 +149,19 @@ def deliver_codes(tid, issued):
     """After the codes are stored, hand each to the configured sender and note the outcome on its response item."""
     if not settings.BIO_INVITATION_SENDER or not issued:
         return
-    rt = D.runtime()
-    entries = rt.registration.store.snapshot()['tournaments'][tid]['entries']
-    deadline = rt.tournaments.store.snapshot()['tournaments'][tid]['deadlines'][T.REGISTRATION]
-    expires_at = datetime.fromtimestamp(deadline, UTC).isoformat().replace('+00:00', 'Z')
-    for item, entry_id in issued:
-        item['delivery'] = hand_over(settings.BIO_INVITATION_SENDER, email=entries[entry_id]['email'],
-                                     tournament_id=tid, code=item['code'], expires_at=expires_at)
+    for item, _ in issued:
+        item['delivery'] = 'failed'
+    try:
+        rt = D.runtime()
+        entries = rt.registration.store.snapshot()['tournaments'][tid]['entries']
+        deadline = rt.tournaments.store.snapshot()['tournaments'][tid]['deadlines'][T.REGISTRATION]
+        expires_at = datetime.fromtimestamp(deadline, UTC).isoformat().replace('+00:00', 'Z')
+        for item, entry_id in issued:
+            item['delivery'] = hand_over(settings.BIO_INVITATION_SENDER, email=entries[entry_id]['email'],
+                                         tournament_id=tid, code=item['code'], expires_at=expires_at)
+    except Exception as exc:
+        # This response holds the only plaintext copy of codes already stored; it must still be returned.
+        logger.error('Invitation delivery stopped: %s', type(exc).__name__)
 
 
 @api_view(['POST'])

@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Role-scoped roster import, correction and exclusion reports."""
 import json
+from unittest import mock
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, override_settings
@@ -8,6 +9,7 @@ from django.test import Client, TestCase, override_settings
 from backend.registration import registration as G
 from backend.tournaments import tournaments as T
 from . import delivery
+from . import roster as roster_views
 from . import tests as fixtures
 from .models import OrganizerAssignment
 
@@ -196,6 +198,19 @@ class RosterAPI(TestCase):
         self.assertNotIn(failed.json()['code'], '\n'.join(logs.output))
         self.assertNotIn('new@uni.edu', '\n'.join(logs.output))
         G.claim(self.rt.registration, 'editing', 'new@uni.edu', failed.json()['code'], 'delivered-later',
+                now=lambda: self.now - 4000)
+
+    def test_a_failure_while_preparing_delivery_still_returns_the_new_code(self):
+        SENT.clear()
+        admin = self.session(self.admin)
+        with override_settings(BIO_INVITATION_SENDER=__name__ + '.record_sender'), \
+                mock.patch.object(roster_views, 'datetime') as broken_clock, \
+                self.assertLogs(roster_views.logger, 'ERROR') as logs:
+            broken_clock.fromtimestamp.side_effect = OverflowError('fixture')
+            _, issued = self.issue_invitation(admin)
+        self.assertEqual((issued['delivery'], SENT), ('failed', []))
+        self.assertNotIn(issued['code'], '\n'.join(logs.output))
+        G.claim(self.rt.registration, 'editing', 'new@uni.edu', issued['code'], 'kept-code',
                 now=lambda: self.now - 4000)
 
     def test_initial_issuance_is_scoped_and_only_issued_once(self):
