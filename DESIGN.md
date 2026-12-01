@@ -31,6 +31,10 @@ focus target (CN-119). Source/protocol details do
 not appear in public workflows except upload constraints that affect participant
 choices. The initial UI is browser-tested, not a formal accessibility audit.
 
+Sign-in, registration and email verification share one narrow dark card. Each
+page has one heading and one primary action, and a finished form is replaced by
+its outcome with focus on the new heading.
+
 The console and public page let keyboard users skip directly to main content.
 Direct links to restricted screens explain the required access and offer a
 dashboard link. API error messages can include the server request ID for support.

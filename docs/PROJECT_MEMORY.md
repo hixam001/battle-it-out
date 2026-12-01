@@ -22,6 +22,8 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-702 / CN-142 adds the `/register` and `/verify-email` screens.
+  PR #149 (CN-141) merged into `main` at `a23c431` after its hosted checks passed.
 - BIO-405 / BIO-502 / CN-141 adds public registration and email verification
   endpoints. PR #148 (CN-140) merged into `main` at `16b3cfa`.
 - BIO-406 / CN-140 adds Admin Organizer assignment routes with revisions and audit.
@@ -625,8 +627,8 @@ configuration remain BIO-804 work.
    on-demand full hosted integration on the locked Ubuntu/Python matrix.
    CN-087 supplies a local control command and verified usage report.
    Representative bots, maps and an approved target worker remain needed.
-4. **Registration/submissions:** registration and verification screens and
-   invitation and verification-link delivery (endpoints added in CN-141); remaining registration API contracts; locked-entry
+4. **Registration/submissions:** invitation and verification-link delivery
+   (endpoints added in CN-141, screens in CN-142); remaining registration API contracts; locked-entry
    Admin exception; team size/name/captain policy, source retention/deletion,
    approved upload/version/limiter caps and manual-activation decision. HTTP
    upload/history/source/bundle delivery and queued checks now exist and use the
@@ -2666,3 +2668,12 @@ PostgreSQL 18.7 cluster. The registration race test passed five of five runs
 and failed five of five with the advisory lock removed. The backend library
 result is in the handoff. Registration screens, a provider and recovery remain.
 The 39 open items, nine backlog categories and 91 requirement statuses remain.
+
+## CN-142 continuation evidence
+
+BIO-702 adds the registration and verification screens in
+`frontend/src/account.tsx`. All 36 Chromium cases passed locally against a
+disposable PostgreSQL database, and the production build passed. Screenshots at
+390 and 1280 pixels were reviewed; they exposed low-contrast sign-in error
+text, now fixed and asserted. The 39 open items, nine categories and 91
+requirement statuses remain.

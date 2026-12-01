@@ -2,6 +2,9 @@ import { test as base, expect } from "@playwright/test";
 import type { BrowserContext, Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
+import { execFile } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 
 type UseSession = (page: Page, username: string) => Promise<void>;
 type Cookies = Awaited<ReturnType<BrowserContext["cookies"]>>;
@@ -75,7 +78,7 @@ test("participant signs in, sees recorded analytics and opens a match dispute", 
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/#console");
-  await page.getByLabel("Username", { exact: true }).fill("captain-a");
+  await page.getByLabel("Email or username", { exact: true }).fill("captain-a");
   await page
     .getByLabel("Password", { exact: true })
     .fill("test-fixture-passphrase");
@@ -248,14 +251,14 @@ test("participant sees tournament notices and manages a private inbox on mobile"
   await page.goto("/");
   await page.getByRole("link", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL("/login");
-  await page.getByRole("textbox", { name: "Username", exact: true }).waitFor();
+  await page.getByRole("textbox", { name: "Email or username", exact: true }).waitFor();
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await page.screenshot({ path: test.info().outputPath("sign-in-desktop.png"), fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: test.info().outputPath("sign-in-mobile.png"), fullPage: true });
   await page.setViewportSize({ width: 1280, height: 720 });
-  await page.getByLabel("Username", { exact: true }).fill("captain-a");
+  await page.getByLabel("Email or username", { exact: true }).fill("captain-a");
   await page.getByLabel("Password", { exact: true }).fill("test-fixture-passphrase");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL("/dashboard");
@@ -312,7 +315,7 @@ test("participant sees tournament notices and manages a private inbox on mobile"
 
   const other = await browser.newPage();
   await other.goto(new URL("/notifications", page.url()).href);
-  await other.getByLabel("Username", { exact: true }).fill("captain-b");
+  await other.getByLabel("Email or username", { exact: true }).fill("captain-b");
   await other.getByLabel("Password", { exact: true }).fill("test-fixture-passphrase");
   await other.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(other.getByText("Fixture notice 22")).toHaveCount(0);
@@ -338,7 +341,7 @@ test("participant sees tournament notices and manages a private inbox on mobile"
 
 test("notifications deep link keeps unlinked accounts out of the personal feed", async ({ page }) => {
   await page.goto("/notifications");
-  await page.getByLabel("Username", { exact: true }).fill("outsider");
+  await page.getByLabel("Email or username", { exact: true }).fill("outsider");
   await page.getByLabel("Password", { exact: true }).fill("test-fixture-passphrase");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByRole("alert")).toHaveText(
@@ -385,7 +388,7 @@ test("private console opens by keyboard and guards a direct Operations link", as
     if (new URL(request.url()).pathname === "/api/v1/admin/operations/") adminRequests.push(request.url());
   });
   await page.goto("/#operations");
-  await page.getByLabel("Username", { exact: true }).fill("captain-a");
+  await page.getByLabel("Email or username", { exact: true }).fill("captain-a");
   await page.getByLabel("Password", { exact: true }).fill("test-fixture-passphrase");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByRole("alert")).toHaveText("Admin access is required to open Operations.");
@@ -453,7 +456,7 @@ test("console navigation reveals the current section and moves keyboard focus to
 
 test("a failed API request shows its server request ID with the message", async ({ page }) => {
   await page.goto("/login");
-  await page.getByLabel("Username", { exact: true }).fill("captain-a");
+  await page.getByLabel("Email or username", { exact: true }).fill("captain-a");
   await page.getByLabel("Password", { exact: true }).fill("incorrect-test-password");
   const failedLogin = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/v1/auth/login/");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
@@ -462,12 +465,13 @@ test("a failed API request shows its server request ID with the message", async 
   const requestId = response.headers()["x-request-id"];
   expect(requestId).toMatch(/^req_[0-9a-f]{32}$/);
   await expect(page.getByRole("alert")).toHaveText(`Invalid username or password. Request ID ${requestId}.`);
+  await expect(page.getByRole("alert")).toHaveCSS("color", "rgb(139, 48, 42)");
   await expect(page).toHaveURL("/login");
 });
 
 test("team and submission deep links show the selected roster and current deadline", async ({ page }) => {
   await page.goto("/participant/team");
-  await page.getByLabel("Username", { exact: true }).fill("captain-b");
+  await page.getByLabel("Email or username", { exact: true }).fill("captain-b");
   await page.getByLabel("Password", { exact: true }).fill("test-fixture-passphrase");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByRole("heading", { name: "My team", exact: true })).toBeVisible();
@@ -1448,4 +1452,87 @@ test("Admin creates, edits, directly approves and opens a tournament", async ({ 
   await page.goto(`${list}/new`);
   await expect(page.getByRole("alert")).toHaveText("Admin access is required to manage tournaments here.");
   await expect(page.getByRole("button", { name: "Create draft" })).toHaveCount(0);
+});
+
+test("a rostered participant registers with an invitation, verifies and signs in", async ({
+  page, browser, useSession,
+}) => {
+  const staff = await browser.newContext({ baseURL: test.info().project.use.baseURL });
+  let code = "";
+  try {
+    const admin = await staff.newPage();
+    await useSession(admin, "admin");
+    const csrf = (await (await admin.request.get("/api/v1/auth/session/")).json()).csrf;
+    const send = async (path: string, data: object) => {
+      const response = await admin.request.post(path, {
+        data, headers: { "X-CSRFToken": csrf, "Idempotency-Key": crypto.randomUUID() },
+      });
+      expect(response.ok(), `${path}: ${await response.text()}`).toBe(true);
+      return response.json();
+    };
+    const days = (count: number) => new Date(Date.now() + count * 86_400_000).toISOString();
+    const cup = await send("/api/v1/tournaments/", {
+      name: "Signup browser fixture", description: "", registration_deadline: days(2), submission_deadline: days(3),
+    });
+    const root = `/api/v1/tournaments/${cup.id}`;
+    const approved = await send(`${root}/approve/`, { confirm: true, expected_version: cup.version });
+    await send(`${root}/open-registration/`, { expected_version: approved.version });
+    await send(`${root}/roster/import/`, { rows: [
+      { email: "signup@uni.edu", team_key: "signup-team", team_name: "Signup Team", member_number: 1, role: "captain" },
+    ] });
+    const roster = await (await admin.request.get(`${root}/roster/`)).json();
+    code = (await send(`${root}/invitation-codes/`, { roster_entry_ids: [roster.items[0].id] })).issued[0].code;
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    await page.getByRole("link", { name: "Register with an invitation" }).click();
+    await expect(page).toHaveURL("/register");
+    await page.goto(`/register?tournament=${cup.id}`);
+    await expect(page.getByLabel("Tournament ID")).toHaveValue(cup.id);
+    await page.getByLabel("Official email").fill("Signup@uni.edu");
+    await page.getByLabel("Invitation code").fill("AAAAA-AAAAA-AAAAA-AAAAA");
+    await page.getByLabel("Password", { exact: true }).fill("browser-signup-passphrase");
+    await page.getByLabel("Repeat password").fill("browser-signup-passphrasf");
+    const submit = page.getByRole("button", { name: "Register", exact: true });
+    await submit.click();
+    await expect(page.getByRole("alert")).toContainText("The passwords do not match.");
+    await page.getByLabel("Repeat password").fill("browser-signup-passphrase");
+    await submit.click();
+    await expect(page.getByRole("alert")).toContainText("The email and the invitation code do not match the roster.");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: test.info().outputPath("register-mobile.png"), fullPage: true });
+    await page.getByLabel("Invitation code").fill(code.toLowerCase());
+    await page.getByLabel("Invitation code").press("Enter");
+    const outcome = page.getByRole("heading", { name: "One step left." });
+    await expect(outcome).toBeFocused();
+    await expect(page.getByText("no verification email was sent")).toBeVisible();
+    await page.screenshot({ path: test.info().outputPath("register-pending-mobile.png"), fullPage: true });
+  } finally {
+    await staff.close();
+  }
+
+  // No email sender is configured, so the operator command supplies the link.
+  const { stdout } = await promisify(execFile)(
+    "backend/.venvs/web/bin/python",
+    ["backend/webapp/manage.py", "verification_link", "signup@uni.edu", "--reason", "Browser fixture delivery"],
+    { cwd: fileURLToPath(new URL("../..", import.meta.url)) },
+  );
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/verify-email");
+  await expect(page.getByRole("heading", { name: "Open your link." })).toBeVisible();
+  await page.goto(stdout.trim());
+  await page.getByLabel("Password", { exact: true }).fill("not-the-chosen-passphrase");
+  await page.getByRole("button", { name: "Verify email" }).click();
+  await expect(page.getByRole("alert")).toContainText("Enter the password chosen at registration.");
+  await page.screenshot({ path: test.info().outputPath("verify-desktop.png"), fullPage: true });
+  await page.getByLabel("Password", { exact: true }).fill("browser-signup-passphrase");
+  await page.getByRole("button", { name: "Verify email" }).click();
+  await expect(page.getByRole("heading", { name: "Email verified." })).toBeFocused();
+  await expect(page).toHaveURL("/verify-email");
+  await page.getByRole("link", { name: "Sign in" }).click();
+  await page.getByLabel("Email or username", { exact: true }).fill("Signup@uni.edu");
+  await page.getByLabel("Password", { exact: true }).fill("browser-signup-passphrase");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL("/dashboard");
+  await expect(page.getByRole("heading", { name: "Signup browser fixture" })).toBeVisible();
 });
