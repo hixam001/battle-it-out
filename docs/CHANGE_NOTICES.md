@@ -1932,3 +1932,17 @@ recommended, or the action is the owner's.
 - The 32 console routes passed at the new width without changes.
 - Not covered: text spacing, 200% text resize, focus obscuring and manual
   review.
+
+## CN-163 — Paged dispute queue (2026-12-01)
+
+- **BIO-404**, following the `limit` and `offset` standard decided in CN-154
+  (item 27). The dispute list returned the newest 200 and silently left older
+  ones out.
+- `GET /tournaments/{id}/disputes/` now takes `limit` and `offset`, refuses
+  other parameters and returns `next_offset`. The default page is 50, so a
+  client that sends nothing gets 50 rather than 200.
+- The Disputes screen shows **Older** and **Newer** when there is more than one
+  page. A new dispute returns to the first page.
+- The API contract no longer marks pagination as undecided.
+- Not paged: tournament, roster, invitation code and submission history lists.
+  Each returns everything. The three-item dashboard notice reads stay bounded.

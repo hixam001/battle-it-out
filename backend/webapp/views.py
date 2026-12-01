@@ -35,6 +35,7 @@ from backend.notifications import notifications as N
 from backend.tournaments import tournaments as T
 from . import attempts
 from . import domain as D
+from . import paging
 from . import results as Results
 from .models import AuditEvent, Dispute, DisputeEvent, Receipt, UserAccess
 
@@ -506,7 +507,9 @@ def dispute_notices(request, tid):
 def disputes(request, tid):
     who, record = D.tournament(request.user, tid)
     if request.method == 'GET':
-        return private({'items': [dispute_view(d) for d in visible_disputes(who, tid).order_by('-created_at')[:200]]})
+        limit, offset = paging.window(request)
+        found, following = paging.page(visible_disputes(who, tid).order_by('-created_at', '-pk'), limit, offset)
+        return private({'items': [dispute_view(d) for d in found], 'next_offset': following})
     body = body_fields(request, ('series_id', 'title', 'description'), ('series_id', 'title', 'description'))
     series = D.series_for(tid, text(body, 'series_id', 128))
     if who.role != 'participant' or not (who.team_ids & {series['team_a'], series['team_b']}):

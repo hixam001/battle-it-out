@@ -22,6 +22,7 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-404 / CN-163 pages the dispute queue with the `limit`/`offset` standard.
 - BIO-708 / CN-162 adds 320-pixel reflow checks and wraps long error messages.
 - BIO-707 / CN-161 adds the Admin accounts and roles screen over the CN-157 API.
 - BIO-708 / CN-160 extends the automated accessibility checks to 32 console
@@ -606,8 +607,8 @@ local BIO-604, BIO-613 and BIO-707 scopes. Production runtime approval and Java
 configuration remain BIO-804 work.
 
 1. **Backend foundation (epic 04):** full schema/migrations and replacement
-   of legacy JSON stores; pagination/global idempotency/concurrency, remaining
-   core routes and dependency readiness/production health monitoring;
+   of legacy JSON stores; paging the tournament, roster, code and submission
+   lists, global idempotency/concurrency, remaining core routes and dependency readiness/production health monitoring;
    verification email delivery, password recovery and the remaining account
    lifecycle (registration CN-141 and deletion CN-146 exist; the role screen
    is CN-161); unified permanent audit

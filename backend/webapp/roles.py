@@ -13,7 +13,7 @@ from rest_framework.parsers import JSONParser
 
 from . import assignment_store as A
 from .assignments import record_id, require_admin
-from .audit import _number
+from .paging import number
 from .models import AccountDeletion, AccountVerification, AuditEvent, Identity, OrganizerAssignment, UserAccess
 from .tournament_lifecycle import StateConflict, revision
 from .views import body_fields, mutate, private, text
@@ -69,8 +69,8 @@ def users(request):
     query = request.query_params
     if set(query) - {'limit', 'offset'} or any(len(query.getlist(key)) != 1 for key in query):
         raise ValidationError('Unsupported or repeated account query parameters.')
-    limit = _number(query, 'limit', 50, 1, 200)
-    offset = _number(query, 'offset', 0, 0, 2_147_483_647)
+    limit = number(query, 'limit', 50, 1, 200)
+    offset = number(query, 'offset', 0, 0, 2_147_483_647)
     found = list(get_user_model().objects.order_by('pk')[offset:offset + limit + 1])
     return private({'items': summaries(found[:limit]),
                     'next_offset': offset + limit if len(found) > limit else None})

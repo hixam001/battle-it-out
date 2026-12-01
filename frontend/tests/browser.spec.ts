@@ -1766,3 +1766,28 @@ test("Admin changes an account role and keeps the last Admin", async ({ page, br
     await other.close();
   }
 });
+
+test("the dispute queue pages to older reviews", async ({ page, useSession }) => {
+  await useSession(page, "organizer");
+  const requested: string[] = [];
+  // Fifty-one real disputes would be slow to seed, so the first page reports that another one follows.
+  await page.route("**/api/v1/tournaments/cup/disputes/?*", async (route) => {
+    const query = new URL(route.request().url()).searchParams;
+    requested.push(`${query.get("limit")}:${query.get("offset")}`);
+    const response = await route.fetch();
+    const body = await response.json();
+    await route.fulfill({ response, json: query.get("offset") === "0" ? { ...body, next_offset: 50 } : body });
+  });
+  await page.goto("/tournaments/cup/disputes");
+  const pages = page.getByRole("navigation", { name: "Dispute pages" });
+  await expect(pages.getByText("Page 1")).toBeVisible();
+  await expect(pages.getByRole("button", { name: "Newer" })).toBeDisabled();
+  await pages.getByRole("button", { name: "Older" }).click();
+  await expect(pages.getByText("Page 2")).toBeVisible();
+  await expect(page.getByText("No disputes visible to your account.")).toBeVisible();
+  await expect(pages.getByRole("button", { name: "Older" })).toBeDisabled();
+  await pages.getByRole("button", { name: "Newer" }).click();
+  await expect(pages.getByText("Page 1")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Browser fixture review/ })).toBeVisible();
+  expect(requested).toContain("50:50");
+});

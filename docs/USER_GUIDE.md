@@ -71,7 +71,9 @@ downloads them. Your source, `log()` output and tracebacks are not in a replay.
   outcomes, version data and platform failures. Authorized users can download
   the team CSV.
 - **Match disputes** lets members of a participating team select a recorded
-  match, describe what staff should review and follow comments. An assigned
+  match, describe what staff should review and follow comments. The queue shows
+  50 disputes per page, newest first; **Older** and **Newer** move between
+  pages. An assigned
   Organizer or Admin reviews and records a resolution. A resolved dispute
   preserves the recorded game result.
 - **Dispute notices** on the Dashboard shows the latest staff review activity

@@ -9,7 +9,7 @@ from rest_framework.parsers import JSONParser
 
 from backend.tournaments import tournaments as T
 from . import assignment_store as A, domain as D
-from .audit import _number
+from .paging import number
 from .models import Identity, OrganizerAssignment, TournamentAccess
 from .tournament_lifecycle import StateConflict, revision
 from .views import body_fields, mutate, private, text
@@ -48,8 +48,8 @@ def list_assignments(request, tid):
         raise ValidationError('include_revoked must be true or false.')
     if history == 'true' and who.role != 'admin':
         raise PermissionDenied('Admin access is required to read assignment history.')
-    limit = _number(query, 'limit', 50, 1, 200)
-    offset = _number(query, 'offset', 0, 0, 2_147_483_647)
+    limit = number(query, 'limit', 50, 1, 200)
+    offset = number(query, 'offset', 0, 0, 2_147_483_647)
     version = TournamentAccess.objects.filter(pk=tid).values_list('version', flat=True).first() or 1
     records = OrganizerAssignment.objects.filter(tournament_id=tid)
     if history == 'false':
@@ -67,8 +67,8 @@ def organizers(request):
     query = request.query_params
     if set(query) - {'limit', 'offset'} or any(len(query.getlist(key)) != 1 for key in query):
         raise ValidationError('Unsupported or repeated Organizer query parameters.')
-    limit = _number(query, 'limit', 50, 1, 200)
-    offset = _number(query, 'offset', 0, 0, 2_147_483_647)
+    limit = number(query, 'limit', 50, 1, 200)
+    offset = number(query, 'offset', 0, 0, 2_147_483_647)
     accounts = get_user_model().objects.filter(is_active=True, is_superuser=False, identity__role='organizer')
     items = list(accounts.order_by('username', 'pk')[offset:offset + limit + 1])
     return private({'items': [{'id': str(user.pk), 'username': user.username} for user in items[:limit]],

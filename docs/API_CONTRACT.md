@@ -49,8 +49,12 @@
 -   Use idempotency keys for operations that may be retried, especially
     match start, upload finalization, deadline extension, and
     destructive actions.
--   Pagination: cursor or page-based. `[DECIDE]` Standardize one
-    approach before implementation.
+-   Pagination: `limit` and `offset` query parameters with a nullable
+    `next_offset` in the response (decided in CN-154). Pages are separate
+    reads, so concurrent changes can shift them. The audit, account,
+    Organizer, assignment and dispute lists follow it, and the notification
+    feed takes the same parameters. The tournament, roster, invitation code
+    and submission history lists still return everything.
 -   File download endpoints must stream only after authorization;
     storage URLs must be short-lived and private.
 
@@ -478,7 +482,7 @@ same key conflicts, and revocation blocks a retry from recreating access.\
 registered/eligible visibility.\
 **Success:** `items` and caller `role`, using the existing list response for
 the console. A summary keeps `deadlines` in epoch seconds and `teams` limited
-to the caller's verified teams. Global pagination remains part of BIO-404.
+to the caller's verified teams. This list is not paged yet (§1).
 
 ### GET `/tournaments/{tournament_id}`
 
@@ -983,9 +987,9 @@ IDs are excluded. Sort is newest first, then ID for equal timestamps. `total`
 counts the filtered feed before paging; `unread` counts unread items in the
 tournament filter before the `unread_only` filter and paging.
 
-This is the existing library's bounded offset pagination as an interim adapter,
-not a global pagination decision. Pages are independent reads; concurrent new
-notices can shift offsets. Global cursor/snapshot behavior remains BIO-404 work.
+This is the existing library's bounded offset pagination, which CN-154 made the
+API standard. Pages are independent reads; concurrent new notices can shift
+offsets. This feed reports `total` instead of `next_offset`.
 
 ### PATCH `/notifications/{id}`
 
@@ -1123,8 +1127,8 @@ advance a bracket twice.
 
 ## 9. Contract rules and unresolved decisions
 
-1.  Confirm auth/session model, pagination, upload size, roster file
-    format, and storage strategy.
+1.  Confirm auth/session model, upload size, roster file format, and
+    storage strategy. Pagination is settled (§1).
 2.  Confirm whether invitation codes are per participant or team.
 3.  Confirm participant upload authority (captain-only or all members).
 4.  Confirm whether manual activation endpoint is needed; automatic
@@ -1179,6 +1183,7 @@ Canonical new paths use a trailing slash except `analytics.csv`.
   Successful downloads stream the bounded, verified bytes as `bot.py` or
   `bot-bundle.zip` with an exact `Content-Length` and `private, no-store`
   (CN-085). Staff access remains audited.
+- GET `/tournaments/{id}/disputes/` takes `limit` (1–200, default 50) and `offset`, refuses other parameters and returns `items` with a nullable `next_offset`, newest first (CN-163).
 - GET/POST `/tournaments/{id}/disputes/` and `/disputes/{uuid}/` support match-bound team-private review. Creation body: `series_id`, `title`, `description`. Update body: `expected_version` and either `message`, or staff `status` plus `resolution`. Both mutation forms require `Idempotency-Key`; state/event/audit/receipt persistence is one PostgreSQL transaction. Closing a review does not change match results or replay a game.
 - GET `/tournaments/{id}/dispute-notices/` returns `{items: [...]}` with up to three committed events, newest first with descending event ID for timestamp ties. Current Admins and assigned Organizers see `opened` events. Current verified participants see `status_changed` events for visible own-team disputes. Each item includes `id` (integer event ID), `kind`, `title` and ISO 8601 `created_at`. A scoped read uses `Cache-Control: private, no-store`. Full reasons and comments are available from the scoped dispute detail route.
 - GET `/admin/operations/` returns Admin-only counts, incident metadata, dead
