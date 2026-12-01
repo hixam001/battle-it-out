@@ -36,6 +36,11 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - **Team membership reads (BIO-609)** use one registration snapshot, so a
   concurrent tournament purge can no longer raise a server error.
 
+### Changed
+
+- **House bots (BIO-303, CN-168):** decided that none is placed; every bracket
+  gap is a bye for a human team.
+
 ### Added
 
 - **Accounts and roles screen (BIO-707, CN-161)** lets an Admin list accounts

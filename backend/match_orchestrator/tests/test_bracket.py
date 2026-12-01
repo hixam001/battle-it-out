@@ -122,7 +122,19 @@ class Draw(Base):
                 B.create_bracket(self.store, bid, ts, maps)
         self.assertEqual(self.store.snapshot().get("brackets", {}), {})
 
-    def test_house_bots_are_refused_because_their_rule_is_undecided(self):
+    def test_every_gap_in_every_bracket_size_is_a_bye_for_a_human_team(self):
+        # Why no house bot is ever needed (DEC-06): fewer gaps than teams, at most one per first-round pair.
+        for count in range(2, B.MAX_TEAMS + 1):
+            size = B._size(count)
+            self.assertLess(size - count, count, count)
+            self.assertLessEqual(size - count, size // 2, count)
+        for count in (2, 3, 5, 9, 17):
+            drawn = B.create_bracket(self.store, f"b{count}", teams(count), MAPS)
+            first = drawn["rounds"][0]["matches"]
+            self.assertTrue(all(match["a"] for match in first), count)
+            self.assertEqual(sum(match["bye"] for match in first), drawn["size"] - count, count)
+
+    def test_house_bots_are_never_placed(self):
         ts = teams(3) + [{"team": "house-1", "submission": "sub-h-v1", "kind": "house_bot"}]
         with self.assertRaisesRegex(B.BracketError, "DEC-06"):
             B.create_bracket(self.store, "b", ts, MAPS)

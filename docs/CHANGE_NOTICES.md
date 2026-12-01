@@ -1999,3 +1999,57 @@ recommended, or the action is the owner's.
   view.
 - Not covered: whether the order makes sense, screen-reader output, focus after
   actions on most screens, and manual review.
+
+## CN-168 — No house bot is placed (2026-12-01)
+
+- **DEC-06 / BIO-303, owner decision:** “close it that way”, answering the
+  CN-154 question. Human teams receive byes first. The smallest power-of-two
+  bracket always has fewer gaps than teams, so every gap is a human bye and no
+  house bot is placed.
+- SRD-022 says house bots “may fill” gaps, so SRD-021 and SRD-022 are met. A
+  non-human entry stays refused, so one can never advance or win.
+- Tests check the gap count for every bracket size up to the limit. The TC-05
+  house-bot filler scenarios no longer apply.
+- Reopening this needs a new decision, for example a larger fixed bracket.
+
+## CN-169 — Remaining decisions taken on the assistant's recommendation (2026-12-01)
+
+**Owner reply** to the list of still-open items: “go for ur recommended way”.
+The recommendations below were first written out here, so the owner has not
+reviewed their wording and can overrule any line. Numbers refer to the decision
+list behind CN-154.
+
+### Adopted, with work to build
+
+| Item | Decision |
+|---|---|
+| 8 / DEC-14 | No qualification stage is added. Staff record the tied teams and the free slots before the bracket draw; the system draws once with the operating system's secure random source, stores the inputs, result, time and actor, shows them to tournament members and never redraws. Unselected tied teams are left out of the bracket |
+| 23, 40 / DEC-13 | Password reset by a single-use link valid for one hour, sent through an optional sender like verification. The same answer for any email, rate limited, other sessions ended. For a claim still awaiting verification the link also verifies it, because it proves control of the official email, and replaces the unproven password. A new verification link can be requested the same way |
+| 33 | Network users get a “Source code” link to the deployed source when its address is configured |
+
+### Adopted, current behaviour or a recorded value
+
+| Item | Decision |
+|---|---|
+| 6, 24 | Keep backups 30 days, so deleted data leaves them within 30 days; reapply deletions after any restore. Restore point at most 24 hours old, 1 hour during a live tournament; service restored within 4 hours. Not yet scheduled or measured |
+| 19 | Launch with one match at a time per host |
+| 20 | Pilot with at least 8 teams. Pass when at least 99% of matches finish without a platform failure and no team is wrongly blamed |
+| 25 | Keep service logs and match attempt logs 90 days; audit history stays permanent. No automatic log removal is built |
+| 34 | Keep the CN-146 anonymisation. Any legal retention period is the institution's to state |
+| 37, 38 | Bot files stay after team deletion; roster import records and notifications stay until permanent tournament deletion, and a personal inbox goes with its account |
+| 39 | A locked roster entry is not editable |
+| 41 / DEC-12 | At most 10 members, captain from the official roster, names fixed after the first claim |
+| 42, 43 | No dispute appeals or result correction at launch; platform diagnostics stay Admin only |
+| 44, 45 | Proposed issue numbers stay; no further languages, packages, runtimes or public viewing |
+
+### Recommended, but only the owner can do it
+
+| Item | Recommendation |
+|---|---|
+| 12 | One Linux x86_64 machine with at least 4 cores and 8 GB for web, PostgreSQL and the single worker, with backups held elsewhere. Choose it first |
+| 13, 15 | Email provider and storage, including the Supabase move (already the owner's) |
+| 16, 17 | Keep the interim limits until representative bots are benchmarked on that machine |
+| 22 | An independent security review by someone outside the project before public launch |
+| 30, 31 | Written permission for the Battlecode engine, and a confirmed copyright holder, before public launch |
+| 32 | Publish participant terms before registration opens |
+| 35, 36 | Approve branding, runbook, pilot and go-live |
