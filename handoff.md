@@ -2575,3 +2575,17 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   matrix; the third is also enforced by the roster library.
 - No product code changed and no permission defect was found. The exit suite
   still lacks combined store recovery and the CN-026 role cases.
+
+- PR #151 merged into `main` after hosted checks passed.
+
+### 2026-12-01 — BIO-708 / BIO-802 Whole-tournament web acceptance
+
+- Started `BIO-708-web-acceptance-run` after the permission matrix and rebased
+  it onto merged `main`.
+- Added `backend/webapp/tests_acceptance.py`. The engine-smoke step that runs
+  it could not be pushed (the `gh` token lacks the `workflow` scope) and is kept
+  on local branch `BIO-804-web-acceptance-ci`.
+- It passed locally with the real worker and engine in 82 seconds. No product
+  defect was found.
+- Not covered: browser screens in the same run, forfeits, platform failures,
+  extensions, deletion and production services. The 39 open items remain.

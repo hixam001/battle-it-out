@@ -1,0 +1,224 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+"""One whole tournament over the HTTP API with the real service processes and engine (BIO-708 / BIO-802).
+
+FLOW-02 to FLOW-06 and the archive part of FLOW-08: accounts register themselves, upload bots, and the shipped
+worker and maintenance commands check them, draw the bracket and play every match. Run it with
+`BIO_INTEGRATION=1` and the pinned engine; it takes about two minutes and is skipped otherwise.
+"""
+import gzip
+import io
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+from datetime import UTC, datetime
+from pathlib import Path
+from unittest import skipUnless
+
+from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import Client, TestCase, override_settings
+
+from backend.match_orchestrator import maps as M
+from backend.match_orchestrator.tests.test_maps import ENGINE, REAL_JARS
+from . import domain as D
+from .models import Identity
+
+REPO = Path(__file__).resolve().parents[2]
+BOT = REPO / 'backend/battlecode26-scaffold/src/examplefuncsplayer_py/bot.py'
+PASSWORD = 'acceptance-fixture-passphrase'
+CAPTAINS = {'alpha': 'alpha@uni.edu', 'beta': 'beta@uni.edu', 'gamma': 'gamma@uni.edu', 'delta': 'delta@uni.edu'}
+PLAYING = ('alpha', 'beta', 'gamma')   # delta registers and never uploads
+# Long enough to register and upload; the draw waits for it.
+DEADLINE_SECONDS = 45
+SENT = {}
+
+
+def capture_sender(*, email, token, expires_in):
+    SENT[email] = token
+
+
+class Account:
+    """A browser session against the real routes, including CSRF."""
+
+    def __init__(self, test):
+        self.test = test
+        self.browser = Client(enforce_csrf_checks=True)
+        self.keys = 0
+
+    def headers(self):
+        self.keys += 1
+        token = self.browser.get('/api/v1/auth/session/').json()['csrf']
+        return {'HTTP_X_CSRFTOKEN': token, 'HTTP_IDEMPOTENCY_KEY': f'acceptance-{id(self)}-{self.keys}'}
+
+    def expect(self, response, status):
+        self.test.assertEqual(response.status_code, status, getattr(response, 'content', response))
+        return response
+
+    def get(self, path, status=200):
+        return self.expect(self.browser.get('/api/v1/' + path), status)
+
+    def send(self, method, path, data, status=200):
+        response = self.browser.generic(method, '/api/v1/' + path, json.dumps(data),
+                                        content_type='application/json', **self.headers())
+        return self.expect(response, status).json()
+
+    def post(self, path, data, status=200):
+        return self.send('POST', path, data, status)
+
+    def upload(self, path, source, status):
+        response = self.browser.post('/api/v1/' + path, {'file': SimpleUploadedFile('bot.py', source)},
+                                     **self.headers())
+        return self.expect(response, status).json()
+
+    def login(self, username):
+        self.post('auth/login/', {'username': username, 'password': PASSWORD})
+        return self
+
+
+@skipUnless(os.environ.get('BIO_INTEGRATION') == '1' and REAL_JARS,
+            'set BIO_INTEGRATION=1 with the pinned engine jar for the web acceptance run')
+class TournamentAcceptance(TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.data = Path(directory.name) / 'state'
+        self.addCleanup(self.unlock)
+        override = override_settings(BIO_DATA_DIR=self.data, BIO_ENGINE_JAR=REAL_JARS[0],
+                                     BIO_VERIFICATION_SENDER=__name__ + '.capture_sender')
+        override.enable()
+        self.addCleanup(override.disable)
+        self.config = Path(directory.name) / 'service.json'
+        self.config.write_text(json.dumps({'data_dir': str(self.data), 'engine_jar': str(REAL_JARS[0])}))
+        SENT.clear()
+
+    def unlock(self):
+        for folder in (self.data / 'submissions').glob('*'):
+            if folder.is_dir():
+                folder.chmod(0o700)
+
+    def service(self, role):
+        process = subprocess.run(
+            [sys.executable, '-m', 'backend.services.runner', '--config', str(self.config), role, '--once'],
+            cwd=REPO, capture_output=True, text=True, timeout=400)
+        self.assertEqual(process.returncode, 0, process.stderr + process.stdout)
+        return json.loads(process.stdout)
+
+    def test_registration_to_archive(self):
+        users = get_user_model().objects
+        users.create_superuser('acceptance-admin', password=PASSWORD)
+        organizer_user = users.create_user('acceptance-organizer', password=PASSWORD)
+        Identity.objects.create(user=organizer_user, role='organizer')
+        admin = Account(self).login('acceptance-admin')
+        organizer = Account(self).login('acceptance-organizer')
+
+        # FLOW-02: draft, approval, open registration.
+        deadline = time.time() + DEADLINE_SECONDS
+        stamp = datetime.fromtimestamp(deadline, UTC).isoformat()
+        draft = organizer.post('tournaments/', {
+            'name': 'Acceptance cup', 'description': 'Local acceptance run.',
+            'registration_deadline': stamp, 'submission_deadline': stamp}, 201)
+        tid = draft['id']
+        root = f'tournaments/{tid}/'
+        review = organizer.post(root + 'submit-for-approval/', {'expected_version': draft['version']})
+        approved = admin.post(root + 'approve/', {'confirm': True, 'expected_version': review['version']})
+        organizer.post(root + 'open-registration/', {'expected_version': approved['version']})
+
+        # An operator stores the map pool; staff select it over HTTP.
+        M.create_pool(D.runtime().flow.store, 'acceptance-pool', M.load_engine_maps(REAL_JARS[0]), ENGINE,
+                      play=['DefaultSmall'], tiebreak_normal=['jail'], tiebreak_final=['jail', 'pipes', 'keepout'])
+        version = organizer.get(root + 'map-pool/').json()['version']
+        organizer.send('PUT', root + 'map-pool/', {'map_pool_id': 'acceptance-pool', 'expected_version': version})
+
+        # FLOW-03: roster, codes, self-registration and verification.
+        organizer.post(root + 'roster/import/', {'rows': [
+            {'email': email, 'team_key': team, 'team_name': team.title(), 'member_number': 1, 'role': 'captain'}
+            for team, email in CAPTAINS.items()]})
+        entries = organizer.get(root + 'roster/').json()['items']
+        issued = organizer.post(root + 'invitation-codes/', {'roster_entry_ids': [e['id'] for e in entries]})
+        codes = {item['entry_id']: item['code'] for item in issued['issued']}
+        players = {}
+        for entry in entries:
+            player = Account(self)
+            player.post('auth/register/', {'tournament_id': tid, 'email': entry['email'],
+                                           'invitation_code': codes[entry['id']], 'password': PASSWORD}, 201)
+            player.post('auth/verify-email/', {'token': SENT[entry['email']], 'password': PASSWORD})
+            players[entry['team_key']] = player.login(entry['email'])
+        organizer.post(root + 'announcements/', {'headline': 'Upload your bot', 'message': 'Good luck.'}, 201)
+
+        # FLOW-04: a rejected upload, then valid ones checked by the worker.
+        bot = BOT.read_bytes()
+        mine = lambda team: f'{root}teams/{team}/submissions/'
+        refused = players['alpha'].upload(mine('alpha'), b'import os\n\ndef turn():\n    pass\n', 422)
+        self.assertTrue(refused['error']['details']['reasons'])
+        for team in PLAYING:
+            players[team].upload(mine(team), bot, 201)
+        self.assertEqual(self.service('worker'), {'ran': len(PLAYING), 'dead': 0})
+        for team in PLAYING:
+            newest = players[team].get(mine(team)).json()['items']
+            self.assertEqual([item['validation_status'] for item in newest if item['is_active']], ['valid'])
+        players['beta'].get(mine('alpha'), 404)
+
+        # FLOW-05: the draw after the deadline, then one organizer start per round.
+        time.sleep(max(0, deadline - time.time()) + 1)
+        late = players['alpha'].upload(mine('alpha'), bot, 409)
+        self.assertEqual(late['error']['code'], 'STATE_CONFLICT')
+        drawn = organizer.post(root + 'bracket/generate/', {'confirm': True})
+        self.assertEqual(drawn['excluded'], ['delta'])
+        rounds = len(drawn['bracket']['rounds'])
+        self.assertEqual(rounds, 2)
+        for number in range(1, rounds + 1):
+            organizer.post(f'{root}rounds/{number}/start/',
+                           {'confirm': True, 'idempotency_key': f'acceptance-round-{number}'})
+            self.assertEqual(self.service('worker'), {'ran': 1, 'dead': 0})
+        self.assertEqual(self.service('maintenance')['completed'], 1)
+
+        # FLOW-06: results, logs, replay, live board, notices and a dispute.
+        bracket = players['alpha'].get(root + 'bracket/').json()['bracket']
+        champion = bracket['champion']
+        self.assertIn(champion, PLAYING)
+        final, = bracket['rounds'][-1]['matches']
+        series = final['series']
+        match_id = series['games'][-1]['match_id']
+        loser = final['b'] if final['winner'] == final['a'] else final['a']
+        player = players[loser]
+        detail = player.get(f'matches/{match_id}/').json()
+        self.assertEqual(detail['series']['status'], 'completed')
+        events = player.get(f'matches/{match_id}/logs/').json()['items']
+        self.assertEqual(events[0]['event'], 'match.start')
+        self.assertEqual(events[-1]['event'], 'match.end')
+        self.assertEqual(player.get(f'matches/{match_id}/replay-status/').json()['status'], 'available')
+        replay = player.get(f'matches/{match_id}/replay/')
+        self.assertGreater(len(gzip.GzipFile(fileobj=io.BytesIO(b''.join(replay.streaming_content))).read()), 0)
+        live = player.get(root + 'live/').json()['items']
+        self.assertTrue(all(item['board'] and item['board']['finished'] for item in live))
+        kinds = {item['event_type'] for item in player.get('notifications/?limit=50').json()['items']}
+        self.assertLessEqual({'announcement', 'validation_accepted', 'match_result'}, kinds)
+        excluded = {item['event_type'] for item in players['delta'].get('notifications/').json()['items']}
+        self.assertIn('team_excluded', excluded)
+        filed = player.post(root + 'disputes/', {'series_id': series['id'], 'title': 'Review the final',
+                                                 'description': 'Acceptance dispute.'}, 201)
+        organizer.post(f'{root}disputes/{filed["id"]}/', {
+            'expected_version': filed['version'], 'status': 'rejected', 'resolution': 'The recorded result stands.'})
+        analytics = organizer.get(root + 'analytics/').json()
+        self.assertEqual(analytics['totals']['teams'], len(PLAYING))
+        self.assertEqual(analytics['totals']['platform_failures'], 0)
+
+        # FLOW-08: archive removes replays and keeps the results.
+        archived = organizer.post(root + 'archive/', {'confirm': True})
+        self.assertEqual(archived, {'status': 'archived', 'replays_deleted': True})
+        self.service('maintenance')
+        player.get(f'matches/{match_id}/replay/', 410)
+        player.get(root + 'live/', 410)
+        self.assertFalse((self.data / 'replays' / tid).exists())
+        self.assertEqual(list((self.data / 'live').glob('*.json')), [])
+        self.assertEqual(player.get(root + 'bracket/').json()['bracket']['champion'], champion)
+        player.get(f'matches/{match_id}/logs/')
+        audit = admin.get(f'admin/audit-logs/?tournament_id={tid}&limit=200').json()['items']
+        self.assertLessEqual({'roster_import', 'register_claim', 'register_verified', 'upload', 'approve',
+                              'dispute_opened', 'dispute_updated', 'archive'},
+                             {item['action'] for item in audit})
+        status = self.service('status')
+        self.assertEqual((status['open_incidents'], status['queue'].get('dead', 0)), (0, 0))

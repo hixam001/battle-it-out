@@ -1596,3 +1596,20 @@ Decisions from the owner that change or narrow what the requirement documents (P
 - Not covered: restart and recovery of every store through this suite, duplicate
   job delivery (covered by CN-083/135), state-dependent refusals inside a
   permitted role, and an independent review.
+
+## CN-144 — Whole-tournament web acceptance run (2026-12-01)
+
+- **BIO-708 / BIO-802:** `tests_acceptance.py` walks one tournament through the
+  HTTP API with the real worker, maintenance command and engine. It is run by
+  hand. A CI step for engine smoke is written but not pushed, because the GitHub
+  credential in use lacks the `workflow` scope.
+- Covered: Organizer draft and approval, map pool selection, roster, codes,
+  self-registration and verification, a rejected and three checked uploads, the
+  upload deadline, an excluded team, two rounds with a bye, bracket, match
+  detail, log, replay, live boards, notices, a dispute, analytics, archive and
+  the Admin audit feed.
+- Operator steps stay outside HTTP: staff account provisioning and creating the
+  map pool. The Organizer account is created directly by the test.
+- Not covered: browser screens in this run, bot forfeits, platform failures,
+  tie-breaks by design, deadline extension, deletion, production services and a
+  scripted human usability walk.

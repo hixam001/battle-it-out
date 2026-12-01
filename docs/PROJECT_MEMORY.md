@@ -22,8 +22,13 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-708 / BIO-802 / CN-144 runs a whole tournament over HTTP with the real
+  worker and engine on demand. Its engine-smoke step waits unpushed on local
+  branch `BIO-804-web-acceptance-ci`: the owner must grant the `workflow` scope
+  (`gh auth refresh -h github.com -s workflow`) before it can be pushed.
 - BIO-410 / CN-143 adds a role-by-route permission matrix. New API routes must
   be added to its table in `backend/webapp/tests_permissions.py`.
+  PR #150 (CN-142) merged into `main` at `41d109e` after its hosted checks passed.
 - BIO-702 / CN-142 adds the `/register` and `/verify-email` screens.
   PR #149 (CN-141) merged into `main` at `a23c431` after its hosted checks passed.
 - BIO-405 / BIO-502 / CN-141 adds public registration and email verification
@@ -2688,3 +2693,10 @@ Admin check made the matrix fail. Removing the web staff flag on rosters did
 not, because the registration library enforces staff scope itself. No
 permission defect was found. The 39 open items, nine categories and 91
 requirement statuses remain.
+
+## CN-144 continuation evidence
+
+The acceptance run passed locally on Python 3.15.2, JDK 21 and a disposable
+PostgreSQL 18.7 cluster in 82 seconds: registration through two real rounds,
+archive and audit with no open incidents or dead jobs. The permission matrix PR
+is #151, merged into `main` after its hosted checks passed. The 39 open items, nine categories and 91 requirement statuses remain.
