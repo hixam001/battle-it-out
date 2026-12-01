@@ -153,7 +153,7 @@ the retained results from the same panel.
   [Audit API contract](API_CONTRACT.md#get-tournamentsidaudit-logs-and-get-adminaudit-logs).
 - **Notifications:** dashboard notifications are mandatory and independent of email. Email delivery attempts and failures are recorded and retried. Email provider, templates, and which security emails are mandatory are `[DECIDE]`.
 - **Privacy:** other teams' source code stays private throughout. An Organizer assigned to a tournament may view and download that tournament's source; you may too.
-- **Roles and assignments:** the navigation map lists a screen for user, role, and Organizer assignment, but **`API_CONTRACT.md` currently defines no endpoints for it**. This is a gap to close before the backend epic (BIO-EPIC-04). Whether a user may hold several roles is `[DECIDE]`.
+- **Roles and assignments:** Admins can list, grant and revoke Organizer assignments through `/api/v1/tournaments/{id}/organizer-assignments/` ([API_CONTRACT §2.3](API_CONTRACT.md)); each change needs a reason and the current `access_version`. There is no console screen for it yet. Accounts are still provisioned by an operator, and user and role administration is not implemented.
 - **Account recovery and verification resend** remain open (DEC-13). Private dispute review is available in the feature console; appeal and outcome-correction policy remain open.
 
 ## 8. Working with the repository today

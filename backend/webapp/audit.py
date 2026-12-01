@@ -30,7 +30,7 @@ DETAIL_TOKENS = {
     'registration': ('team',),
     'submissions': ('submission_id', 'team_id', 'status', 'role'),
     'notifications': ('event_type', 'announcement_id'),
-    'web': ('status', 'team_id', 'submission_id', 'user_id', 'dispute_id'),
+    'web': ('status', 'team_id', 'submission_id', 'user_id', 'dispute_id', 'assignment_id'),
     'series': ('series_id', 'stage', 'coin_flip_id', 'result_type', 'winner_side', 'winner_team'),
     'incident': ('incident_id', 'incident_type', 'incident_source', 'match_id', 'job_id', 'job_kind'),
 }

@@ -12,6 +12,7 @@ from . import roster
 from . import match_logs
 from . import announcements
 from . import operations
+from . import assignments
 urlpatterns = [
     path('api/v1/health/', V.health),
     path('api/v1/ready/', V.readiness),
@@ -21,6 +22,8 @@ urlpatterns = [
     path('api/v1/tournaments/', tournament_lifecycle.tournaments),
     path('api/v1/organizer/approval-notices/', tournament_lifecycle.approval_notices),
     path('api/v1/tournaments/<str:tid>/', tournament_lifecycle.tournament),
+    path('api/v1/tournaments/<str:tid>/organizer-assignments/', assignments.assignments),
+    path('api/v1/tournaments/<str:tid>/organizer-assignments/<str:aid>/', assignments.assignment),
     path('api/v1/tournaments/<str:tid>/submit-for-approval/', tournament_lifecycle.transition, {'action': 'submit-for-approval'}),
     path('api/v1/tournaments/<str:tid>/approve/', tournament_lifecycle.transition, {'action': 'approve'}),
     path('api/v1/tournaments/<str:tid>/reject/', tournament_lifecycle.transition, {'action': 'reject'}),

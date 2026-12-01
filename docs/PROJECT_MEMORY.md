@@ -3,7 +3,7 @@ id: battle-it-out-project-memory
 type: project
 status: active
 created: 2026-11-26
-updated: 2026-11-30
+updated: 2026-12-01
 confidence: high
 source: Claude project memory and sessions, repository sources, and GitHub PR status
 tags:
@@ -22,7 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-406 / CN-140 adds Admin Organizer assignment routes with revisions and audit.
 - BIO-406 / CN-139 enforces current Organizer assignments in tournament and roster operations.
+  PR #147 merged into `main` at `a695f40` after its hosted checks passed.
 - BIO-604 / CN-138 adds confirmed Admin match and dead-job recovery to Operations.
   PR #146 merged into `main` at `749f9a5` after all hosted checks passed.
 - BIO-403 / CN-137 keeps PostgreSQL record snapshots consistent during concurrent writes.
@@ -778,9 +780,10 @@ responses and mutation commit, separate user/tournament access revisions,
 atomic access/audit writes, and concurrent last-active-Admin protection.
 Organizer creation would record an explicit assignment; revocation would
 remove creator access and role restoration would not revive old assignments.
-CN-139 implements current creator scope in the shared libraries. Global
-role and assignment administration, access revisions and the last-Admin
-policy remain proposed.
+CN-139 implements current creator scope in the shared libraries. CN-140
+implements Admin assignment administration and tournament access revisions.
+Global role administration, the role-removal cascade, deletion cleanup, a
+console screen and the last-Admin policy remain open.
 
 BIO-406 documentation verification on 2026-11-26: JSON examples, local links,
 unique method/path pairs (seven new routes), 14 unique planned TC-07 cases,
@@ -2630,3 +2633,18 @@ skips. All 21 service cases passed with native engine integration, and all
 nine backlog categories and 91 requirement statuses remain. Access revision
 and administration routes remain BIO-406 work. The owner authorized merging
 verified PRs targeting `main` for the backlog run.
+
+## CN-140 continuation evidence
+
+BIO-406 starts `BIO-406-manage-organizer-assignments` from `a695f40`. Codex
+wrote the first draft and stopped at its usage limit before running it; Claude
+finished it on 2026-12-01. The first run failed two tests because the list
+route called the number parser without its maximum. The operator command's new
+deleted-tournament check also blocked revocation, which is allowed again.
+
+All 197 Django tests plus system and migration checks passed on a disposable
+PostgreSQL cluster. The concurrency test failed three of three runs with the
+revision row lock removed and passed five of five with it. The backend ran 810
+cases on Python 3.15.2 with 762 passes and 48 expected integration skips. The
+39 open items, nine backlog categories and 91 requirement statuses remain.
+Chromium and native engine checks were left to the hosted PR run.
