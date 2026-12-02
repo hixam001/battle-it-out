@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Scoped bracket/game reads backed by the same state the workers record."""
+import json
 from django.test import Client, TestCase
 
 from backend.match_orchestrator import bracket as B, orchestrator as O
@@ -73,6 +74,7 @@ class ResultsAPI(TestCase):
                 self.assertEqual(match['match_id'], self.mid)
                 self.assertEqual(match['round_number'], 1)
                 self.assertEqual(match['series']['result']['winner_team'], 'ta')
+                self.assertEqual([game['decided_by'] for game in match['series']['games']], ['more_points'])
                 self.assertEqual(sorted(match['series']['versions'].values()), ['ta-v1', 'tb-v1'])
                 self.assertNotIn('/x/', response.content.decode())
                 self.assertNotIn('has_replay', response.content.decode())
@@ -143,6 +145,8 @@ class ResultsAPI(TestCase):
         series = admin.get(path).json()['series']
         self.assertEqual([game['map'] for game in series['games'][1:]], MAPS['tiebreak_final'])
         self.assertTrue(all(game['winner_team'] is None for game in series['games']))
+        self.assertEqual({game['decided_by'] for game in series['games']}, {'coin_flip'})
+        self.assertNotIn('arbitrarily', json.dumps(series))
         self.assertEqual(series['wins'], {'A': 0, 'B': 0})
         self.assertEqual(series['result']['result_type'], 'coin_flip')
         self.assertEqual(series['result']['winner_team'], series['coin_flip']['result_team'])

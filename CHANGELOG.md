@@ -4,6 +4,12 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Added
+
+- **Why each game was decided (BIO-306, CN-176):** the match screen shows
+  whether a game ended on more points, more robots alive, more cheese, all
+  rat kings destroyed, a resignation or the engine's coin flip.
+
 ### Fixed
 
 - **Long tournament, roster, code and bot-version lists (BIO-404, CN-175):**

@@ -38,6 +38,26 @@ from backend.match_runner.match_log import REF_RE
 # WON_BY_DUBIOUS_REASONS). The launcher keeps only an anchored engine line here (CN-007); a bot cannot forge it.
 ENGINE_COIN_FLIP_REASON = "The winning team won arbitrarily (coin flip)."
 
+# The engine's own reason lines (battlecode.server.Server, one per DominationFactor), keyed to a fixed code.
+# Participants see the code, never the raw line. Text outside this table, including anything a bot could
+# imagine, maps to None. The cheese line has no final full stop in the engine; comparison ignores it.
+ENGINE_REASON_CODES = {
+    "The winning team destroyed all of the enemy team's rat kings": "kill_all_rat_kings",
+    "The winning team had more points at the end of the game": "more_points",
+    "The winning team won on tiebreakers (more robots alive)": "more_robots_alive",
+    "The winning team won on tiebreakers (more cheese)": "more_cheese",
+    "The winning team won arbitrarily (coin flip)": "coin_flip",
+    "Other team has resigned. Congrats on scaring them I guess...": "resignation",
+}
+
+
+def decided_by(game: dict):
+    """The engine's reason for a finished, non-forfeit game as a fixed code, or None."""
+    if game.get("outcome") not in (DECIDED, TIED) or not isinstance(game.get("reason"), str):
+        return None
+    reason = game["reason"].strip()
+    return ENGINE_REASON_CODES.get(reason) or ENGINE_REASON_CODES.get(reason.rstrip("."))
+
 STAGES = {"normal": 1, "final": 3}          # number of tie-break maps (DATA_MODEL "TournamentMap")
 MAX_SERIES_ID = 56                          # children are named "<series id>-g<n>", at most 64 characters in all
 
@@ -273,7 +293,7 @@ def public_view(series: dict) -> dict:
         "teams": {"A": series["team_a"], "B": series["team_b"]},
         "games": [{"index": g["index"], "kind": g["kind"], "map": g["map"], "outcome": g["outcome"],
                    "winner_team": series["team_a" if g["winner_side"] == "A" else "team_b"] if g["winner_side"] else None,
-                   "round": g["round"], "has_replay": bool(g["replay"])} for g in series["games"]],
+                   "round": g["round"], "decided_by": decided_by(g), "has_replay": bool(g["replay"])} for g in series["games"]],
         "coin_flip": None if not series["coin_flip"] else {
             k: series["coin_flip"][k] for k in ("drawn_at", "result_team", "tied_between", "probability_each", "rerolls_allowed")},
         "result": None if not series["result"] else {
