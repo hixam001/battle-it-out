@@ -2142,3 +2142,26 @@ list behind CN-154.
 - Checks: 277 Django cases (3 new, 1 skipped acceptance) and 52 Playwright
   cases (1 new, with 55 roster entries and 52 codes). Reverting issuing to a
   single page makes the new browser test fail.
+
+## CN-176 — Why the engine decided each game (2026-12-02)
+
+- **BIO-306 / BIO-705**, the part of SRD-028 that the engine can supply today.
+  Read in the engine source (1.2.6): its console prints the winner, the final
+  round and one of six fixed reason lines, one per `DominationFactor`. It prints
+  no point, robot or cheese totals; those exist only inside the replay.
+- Each game in a series read (`GET /api/v1/matches/{id}/`) now has `decided_by`:
+  `kill_all_rat_kings`, `more_points`, `more_robots_alive`, `more_cheese`,
+  `coin_flip` or `resignation`, or `null`.
+- **D1. A fixed table, never the engine's text.** The code comes from the exact
+  engine line (the cheese line has no final full stop, so one is ignored). Any
+  other text, and any forfeit or unplayed game, gives `null`. The raw line is
+  still not in the response, so nothing a bot could imagine reaches a screen.
+- **D2. `coin_flip` still means tied.** The game's outcome stays `tied` and its
+  winner `null`; the screen says the engine's own coin flip was not used.
+- The match screen shows "Decided by …" beside the engine round.
+- **Not done:** numeric point, robot and cheese totals. They would need the
+  replay file parsed, with the replay's schema pinned to the engine version, and
+  would be unavailable once an archive removes the replay. SRD-028 stays PARTIAL.
+- Checks: 4 new library cases and two new web assertions (277 Django cases, 1
+  skipped acceptance) and one new browser assertion (52 Playwright cases);
+  846 backend unit cases (50 skipped).

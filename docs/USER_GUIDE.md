@@ -96,9 +96,11 @@ Open **Bracket & results** to see round progression, byes and game win counts.
 Expand **Maps and tie-break order** for the recorded main-game maps, the
 normal tie-break map and the three final tie-break maps in order.
 Open a match for its pinned versions, game order, tie-break maps and recorded
-coin flip. From **Replay**, download the native `.bc26` file while it is
+coin flip. Each played game shows the engine round and what decided it, such as
+more points or the other team's rat kings destroyed. A game decided by the
+engine's own coin flip counts as tied. From **Replay**, download the native `.bc26` file while it is
 available and open it in the Battlecode client. Archive removes the download
-and retains match history. Browser playback and raw engine point totals
+and retains match history. Browser playback and numeric engine point totals
 remain open.
 
 From a selected game, open **Structured match log** to view the latest

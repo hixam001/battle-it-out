@@ -2945,3 +2945,24 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Local work left: raw engine score fields (SRD-028), log exposure review
   (BIO-NFR-10), library suites on PostgreSQL (BIO-403). Owner-only items
   unchanged. Coverage counts unchanged: 35 DONE, 55 PARTIAL, 1 TODO.
+
+### 2026-12-02 — BIO-306 Decision reason for each game
+
+- Started `BIO-306-raw-score-fields` from `origin/main` (`8762ea4`, PR #187
+  merged), the first of the local items left (CN-176).
+- Read the engine source first: the console prints only the winner, the final
+  round and one of six fixed reason lines. No point, robot or cheese totals;
+  they are inside the replay only. So "raw score fields" became what exists:
+  `decided_by` on each game, from a fixed table of the exact engine lines;
+  anything else, a forfeit or an unplayed game gives `null`. The raw line is
+  never sent. The match screen shows "Decided by …" beside the engine round.
+- Checks: library suite 36 cases (4 new, 3 skipped); 846 backend unit cases
+  (50 skipped) on Python 3.15.2; 277 Django cases (1 skipped acceptance) and
+  migration-drift check; 52 Playwright cases on a fresh disposable PostgreSQL
+  18.7 and seeded fixture. Replays untouched.
+- Decision: SRD-028 stays PARTIAL. Numeric totals would mean parsing the
+  `.bc26` schema pinned to the engine version, and vanish after archive; the
+  owner may prefer not to build that.
+- Local work left: log exposure review (BIO-NFR-10), library suites on
+  PostgreSQL (BIO-403), optional numeric totals from the replay. Owner-only
+  items unchanged. Coverage counts unchanged: 35 DONE, 55 PARTIAL, 1 TODO.

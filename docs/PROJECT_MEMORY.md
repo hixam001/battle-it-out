@@ -22,6 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-306 / CN-176 adds `decided_by` to each game of a series read: a fixed
+  code mapped from the engine's six exact reason lines, `null` for anything
+  else. The engine console has no numeric scores; those live only in the replay.
 - BIO-404 / CN-175 pages the tournament, roster, invitation code and submission
   history lists with `limit`/`offset`. Screens that need a whole list read every
   page (`listAll`); the roster and invitation screens have Previous and Next.
@@ -846,8 +849,8 @@ On 2026-12-01 the owner approved every recommended decision (CN-154). What it
 asked to build is built: captainless deletion (DEC-07), permanent tournament
 deletion (CN-150 D1–D4), CN-026 role administration with one role per account,
 a replay text review and automated WCAG 2.2 AA checks. Manual accessibility
-review remains. Local work not waiting on the owner: raw engine score fields
-(SRD-028), a review of what server logs expose (BIO-NFR-10) and library suites
+review remains. Local work not waiting on the owner: numeric engine totals (SRD-028, only
+in the replay; CN-176 added the decision reason), a review of what server logs expose (BIO-NFR-10) and library suites
 on PostgreSQL stores (BIO-403). List paging was finished in CN-175. CN-168 closes house bots. CN-169 takes the
 remaining decisions on the assistant's recommendation, now built: the
 qualification draw (CN-173), the source code link (CN-171) and password reset
@@ -1527,7 +1530,7 @@ The production build and all 29 Playwright tests passed (45.7 s). The
 browser uses a real, disposable log fixture and verifies a participant's
 own side, both sides for the assigned Organizer, and diagnostics for the
 Admin. All 91 statuses, nine backlog categories and 42 tracked Jira items
-remain. Browser replay playback, raw engine scores, formal accessibility
+remain. Browser replay playback, numeric engine totals (replay only), formal accessibility
 and log retention remain open.
 
 ## CN-072 continuation evidence

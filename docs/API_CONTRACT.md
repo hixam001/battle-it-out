@@ -936,9 +936,14 @@ identifiers; no source code.
 a game ID exposed by the bracket pairing's `series.games`. The response contains
 `tournament_id`, selected `match_id`, `round_number` and the enclosing `series`.
 The series reports the two pinned version IDs, maps, ordered game outcomes,
-winner/result type, win counts and recorded coin flip when applicable. A drawn/paused game
-without a decision has a `null` result. Engine scores, raw paths, diagnostics,
-and replay availability are outside this projection.
+winner/result type, win counts and recorded coin flip when applicable. Each game
+has the engine's final `round` and `decided_by` (CN-176): one of
+`kill_all_rat_kings`, `more_points`, `more_robots_alive`, `more_cheese`,
+`coin_flip` or `resignation`, from a fixed table of the engine's reason lines,
+else `null` (a forfeit, an unplayed game or unrecognised text). A drawn/paused
+game without a decision has a `null` result. Numeric point, robot and cheese
+totals are not in the engine's console output, so they are not here; raw paths,
+diagnostics and replay availability are also outside this projection.
 
 Both reads use current participant membership, explicit Organizer assignment or
 Admin scope. Archived tournaments retain results. Missing, deleted and hidden

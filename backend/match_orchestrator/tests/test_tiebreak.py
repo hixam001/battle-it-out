@@ -362,6 +362,47 @@ class PublicView(Base):
         self.assertTrue(all(g["has_replay"] for g in view["games"]))
 
 
+class DecidedBy(Base):
+    ENGINE_LINES = {
+        "The winning team destroyed all of the enemy team's rat kings.": "kill_all_rat_kings",
+        "The winning team had more points at the end of the game.": "more_points",
+        "The winning team won on tiebreakers (more robots alive).": "more_robots_alive",
+        "The winning team won on tiebreakers (more cheese)": "more_cheese",   # the engine prints no full stop
+        "The winning team won on tiebreakers (more cheese).": "more_cheese",
+        "Other team has resigned. Congrats on scaring them I guess...": "resignation",
+    }
+
+    def test_every_engine_reason_line_has_a_code(self):
+        for line, code in self.ENGINE_LINES.items():
+            with self.subTest(line=line):
+                self.assertEqual(T.decided_by({"outcome": "decided", "reason": line}), code)
+        self.assertEqual(T.decided_by({"outcome": "tied", "reason": COIN}), "coin_flip")
+        self.assertEqual(set(T.ENGINE_REASON_CODES.values()) | {"more_cheese"},
+                         {"kill_all_rat_kings", "more_points", "more_robots_alive", "more_cheese",
+                          "coin_flip", "resignation"})
+
+    def test_other_text_forfeits_and_unplayed_games_have_no_code(self):
+        for game in ({"outcome": "decided", "reason": "The winning team won because I say so."},
+                     {"outcome": "decided", "reason": DECISIVE + " Extra."},
+                     {"outcome": "decided", "reason": None}, {"outcome": "decided", "reason": 7},
+                     {"outcome": "forfeit", "reason": DECISIVE}, {"outcome": None, "reason": DECISIVE}, {}):
+            with self.subTest(game=game):
+                self.assertIsNone(T.decided_by(game))
+
+    def test_the_public_view_gives_the_code_and_never_the_engine_line(self):
+        self.series(stage="normal")
+        self.play({"DefaultSmall": [won("B", COIN)], "TieMap1": [won("A", BY_ROBOTS)]}, coin=Coin())
+        view = T.public_view(self.get())
+        self.assertEqual([(g["outcome"], g["decided_by"]) for g in view["games"]],
+                         [("tied", "coin_flip"), ("decided", "more_robots_alive")])
+        self.assertNotIn("winning team", repr(view))
+
+    def test_a_forfeit_game_has_no_code(self):
+        self.series()
+        self.play({"DefaultSmall": [crash("A")]})
+        self.assertIsNone(T.public_view(self.get())["games"][0]["decided_by"])
+
+
 @unittest.skipUnless(os.environ.get("BIO_INTEGRATION") == "1", "set BIO_INTEGRATION=1 to play real matches")
 class RealSeries(unittest.TestCase):
     def setUp(self):

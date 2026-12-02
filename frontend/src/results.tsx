@@ -25,6 +25,7 @@ type Game = GameRef & {
   outcome: "decided" | "tied" | "forfeit" | null;
   winner_team: string | null;
   round: number | null;
+  decided_by: string | null;
 };
 type Match = {
   tournament_id: string;
@@ -62,6 +63,14 @@ const decisions: Record<string, string> = {
   coin_flip: "Tournament coin flip",
   bot_forfeit: "Bot forfeit",
   bye: "Bye",
+};
+const engineReasons: Record<string, string> = {
+  kill_all_rat_kings: "all enemy rat kings destroyed",
+  more_points: "more points at the end",
+  more_robots_alive: "tie-break: more robots alive",
+  more_cheese: "tie-break: more cheese",
+  coin_flip: "the engine's own coin flip, so the game counts as tied",
+  resignation: "the other team resigned",
 };
 export const matchPath = (id: string) => `/matches/${encodeURIComponent(id)}`;
 const bracketPath = (id: string) => `/participant/tournaments/${encodeURIComponent(id)}/bracket`;
@@ -195,6 +204,7 @@ export function MatchResult({ matchId }: { matchId: string }) {
                         {" · "}{game.outcome === "tied" ? "Tied" : stateLabel(game.status)}
                         {game.winner_team && <> · {game.winner_team} won</>}
                         {game.round != null && <> · Engine round {game.round}</>}
+                        {game.decided_by && engineReasons[game.decided_by] && <> · Decided by {engineReasons[game.decided_by]}</>}
                       </p>
                     </div>
                     {game.match_id === matchId ? <span className="muted">Selected game</span> :
