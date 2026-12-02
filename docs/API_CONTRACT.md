@@ -54,9 +54,12 @@
 -   Pagination: `limit` and `offset` query parameters with a nullable
     `next_offset` in the response (decided in CN-154). Pages are separate
     reads, so concurrent changes can shift them. The audit, account,
-    Organizer, assignment and dispute lists follow it, and the notification
-    feed takes the same parameters. The tournament, roster, invitation code
-    and submission history lists still return everything.
+    Organizer, assignment, dispute, tournament, roster, invitation code and
+    submission history lists follow it, and the notification feed takes the
+    same parameters. The default page is 50 and the largest 200. Other query
+    parameters and repeated ones are refused with `400`. Orders are fixed:
+    tournaments by creation time then ID, roster by team and member number,
+    codes by issue time then ID, submissions by version (CN-175).
 -   File download endpoints must stream only after authorization;
     storage URLs must be short-lived and private.
 
@@ -508,7 +511,8 @@ same key conflicts, and revocation blocks a retry from recreating access.\
 registered/eligible visibility.\
 **Success:** `items` and caller `role`, using the existing list response for
 the console. A summary keeps `deadlines` in epoch seconds and `teams` limited
-to the caller's verified teams. This list is not paged yet (§1).
+to the caller's verified teams. The list is paged (§1) and returns
+`next_offset` beside `items` and `role`.
 
 ### GET `/tournaments/{tournament_id}`
 
@@ -681,7 +685,8 @@ Current Admins and explicitly assigned Organizers can read the roster and
 the exclusion report. The roster includes official email addresses and
 row versions for corrections. The report lists status counts, teams
 missing a roster or registered captain, and entry IDs excluded after the
-stored registration deadline. Both responses are private/no-store.
+stored registration deadline. Both responses are private/no-store. The roster
+list is paged (§1); the report is not.
 
 These four BIO-501 routes use the existing roster and interim format rules
 (CN-020/044). The Admin and assigned Organizer roster screens use them for
@@ -691,7 +696,8 @@ import, correction and reporting (CN-061/067).
 
 **Implemented (BIO-502 / CN-049):** Current Admins and assigned Organizers
 can GET `items` with code IDs, roster entry IDs, statuses and issuance and
-revocation dates. The list omits code values, hashes and free-form reasons.
+revocation dates. The list omits code values, hashes and free-form reasons,
+and is paged (§1).
 Unused status follows the stored registration deadline, including extensions.
 
 POST requires session CSRF and JSON `{"roster_entry_ids":["..."]}` with
@@ -811,7 +817,7 @@ match usage references. Source access remains private.
 
 The implemented route is `GET /tournaments/{id}/teams/{team_id}/submissions/`.
 It returns `items` ordered by version, with `match_ids` for official games in
-the requested tournament that reference each version. A visible roster team
+the requested tournament that reference each version (paged, §1). A visible roster team
 with no uploads has an empty history. Staff history reads record a
 `submission_history_read` audit event.
 

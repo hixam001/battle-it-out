@@ -2929,3 +2929,19 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   reviewer, engine permission and copyright holder, participant terms, branding
   and launch approvals. Local work possible: list paging, raw engine score
   fields, log exposure review, PostgreSQL library suites.
+
+### 2026-12-02 — BIO-404 Paged tournament, roster, code and submission lists
+
+- Started `BIO-404-list-paging` from `origin/main` (`b4bec8c`), first of the
+  local items left after the checkpoint (CN-175).
+- The four lists take `limit`/`offset` and return `next_offset`, with fixed
+  orders. Screens needing the whole list read every page; the roster and
+  invitation screens page. First-code issuing no longer receives the roster's
+  page, which would have offered only 50 entries.
+- 277 Django cases (1 skipped acceptance) and 52 Playwright cases passed on a
+  disposable PostgreSQL 18.7 and seeded fixture. The browser suite cannot be
+  rerun on a used fixture database. The new test fails if issuing reads one page.
+- Backend library suites were not rerun: only the web layer changed.
+- Local work left: raw engine score fields (SRD-028), log exposure review
+  (BIO-NFR-10), library suites on PostgreSQL (BIO-403). Owner-only items
+  unchanged. Coverage counts unchanged: 35 DONE, 55 PARTIAL, 1 TODO.

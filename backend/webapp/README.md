@@ -361,8 +361,9 @@ The `/health/` endpoint checks whether the web process can respond. The
 catalogue query with connection and statement timeouts. It checks managed
 model table visibility and the active append-only audit and dispute triggers
 on the configured schema search path. Worker and engine checks, production
-monitoring, pagination, global idempotency/concurrency and
-remaining core routes are still BIO-404 work.
+monitoring, global idempotency/concurrency and
+remaining core routes are still BIO-404 work. Lists are paged with `limit` and
+`offset` (CN-154, CN-163, CN-175).
 
 ## Verification
 

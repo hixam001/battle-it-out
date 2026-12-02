@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { api } from "./api";
+import { api, listAll } from "./api";
 import { ReadOnlySubmissions, TeamRoster } from "./participant";
 
 type Tournament = { id: string; name: string; status: string; deadlines: { submission: number } };
@@ -98,7 +98,7 @@ function TeamDirectory({ tournament, backPath, admin }: { tournament: Tournament
   useEffect(() => {
     const controller = new AbortController();
     setError("");
-    api<{ items: RosterTeam[] }>(`/tournaments/${id}/roster/`, { signal: controller.signal })
+    listAll<{ items: RosterTeam[] }>(`/tournaments/${id}/roster/`, { signal: controller.signal })
       .then(({ items }) => {
         if (controller.signal.aborted) return;
         const directory = new Map<string, string>();

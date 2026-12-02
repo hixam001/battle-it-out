@@ -1909,3 +1909,59 @@ test("the tournament picker stays readable on the narrowest phone", async ({ pag
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: test.info().outputPath("picker-320.png") });
 });
+
+test("roster and invitation lists page, while code issuing still sees the whole roster", async ({ page, useSession }) => {
+  await useSession(page, "admin");
+  const csrf = (await (await page.request.get("/api/v1/auth/session/")).json()).csrf;
+  const send = async (path: string, data: object) => {
+    const response = await page.request.post(path, {
+      data, headers: { "X-CSRFToken": csrf, "Idempotency-Key": crypto.randomUUID() },
+    });
+    expect(response.ok(), `${path}: ${await response.text()}`).toBe(true);
+    return response.json();
+  };
+  const days = (count: number) => new Date(Date.now() + count * 86_400_000).toISOString();
+  const cup = await send("/api/v1/tournaments/", {
+    name: "Paging fixture", description: "", registration_deadline: days(2), submission_deadline: days(3),
+  });
+  const root = `/api/v1/tournaments/${cup.id}`;
+  const approved = await send(`${root}/approve/`, { confirm: true, expected_version: cup.version });
+  await send(`${root}/open-registration/`, { expected_version: approved.version });
+  const number = (value: number) => String(value).padStart(2, "0");
+  const tag = cup.id.slice(0, 8);
+  const email = (value: number) => `paging-${number(value)}-${tag}@uni.edu`;
+  await send(`${root}/roster/import/`, { rows: Array.from({ length: 55 }, (_, index) => ({
+    email: email(index), team_key: `paging-team-${number(index)}-${tag}`,
+    team_name: `Paging team ${number(index)}`, member_number: 1, role: "captain",
+  })) });
+  const roster = await (await page.request.get(`${root}/roster/?limit=200`)).json();
+  expect(roster.items).toHaveLength(55);
+  // Fifty-two codes make a second page of two; three entries stay eligible, and they sit on the roster's second page.
+  await send(`${root}/invitation-codes/`, { roster_entry_ids: roster.items.slice(0, 52).map((entry: { id: string }) => entry.id) });
+
+  await page.goto(`/admin/manage-tournaments/${cup.id}/roster`);
+  const entries = page.getByRole("table", { name: "Official roster entries" });
+  const pages = page.getByRole("navigation", { name: "Roster pages" });
+  await expect(pages.getByText("Page 1")).toBeVisible();
+  await expect(entries.getByRole("row")).toHaveCount(51);
+  await expect(pages.getByRole("button", { name: "Previous" })).toBeDisabled();
+  for (const index of [52, 53, 54]) await expect(page.getByLabel(email(index), { exact: true })).toBeVisible();
+  await expect(page.getByLabel(email(0), { exact: true })).toHaveCount(0);
+  await pages.getByRole("button", { name: "Next" }).click();
+  await expect(pages.getByText("Page 2")).toBeVisible();
+  await expect(entries.getByRole("row")).toHaveCount(6);
+  await expect(entries.getByRole("rowheader", { name: email(54) })).toBeVisible();
+  await expect(pages.getByRole("button", { name: "Next" })).toBeDisabled();
+  await pages.getByRole("button", { name: "Previous" }).click();
+  await expect(pages.getByText("Page 1")).toBeVisible();
+
+  await page.goto("/admin/invitations");
+  await page.getByLabel("Tournament", { exact: true }).selectOption(cup.id);
+  const codes = page.getByRole("table", { name: "Invitation metadata" });
+  const codePages = page.getByRole("navigation", { name: "Invitation pages" });
+  await expect(codes.getByRole("row")).toHaveCount(51);
+  await codePages.getByRole("button", { name: "Next" }).click();
+  await expect(codePages.getByText("Page 2")).toBeVisible();
+  await expect(codes.getByRole("row")).toHaveCount(3);
+  await expect(codePages.getByRole("button", { name: "Next" })).toBeDisabled();
+});

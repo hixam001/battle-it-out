@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { api, ApiError } from "./api";
+import { LIST_PAGE_SIZE, Pager } from "./pager";
 import { InitialCodes } from "./initial-codes";
 
 type Tournament = { id: string; name: string; status: string };
@@ -30,7 +31,8 @@ export function Roster({ tournament, backPath }: { tournament?: Tournament; back
 
 function TournamentRoster({ tournament, backPath }: { tournament: Tournament; backPath: string }) {
   const path = `/tournaments/${encodeURIComponent(tournament.id)}/roster/`;
-  const [records, setRecords] = useState<{ items: Entry[]; report: Report }>();
+  const [records, setRecords] = useState<{ items: Entry[]; next: number | null; report: Report }>();
+  const [offset, setOffset] = useState(0);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [editor, setEditor] = useState<Entry>();
@@ -41,15 +43,19 @@ function TournamentRoster({ tournament, backPath }: { tournament: Tournament; ba
     const controller = new AbortController();
     const options = { signal: controller.signal };
     setError("");
-    Promise.all([api<{ items: Entry[] }>(path, options), api<Report>(path + "report/", options)])
-      .then(([response, report]) => { if (!controller.signal.aborted) setRecords({ items: response.items, report }); })
+    const query = `?limit=${LIST_PAGE_SIZE}&offset=${offset}`;
+    Promise.all([api<{ items: Entry[]; next_offset: number | null }>(path + query, options),
+      api<Report>(path + "report/", options)])
+      .then(([response, report]) => {
+        if (!controller.signal.aborted) setRecords({ items: response.items, next: response.next_offset, report });
+      })
       .catch((error: Error) => {
         if (controller.signal.aborted) return;
         setRecords(undefined);
         setError(error.message);
       });
     return () => controller.abort();
-  }, [path, revision]);
+  }, [path, offset, revision]);
 
   const report = records?.report;
   const editable = Boolean(report && (["draft", "rejected"].includes(tournament.status) ||
@@ -82,7 +88,7 @@ function TournamentRoster({ tournament, backPath }: { tournament: Tournament; ba
             </section>
             {editable && <RosterImport path={path} onImport={refresh} />}
             {!report.closed && ["approved", "registration_open"].includes(tournament.status) &&
-              <InitialCodes tournamentId={tournament.id} entries={records.items} />}
+              <InitialCodes tournamentId={tournament.id} reloadKey={revision} />}
             <section className="panel">
               <h2>Roster entries</h2>
               {message && <p className="success" role="status">{message}</p>}
@@ -102,7 +108,8 @@ function TournamentRoster({ tournament, backPath }: { tournament: Tournament; ba
                     </tr>
                   ))}</tbody>
                 </table></div>
-              ) : <p>No roster entries.</p>}
+              ) : <p>No roster entries on this page.</p>}
+              <Pager label="Roster pages" offset={offset} next={records.next} onChange={setOffset} />
             </section>
             {editor && <CorrectEntry key={editor.id} entry={editor} path={path} cancel={() => setEditor(undefined)}
               onSave={() => { refresh(); setMessage("Roster entry corrected."); }} />}

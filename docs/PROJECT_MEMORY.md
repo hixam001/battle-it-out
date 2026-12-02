@@ -3,7 +3,7 @@ id: battle-it-out-project-memory
 type: project
 status: active
 created: 2026-11-26
-updated: 2026-12-01
+updated: 2026-12-02
 confidence: high
 source: Claude project memory and sessions, repository sources, and GitHub PR status
 tags:
@@ -22,6 +22,10 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-404 / CN-175 pages the tournament, roster, invitation code and submission
+  history lists with `limit`/`offset`. Screens that need a whole list read every
+  page (`listAll`); the roster and invitation screens have Previous and Next.
+  New list routes should use `paging.window` and `paging.page`.
 - BIO-708 / CN-174 gives the tournament list its own line below 420 pixels.
 - BIO-303 / CN-173 adds the qualification draw (SRD-027).
 - BIO-508 / CN-172 adds participant password reset by single-use link.
@@ -630,8 +634,7 @@ local BIO-604, BIO-613 and BIO-707 scopes. Production runtime approval and Java
 configuration remain BIO-804 work.
 
 1. **Backend foundation (epic 04):** full schema/migrations and replacement
-   of legacy JSON stores; paging the tournament, roster, code and submission
-   lists, global idempotency/concurrency, remaining core routes and dependency readiness/production health monitoring;
+   of legacy JSON stores; global idempotency/concurrency, remaining core routes and dependency readiness/production health monitoring;
    verification and reset email delivery and the remaining account lifecycle
    (registration CN-141, deletion CN-146, the role screen CN-161 and password
    reset CN-172 exist); unified permanent audit
@@ -843,10 +846,9 @@ On 2026-12-01 the owner approved every recommended decision (CN-154). What it
 asked to build is built: captainless deletion (DEC-07), permanent tournament
 deletion (CN-150 D1–D4), CN-026 role administration with one role per account,
 a replay text review and automated WCAG 2.2 AA checks. Manual accessibility
-review remains. Local work not waiting on the owner: paging the tournament,
-roster, code and submission lists (BIO-404), raw engine score fields (SRD-028),
-a review of what server logs expose (BIO-NFR-10) and library suites on
-PostgreSQL stores (BIO-403). CN-168 closes house bots. CN-169 takes the
+review remains. Local work not waiting on the owner: raw engine score fields
+(SRD-028), a review of what server logs expose (BIO-NFR-10) and library suites
+on PostgreSQL stores (BIO-403). List paging was finished in CN-175. CN-168 closes house bots. CN-169 takes the
 remaining decisions on the assistant's recommendation, now built: the
 qualification draw (CN-173), the source code link (CN-171) and password reset
 with verification of pending claims (CN-172). Still

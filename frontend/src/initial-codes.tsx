@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { api } from "./api";
+import { api, listAll } from "./api";
 
 type Entry = { id: string; email: string; status: string };
 type IssueResponse = {
@@ -9,8 +9,8 @@ type IssueResponse = {
 };
 type Receipt = Omit<IssueResponse, "issued"> & { issued: (IssueResponse["issued"][number] & { email: string })[] };
 
-export function InitialCodes({ tournamentId, entries, onIssued }: {
-  tournamentId: string; entries?: Entry[]; onIssued?: () => void;
+export function InitialCodes({ tournamentId, onIssued, reloadKey = 0 }: {
+  tournamentId: string; onIssued?: () => void; reloadKey?: number;
 }) {
   const base = `/tournaments/${encodeURIComponent(tournamentId)}/`;
   const path = base + "invitation-codes/";
@@ -24,13 +24,12 @@ export function InitialCodes({ tournamentId, entries, onIssued }: {
   useEffect(() => {
     const controller = new AbortController();
     const options = { signal: controller.signal };
-    const roster = entries ? Promise.resolve(entries) : api<{ items: Entry[] }>(base + "roster/", options)
-      .then((response) => response.items);
-    Promise.all([roster, api<{ items: { entry_id: string }[] }>(path, options)])
+    Promise.all([listAll<{ items: Entry[] }>(base + "roster/", options),
+      listAll<{ items: { entry_id: string }[] }>(path, options)])
       .then(([roster, codes]) => {
         if (controller.signal.aborted) return;
         const issued = new Set(codes.items.map((code) => code.entry_id));
-        const available = roster.filter((entry) => entry.status === "unregistered" && !issued.has(entry.id));
+        const available = roster.items.filter((entry) => entry.status === "unregistered" && !issued.has(entry.id));
         setEligible(available);
         setSelected((values) => new Set(available.filter((entry) => values.has(entry.id)).map((entry) => entry.id)));
       })
@@ -41,7 +40,7 @@ export function InitialCodes({ tournamentId, entries, onIssued }: {
         setError(error.message);
       });
     return () => controller.abort();
-  }, [base, path, entries, revision]);
+  }, [base, path, revision, reloadKey]);
 
   async function issue(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

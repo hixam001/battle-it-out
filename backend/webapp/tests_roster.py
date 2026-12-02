@@ -282,3 +282,29 @@ class RosterAPI(TestCase):
                           'Adjusted registration window', confirm=True)
         item, = admin[0].get(INVITES).json()['items']
         self.assertEqual((item['id'], item['status']), (code['code_id'], G.ISSUED))
+
+    def test_roster_and_code_lists_are_paged_in_a_stable_order(self):
+        admin = self.session(self.admin)
+        rows = [{**ROW, 'email': f'member{n}@uni.edu', 'team_key': f'team-{n // 2}', 'member_number': n % 2 + 1,
+                 'role': 'captain' if n % 2 == 0 else 'member'} for n in range(5)]
+        self.assertEqual(self.import_rows(admin, rows).status_code, 200)
+        whole = admin[0].get(ROOT).json()
+        self.assertEqual(len(whole['items']), 5)
+        self.assertIsNone(whole['next_offset'])
+        first = admin[0].get(ROOT + '?limit=2').json()
+        second = admin[0].get(ROOT + '?limit=2&offset=2').json()
+        last = admin[0].get(ROOT + '?limit=2&offset=4').json()
+        self.assertEqual((first['next_offset'], second['next_offset'], last['next_offset']), (2, 4, None))
+        self.assertEqual(first['items'] + second['items'] + last['items'], whole['items'])
+        self.assertEqual(admin[0].get(ROOT + '?offset=5').json(), {'items': [], 'next_offset': None})
+        ids = [entry['id'] for entry in whole['items']]
+        self.assertEqual(self.invite(admin, INVITES, {'roster_entry_ids': ids}).status_code, 200)
+        codes = admin[0].get(INVITES).json()
+        self.assertEqual(sorted(item['entry_id'] for item in codes['items']), sorted(ids))
+        self.assertIsNone(codes['next_offset'])
+        pages = [admin[0].get(INVITES + f'?limit=2&offset={offset}').json() for offset in (0, 2, 4)]
+        self.assertEqual([page['next_offset'] for page in pages], [2, 4, None])
+        self.assertEqual([item for page in pages for item in page['items']], codes['items'])
+        for path in (ROOT, INVITES):
+            for query in ('?limit=0', '?limit=201', '?offset=-1', '?offset=x', '?scope=all', '?limit=1&limit=2'):
+                self.assertEqual(admin[0].get(path + query).status_code, 400, path + query)

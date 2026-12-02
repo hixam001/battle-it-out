@@ -6,6 +6,10 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Fixed
 
+- **Long tournament, roster, code and bot-version lists (BIO-404, CN-175):**
+  these lists took everything in one response. They are now paged, 50 at a time
+  by default, and the roster and invitation screens have Previous and Next.
+
 - **Tournament list on a narrow phone (BIO-708, CN-174):** it keeps a readable
   width at 320 pixels.
 

@@ -112,5 +112,25 @@ class SubmissionReadsAPI(TestCase):
         self.hidden(admin.get(self.validation(tid='other')))
         self.hidden(admin.get(self.history(tid='other')))
         self.hidden(admin.get(self.history('missing', 'other')))
-        self.assertEqual(admin.get(self.history('empty-team', 'other')).json(), {'items': []})
-        self.assertEqual(self.reader(self.a).get(self.history('empty-team', 'other')).json(), {'items': []})
+        self.assertEqual(admin.get(self.history('empty-team', 'other')).json(), {'items': [], 'next_offset': None})
+        self.assertEqual(self.reader(self.a).get(self.history('empty-team', 'other')).json(), {'items': [], 'next_offset': None})
+
+    def test_history_is_paged_oldest_version_first(self):
+        actor = G.actor_for(self.runtime.registration, 'roster-a')
+        for number in (2, 3):
+            R.submit(self.runtime.flow.registry, actor, 'ta', 'cup', 'bot.py', BOT + b'#' * number,
+                     idempotency_key=f'more-{number}', deadline_at=self.fixture.now - 1000, now=self.fixture.clock)
+        client = self.reader(self.a)
+        whole = client.get(self.history()).json()
+        self.assertEqual(([item['version'] for item in whole['items']], whole['next_offset']), ([1, 2, 3], None))
+        first = client.get(self.history() + '?limit=2').json()
+        rest = client.get(self.history() + '?limit=2&offset=2').json()
+        self.assertEqual(([item['version'] for item in first['items']], first['next_offset']), ([1, 2], 2))
+        self.assertEqual(([item['version'] for item in rest['items']], rest['next_offset']), ([3], None))
+        self.assertTrue(all('match_ids' in item for item in first['items'] + rest['items']))
+        for query in ('?limit=0', '?limit=201', '?offset=-1', '?sort=newest', '?limit=1&limit=2'):
+            self.assertEqual(client.get(self.history() + query).status_code, 400, query)
+        admin = self.reader(self.admin)
+        before = AuditEvent.objects.filter(action='submission_history_read').count()
+        self.assertEqual(admin.get(self.history() + '?limit=1&offset=1').status_code, 200)
+        self.assertEqual(AuditEvent.objects.filter(action='submission_history_read').count(), before + 1)

@@ -2118,3 +2118,27 @@ list behind CN-154.
   full width.
 - Found while reading a screenshot, not by an automated rule: the checks passed
   because nothing overflowed.
+
+## CN-175 — Paged tournament, roster, code and submission lists (2026-12-02)
+
+- **BIO-404**, finishing the `limit` and `offset` standard of CN-154 (item 27)
+  that CN-163 began with disputes. Four lists still returned everything.
+- `GET` of the tournament list, the roster, the invitation codes and a team's
+  submission history now take `limit` (1–200, default 50) and `offset`, refuse
+  other or repeated parameters, and return `next_offset`.
+- Orders are now fixed, because pages need one: tournaments by creation time
+  then ID (before, whatever order the store gave), roster by team and member
+  number, codes by issue time then ID, submissions by version. Tournaments made
+  in the same second sort by ID, not by the order they were made.
+- Screens that need the whole list read every page (new `listAll`): the
+  tournament picker, first-code issuing, team directory, qualification draw and
+  a team's bot versions. The roster and invitation screens show one page with
+  Previous and Next, only when there is more than one page.
+- The roster screen no longer hands its page of entries to first-code issuing,
+  which would have offered only those; issuing reads the whole roster itself.
+- Not paged: the roster report, the dashboard's three-item notice reads, and
+  every list not named here. A client that sent nothing before now gets 50, so
+  one that needs all of a list must follow `next_offset`.
+- Checks: 277 Django cases (3 new, 1 skipped acceptance) and 52 Playwright
+  cases (1 new, with 55 roster entries and 52 codes). Reverting issuing to a
+  single page makes the new browser test fail.

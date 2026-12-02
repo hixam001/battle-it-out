@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { api } from "./api";
+import { api, listAll } from "./api";
 
 type Tournament = {
   id: string;
@@ -274,7 +274,7 @@ function useSubmissionHistory(path: string, revision: number) {
   useEffect(() => {
     const controller = new AbortController();
     setHistoryError("");
-    api<{ items: Version[] }>(path, { signal: controller.signal })
+    listAll<{ items: Version[] }>(path, { signal: controller.signal })
       .then((data) => { if (!controller.signal.aborted) setVersions(data.items); })
       .catch((error: Error) => {
         if (controller.signal.aborted) return;

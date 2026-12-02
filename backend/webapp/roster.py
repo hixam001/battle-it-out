@@ -17,7 +17,7 @@ from backend.registration import registration as G
 from backend.submission_registry import registry as R
 from backend.tournaments import tournaments as T
 from .json_input import SafeJSONParser
-from . import domain as D
+from . import domain as D, paging
 from .delivery import hand_over
 from .views import body_fields, private
 
@@ -82,7 +82,13 @@ def _import_rows(request):
 
 @api_view(['GET'])
 def roster(request, tid):
-    return _apply(request, tid, lambda reg, who: {'items': G.list_roster(reg, who, tid)})
+    limit, offset = paging.window(request)
+
+    def listing(reg, who):
+        items, following = paging.page(G.list_roster(reg, who, tid), limit, offset)
+        return {'items': items, 'next_offset': following}
+
+    return _apply(request, tid, listing)
 
 
 @api_view(['GET'])
@@ -123,9 +129,12 @@ def correct_entry(request, tid, entry_id):
 @parser_classes([RosterJSONParser])
 def invitation_codes(request, tid):
     if request.method == 'GET':
+        limit, offset = paging.window(request)
+
         def listing(reg, who):
-            return {'items': [{key: value for key, value in item.items() if key != 'reason'}
-                              for item in G.list_codes(reg, who, tid)]}
+            items, following = paging.page(G.list_codes(reg, who, tid), limit, offset)
+            return {'items': [{key: value for key, value in item.items() if key != 'reason'} for item in items],
+                    'next_offset': following}
 
         return _apply(request, tid, listing)
 

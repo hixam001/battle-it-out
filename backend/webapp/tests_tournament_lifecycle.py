@@ -171,3 +171,26 @@ class TournamentLifecycleAPI(TestCase):
         response = self.send(admin, path, {'expected_version': 2, 'description': 'Locked'}, method='PATCH')
         self.assertEqual(response.status_code, 409)
         self.assertEqual(admin.get(path).json()['description'], self.draft['description'])
+
+    def test_the_tournament_list_is_paged_in_a_stable_order(self):
+        admin = self.session(self.admin)
+        made = set()
+        for number in range(3):
+            response = self.send(admin, self.collection, {**self.draft, 'name': f'Contest {number}'}, key=f'page-{number}')
+            self.assertEqual(response.status_code, 201, response.content)
+            made.add(response.json()['id'])
+        whole = admin.get(self.collection).json()
+        self.assertEqual(({item['id'] for item in whole['items']}, whole['next_offset'], whole['role']),
+                         (made, None, 'admin'))
+        first = admin.get(self.collection + '?limit=2').json()
+        rest = admin.get(self.collection + '?limit=2&offset=2').json()
+        self.assertEqual((len(first['items']), first['next_offset'], len(rest['items']), rest['next_offset']),
+                         (2, 2, 1, None))
+        self.assertEqual(first['items'] + rest['items'], whole['items'])
+        self.assertEqual(admin.get(self.collection + '?offset=3').json(),
+                         {'items': [], 'next_offset': None, 'role': 'admin'})
+        for query in ('?limit=0', '?limit=201', '?offset=-1', '?status=draft', '?limit=1&limit=2'):
+            self.assertEqual(admin.get(self.collection + query).status_code, 400, query)
+        OrganizerAssignment.objects.create(user=self.other, tournament_id=sorted(made)[0])
+        other = self.session(self.other).get(self.collection + '?limit=1').json()
+        self.assertEqual(([item['id'] for item in other['items']], other['next_offset']), ([sorted(made)[0]], None))
