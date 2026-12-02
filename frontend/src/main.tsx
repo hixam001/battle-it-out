@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { api, setCsrfToken } from "./api";
+import { api, listAll, setCsrfToken } from "./api";
 import { AccountSettings, DisputeNotices, Inbox, TournamentNotices } from "./notifications";
 import { Submissions, Team } from "./participant";
 import { BracketResults, MatchResult, Replay } from "./results";
@@ -658,7 +658,7 @@ function Console({ user, route, navigate, logout, sourceUrl }: {
     [loading, setLoading] = useState(true),
     [error, setError] = useState("");
   const refreshTournament = useCallback(async () => {
-    const data = await api<{ items: Cup[]; role: string }>("/tournaments/");
+    const data = await listAll<{ items: Cup[]; role: string }>("/tournaments/");
     setCups(data.items);
     setRole(data.role);
     setError("");

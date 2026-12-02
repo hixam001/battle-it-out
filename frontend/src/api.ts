@@ -52,3 +52,22 @@ export async function api<T = any>(path: string, init: RequestInit = {}): Promis
   }
   return body;
 }
+
+const LIST_PAGE = 200;
+
+/** Read every page of a `limit`/`offset` list, for screens that need the whole list. */
+export async function listAll<T extends { items: unknown[] }>(path: string, init: RequestInit = {}): Promise<T> {
+  let first: T | undefined;
+  const items: T["items"] = [];
+  let offset: number | null = 0;
+  while (offset !== null) {
+    const joiner = path.includes("?") ? "&" : "?";
+    const page: T & { next_offset?: number | null } = await api(`${path}${joiner}limit=${LIST_PAGE}&offset=${offset}`, init);
+    first ??= page;
+    items.push(...page.items);
+    const next: number | null = page.next_offset ?? null;
+    if (next !== null && next <= offset) throw new Error("The list did not advance to its next page.");
+    offset = next;
+  }
+  return { ...first, items } as T;
+}

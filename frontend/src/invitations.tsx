@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { api } from "./api";
 import { InitialCodes } from "./initial-codes";
+import { LIST_PAGE_SIZE, Pager } from "./pager";
 
 type Tournament = { id: string; name: string; status: string; deadlines: { registration: number } };
 type Invitation = {
@@ -17,6 +18,8 @@ type Action = "revoke" | "replace";
 export function InvitationControls({ tournament }: { tournament: Tournament }) {
   const path = `/tournaments/${encodeURIComponent(tournament.id)}/invitation-codes/`;
   const [items, setItems] = useState<Invitation[]>();
+  const [offset, setOffset] = useState(0);
+  const [next, setNext] = useState<number | null>(null);
   const [selected, setSelected] = useState<string>();
   const [replacement, setReplacement] = useState<Replacement>();
   const [message, setMessage] = useState("");
@@ -29,15 +32,16 @@ export function InvitationControls({ tournament }: { tournament: Tournament }) {
   useEffect(() => {
     const controller = new AbortController();
     setError("");
-    api<{ items: Invitation[] }>(path, { signal: controller.signal })
-      .then((response) => setItems(response.items))
+    api<{ items: Invitation[]; next_offset: number | null }>(`${path}?limit=${LIST_PAGE_SIZE}&offset=${offset}`,
+      { signal: controller.signal })
+      .then((response) => { setItems(response.items); setNext(response.next_offset); })
       .catch((error: Error) => {
         if (controller.signal.aborted) return;
         setItems(undefined);
         setError(error.message);
       });
     return () => controller.abort();
-  }, [path, revision]);
+  }, [path, offset, revision]);
 
   return (
     <>
@@ -70,7 +74,7 @@ export function InvitationControls({ tournament }: { tournament: Tournament }) {
       <section className="panel" aria-label="Invitation list">
         {error ? <p className="error" role="alert">{error}</p> :
           !items ? <p role="status">Loading invitation codes…</p> :
-          items.length === 0 ? <p>No codes have been issued for this tournament.</p> : (
+          items.length === 0 && offset === 0 ? <p>No codes have been issued for this tournament.</p> : (
             <div className="table-wrap" role="region" aria-label="Invitation metadata table" tabIndex={0}>
               <table aria-label="Invitation metadata">
                 <thead><tr>
@@ -96,6 +100,7 @@ export function InvitationControls({ tournament }: { tournament: Tournament }) {
               </table>
             </div>
           )}
+        {items && <Pager label="Invitation pages" offset={offset} next={next} busy={Boolean(selected)} onChange={setOffset} />}
       </section>
       {open && !selected && !replacement &&
         <InitialCodes tournamentId={tournament.id} onIssued={() => setRevision((value) => value + 1)} />}

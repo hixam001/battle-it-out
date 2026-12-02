@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { api } from "./api";
+import { api, listAll } from "./api";
 
 type Draw = { teams: string[]; slots: number; selected: string[]; drawn_at: string };
 type Entry = { team_key: string; team_name: string; status: string };
@@ -68,7 +68,7 @@ export function QualificationControls({ tournamentId, open }: { tournamentId: st
   useEffect(() => {
     if (!needsTeams) return;
     const controller = new AbortController();
-    api<{ items: Entry[] }>(`/tournaments/${encodeURIComponent(tournamentId)}/roster/`, { signal: controller.signal })
+    listAll<{ items: Entry[] }>(`/tournaments/${encodeURIComponent(tournamentId)}/roster/`, { signal: controller.signal })
       .then((response) => {
         if (controller.signal.aborted) return;
         setTeams([...new Map(response.items.filter((entry) => entry.status === "registered")

@@ -391,6 +391,7 @@ def submissions(request, tid, team):
     who, _ = D.tournament(request.user, tid)
     rt = D.runtime()
     if request.method == 'GET':
+        limit, offset = paging.window(request)
         try:
             items = R.history(rt.flow.registry, who, team, tournament_id=tid)
         except R.NotFound:
@@ -400,13 +401,14 @@ def submissions(request, tid, team):
             except G.NotFound as exc:
                 raise NotFound() from exc
             items = []
+        items, following = paging.page(items, limit, offset)
         references = D.submission_match_ids(tid, (item['id'] for item in items))
         for item in items:
             item['match_ids'] = references[item['id']]
         if who.role in ('organizer', 'admin'):
             AuditEvent.objects.create(actor_id_text=who.user_id, tournament_id=tid,
                                       action='submission_history_read', detail={'team_id': team})
-        return private({'items': items})
+        return private({'items': items, 'next_offset': following})
     if who.role == 'participant':
         if team not in who.team_ids or team not in G.registered_teams(rt.registration, tid):
             raise NotFound('No such team.')

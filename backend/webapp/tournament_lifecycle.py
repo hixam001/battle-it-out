@@ -14,7 +14,7 @@ from backend.registration import registration as G
 from backend.submission_registry import registry as R
 from backend.tournaments import tournaments as T
 from .json_input import SafeJSONParser
-from . import assignment_store as A, domain as D
+from . import assignment_store as A, domain as D, paging
 from .models import OrganizerAssignment
 from .views import body_fields, private, timestamp
 
@@ -76,20 +76,24 @@ def detail_view(record):
     return detail
 
 
-def list_tournaments(user):
+def list_tournaments(user, limit, offset):
     who = D.actor(user)
     rt = D.runtime()
-    items = []
+    visible = []
     for record in rt.tournaments.store.snapshot()['tournaments'].values():
-        tid = record['id']
-        if record['status'] == T.DELETED or (who.role != 'admin' and tid not in who.tournament_ids):
+        if record['status'] == T.DELETED or (who.role != 'admin' and record['id'] not in who.tournament_ids):
             continue
         if who.role == 'participant' and record['status'] not in PARTICIPANT_STATUSES:
             continue
-        teams = who.team_ids & set(G.registered_teams(rt.registration, tid)) if who.team_ids else ()
+        visible.append(record)
+    visible.sort(key=lambda record: (record['created_at'], record['id']))
+    records, following = paging.page(visible, limit, offset)
+    items = []
+    for record in records:
+        teams = who.team_ids & set(G.registered_teams(rt.registration, record['id'])) if who.team_ids else ()
         items.append({**{key: record[key] for key in ('id', 'name', 'description', 'status', 'deadlines')},
                       'teams': sorted(teams), 'captain_teams': sorted(who.captain_of.intersection(teams))})
-    return private({'items': items, 'role': who.role})
+    return private({'items': items, 'role': who.role, 'next_offset': following})
 
 
 def approval_notice_rows(who, tournaments):
@@ -129,7 +133,7 @@ def assign_creator(user, tid):
 @parser_classes([SafeJSONParser])
 def tournaments(request):
     if request.method == 'GET':
-        return list_tournaments(request.user)
+        return list_tournaments(request.user, *paging.window(request))
     with tournament_errors(), transaction.atomic():
         user = locked_account(request)
         who = D.actor(user)
