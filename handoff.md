@@ -3032,3 +3032,21 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   one 429 then success, repeated 429 with bounded failure, and an unrelated
   failure with its original exit status. `git diff --check` passed. Application
   coverage counts remain 35 DONE, 55 PARTIAL and 1 TODO.
+
+### 2026-12-05 — BIO-805 Apply 90-day match-attempt log retention
+
+- Started from `origin/main` at `87ff676` after PR #192 merged with engine
+  smoke green. Its post-merge engine job hit three Maven Central 429s. The
+  new retry logic waited 15 and 30 seconds and stopped at its cap. Retried
+  the hosted job after that run.
+- Added `backend/match_runner/match_log_files.py` for the attempt directory
+  and cutoff, reused it in the match-log endpoint, and wired the cleanup into
+  service maintenance. Matched files are removed from finished attempts only.
+  A currently authorized reader receives `410` on expired logs. Raw and
+  structured match logs are covered, with official results and replay bytes
+  preserved. Deployment journal and proxy retention remain open.
+- Python 3.15.2 ran 849 backend unit cases with 50 expected skips. All 35
+  Django log and HTTP cases passed on disposable PostgreSQL 18.7. The earlier
+  opt-in PostgreSQL library parity rerun passed all 619 applicable cases,
+  including native engine cases, with nine legacy-file cases skipped.
+  Coverage remains 35 DONE, 55 PARTIAL and 1 TODO.

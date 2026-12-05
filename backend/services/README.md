@@ -11,7 +11,7 @@ deadline requests, purge recovery and isolated restore rehearsals.
 | Role | Work |
 |---|---|
 | `worker` | Existing queue worker, sandbox enabled, verified bot runtime, notification hooks always on. Trial and tournament games share `host.lock`. |
-| `maintenance` | `scheduler.tick` with the official registration store, notifications and replay vault: deadline draw/completion, recover unqueued checks, collect replays and retry interrupted purges. Never starts a round. |
+| `maintenance` | `scheduler.tick` with the official registration store, notifications and replay vault: deadline draw/completion, recover unqueued checks, collect replays, retry interrupted purges and remove expired match-attempt logs. Never starts a round. |
 | `emails` | `deliver_emails` through a configured adapter; its existing preference, lease, backoff and retry rules apply. |
 | `alerts` | Retry pending match, queue and replay incidents, plus failed/no-address emails through a configured Admin channel. This also recovers incidents after a worker dies. |
 
@@ -32,6 +32,11 @@ seconds, an **interim operator setting**, not an approved service-level target.
 Each pass emits JSON counts; `status` reports queue counts, open/unalerted
 incidents and email states without importing adapters. Fatal errors exit 2 and
 log only the exception class, since adapter messages may contain credentials.
+Maintenance removes raw server and runner logs and structured match logs from
+recorded attempts 90 days after completion. It reports
+`expired_match_logs_removed` and `match_log_purge_failures`; subsequent passes
+retry filesystem failures. The attempt records and replay files remain governed
+by their existing retention rules.
 A one-shot worker exits 1 if any job ends dead or stale. A blocked tournament
 remains an incident for the next pass; it does not stop other tournaments.
 

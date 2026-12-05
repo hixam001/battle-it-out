@@ -22,9 +22,15 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-805 / CN-181 enforces the approved 90-day retention window for recorded
+  match-attempt logs. The API returns `410` at expiry, and maintenance removes
+  the private structured and raw logs from completed attempts. Target-host
+  service and proxy logs still need their own retention configuration.
 - BIO-804 / CN-180 retries hosted engine dependency resolution after an explicit
   HTTP 429, at most three attempts. The same pinned Gradle inputs and engine
-  verification are used on each attempt.
+  verification are used on each attempt. PR #192 merged into `main` at
+  `87ff676` after hosted engine smoke passed. The first push run exhausted
+  all three attempts during an ongoing Maven Central rate limit.
 - BIO-306 / CN-179 reads the two final robot and cheese reserve counts from
   new, completed Battlecode 1.2.6 replays and keeps them with the official
   results after archive. The pinned replay has no engine-computed point total.
@@ -37,7 +43,9 @@ remaining backlog after every task.
   storage and recovery cases passed. PR #190 merged into `main` at `599f096`
   after the hosted Python matrix, web/browser and engine smoke checks passed.
   Its post-merge engine check passed on attempt two after Maven Central rate
-  limited dependency resolution in the first run.
+  limited dependency resolution in the first run. An opt-in PostgreSQL run
+  on the subsequent results tree passed all 619 applicable library cases,
+  including real engine cases, with nine legacy-file scenarios skipped.
 - BIO-206 / CN-177 limits Django request, CSRF and development server output
   to service metadata and records new email delivery exceptions by type. Raw
   worker artifacts, historical delivery records and deployed log configuration
@@ -806,8 +814,9 @@ configuration remain BIO-804 work.
    backups/restore, the indicator-text disclosure option (reviewed, CN-156), durable log retention and
    complete end-to-end privacy verification. CN-177 hardens Django service logs
    and new email delivery error records. Proxy/app-server logs, private worker
-   artifacts and the approved 90-day service and match log retention remain
-   open. Private live numeric boards now
+   artifacts and the approved 90-day service journal retention remain open.
+   CN-181 expires recorded match-attempt logs after 90 days in the API and
+   scheduled maintenance. Private live numeric boards now
    omit arbitrary text, check current scope per poll and are denied/purged after
    archive. Full viewer overlays/traps/animations and production reconnect/load
    evidence remain. CN-107 reports live king and cheese reserve values separately.
@@ -878,7 +887,8 @@ a replay text review and automated WCAG 2.2 AA checks. Manual accessibility
 review remains. CN-176 exposes the engine's decision reason and CN-179 retains
 its final robot and cheese reserve counts. Raw engine point totals depend on
 upstream support. CN-177 completed the focused source review of service logging.
-CN-178 adds library suites on PostgreSQL stores (BIO-403).
+CN-178 adds library suites on PostgreSQL stores (BIO-403). CN-181 implements
+the application side of the approved 90-day retention for match-attempt logs.
 List paging was finished in CN-175. CN-168 closes house bots. CN-169 takes the
 remaining decisions on the assistant's recommendation, now built: the
 qualification draw (CN-173), the source code link (CN-171) and password reset

@@ -2225,3 +2225,19 @@ list behind CN-154.
   Scala 2.13.11. The hosted rerun passed. The updated Bash step passed syntax
   validation and four isolated exit and retry scenarios. Coverage counts remain
   35 DONE, 55 PARTIAL and 1 TODO.
+
+## CN-181 — Expire recorded match-attempt logs after 90 days (2026-12-05)
+
+- **BIO-805 / BIO-NFR-10:** Implements CN-169 item 25 for records with a finished
+  attempt timestamp. Authorized log requests return `410 EXPIRED` at 90 days.
+  The maintenance pass removes the recorded attempt's raw and structured logs
+  and counts removals and failures. It anchors the worker directory traversal
+  to the configured private root, refuses directory links and removes only
+  regular files named by the launcher.
+- This applies to official worker attempt logs. Replay files, match data and
+  permanent audit records have their own lifecycle. Service, proxy, standalone
+  and trial log retention still requires deployment policy and verification.
+- Python 3.15.2 ran 849 backend unit cases with 50 expected integration skips.
+  35 Django log and HTTP cases passed on disposable PostgreSQL 18.7. Tests
+  cover the exact cutoff, active and recent logs, repeat maintenance, link
+  refusals, preserved replay bytes and current authorization.

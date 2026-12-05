@@ -174,14 +174,25 @@ store keeps for audit.
 
 3. Verify the vault purge is `done` and the tournament folder contains no
    replay binaries. Verify match/bracket history separately. Check that the
-   private live board is refused after archive. Keep worker output and
-   restored copies private until the artifact retention review is complete.
+   private live board is refused after archive. Keep worker output and restored
+   copies private. Match logs expire 90 days after attempt completion (CN-181).
    Maintenance checks archived folders even when a purge is marked `done`.
    If a restore brought a file back, verify that the next purge removes it.
    If archive starts during replay collection, maintenance skips that
    bracket and continues the remaining work in the same pass. A failure to
    load engine maps still lets maintenance retry archive cleanup before it
    reports the catalogue error (CN-105).
+
+## Match log retention
+
+The maintenance pass reports `expired_match_logs_removed` and
+`match_log_purge_failures`. If the latter is nonzero, inspect the private
+worker directory's ownership and permissions before the next pass. Check a
+scoped match-log response for `410 EXPIRED` after the cutoff. Verify that the
+official result and audit history are still available under their own access
+rules. After a restore, the same cutoff applies to retained attempt files in
+the restored directory. Configure service journals and proxy access logs to
+meet the 90-day policy on the approved deployment host.
 
 ## Backup and restore rehearsal
 
