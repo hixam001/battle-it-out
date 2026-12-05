@@ -2355,3 +2355,16 @@ list behind CN-154.
   All 54 focused Django match-log and archive cases passed on PostgreSQL 18.7.
 - Coverage remains 53 DONE, 37 PARTIAL and 1 TODO. Target-host service and
   proxy log retention are separate deployment work.
+
+## CN-190 — Rehearse notification outage and recovery on PostgreSQL (2026-12-06)
+
+- **BIO-607 / TC-08:** A fixture provider times out while the signed-in
+  participants' dashboard copies remain readable. An opted-out recipient
+  has no email queued. The opted-in delivery keeps its idempotency key, waits
+  for backoff and settles on retry after the service opens a new connection.
+- A separate permanent failure leaves the dashboard item available, retries
+  a failed Admin alert and records one durable alert receipt.
+- All 68 focused Django cases passed on PostgreSQL 18.7. The notification
+  and service libraries passed 129 of 130 cases, with the native fixture
+  left opt-in. SRD-060 and BIO-NFR-07 are DONE. Coverage is 55 DONE, 35
+  PARTIAL and 1 TODO. The target-host provider and channel remain open.

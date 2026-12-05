@@ -13,14 +13,16 @@ from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.db import connection
-from django.test import TransactionTestCase
+from django.test import Client, TransactionTestCase
 from psycopg.conninfo import make_conninfo
 
 from backend.match_orchestrator.store import StoreError, StoreUnavailable
 from backend.notifications import notifications as N
 from backend.notifications.store import NOTIFICATION_DATABASE, NotificationStore, PostgresNotificationStore
+from backend.services.email_alert_receipts import POSTGRES_ENV
+from backend.services.runner import Config, Runtime
 from backend.submission_registry.registry import Actor
-from .models import Identity
+from .models import EmailAlertReceipt, Identity
 
 
 class PostgreSQLNotificationStore(TransactionTestCase):
@@ -48,6 +50,89 @@ class PostgreSQLNotificationStore(TransactionTestCase):
         account = get_user_model().objects.create_user('alice')
         Identity.objects.create(user=account, role='participant', roster_user_id=self.alice.user_id)
         self.client.force_login(account)
+
+    def test_provider_outage_keeps_dashboard_notices_and_retries_after_restart(self):
+        call_command('import_notifications', '--empty', stdout=io.StringIO())
+        self.sign_in_alice()
+        bob_user = get_user_model().objects.create_user('bob')
+        Identity.objects.create(user=bob_user, role='participant', roster_user_id=self.bob.user_id)
+        bob_client = Client()
+        bob_client.force_login(bob_user)
+        disabled = bob_client.patch('/api/v1/me/notification-preferences/',
+                                    {'email_enabled': False}, content_type='application/json')
+        self.assertEqual(disabled.status_code, 200, disabled.content)
+
+        receiver = {'alice': 'alice@example.org', 'bob': 'bob@example.org'}
+        provider = mock.Mock(side_effect=[TimeoutError('Private provider address'), 'fixture-receipt'])
+        config = Config(self.file.parent, self.file.parent / 'unused.jar', '3.15')
+        adapters = {'send': provider, 'address_of': receiver.get}
+        runtime = Runtime(config, adapters)
+        self.assertEqual(self.notify(runtime.notifications, 'outage', ('alice', 'bob')), {
+            'created': 2, 'existing': 0, 'email_queued': 1,
+        })
+        delivery_id = N.notification_id('outage', 'alice')
+        state = runtime.notifications.store.snapshot()
+        self.assertEqual(set(state['deliveries']), {delivery_id})
+        due = state['deliveries'][delivery_id]['next_at']
+
+        def notice(client):
+            response = client.get('/api/v1/notifications/')
+            self.assertEqual(response.status_code, 200, response.content)
+            item, = response.json()['items']
+            return item
+
+        alice_notice, bob_notice = notice(self.client), notice(bob_client)
+        self.assertEqual((alice_notice['email_status'], bob_notice['email_status']), ('pending', 'disabled'))
+        first = runtime.emails(now=lambda: due)
+        self.assertEqual((first['retry'], first['sent']), (1, 0))
+        self.assertEqual((notice(self.client), notice(bob_client)), (alice_notice, bob_notice))
+
+        restarted = Runtime(config, adapters)
+        delivery = restarted.notifications.store.snapshot()['deliveries'][delivery_id]
+        retry_at = delivery['next_at']
+        self.assertEqual((delivery['attempts'], delivery['last_error']), (1, 'TimeoutError'))
+        self.assertEqual(retry_at, due + N.default_backoff(1))
+        self.assertEqual(restarted.emails(now=lambda: retry_at - 1)['sent'], 0)
+        self.assertEqual(provider.call_count, 1)
+        self.assertEqual(restarted.emails(now=lambda: retry_at)['sent'], 1)
+        self.assertEqual(provider.call_count, 2)
+        self.assertEqual(provider.call_args_list[0], provider.call_args_list[1])
+        self.assertEqual(provider.call_args.args[0]['idempotency_key'], delivery_id)
+        self.assertEqual(notice(self.client), {**alice_notice, 'email_status': 'sent'})
+        self.assertEqual(notice(bob_client), bob_notice)
+
+        finished = Runtime(config, adapters)
+        self.assertEqual(finished.emails(now=lambda: retry_at + 1)['sent'], 0)
+        self.assertEqual(provider.call_count, 2)
+        receipt = N.delivery_status(finished.notifications, self.admin, delivery_id)
+        self.assertEqual((receipt['provider_message_id'], receipt['attempts']), ('fixture-receipt', 2))
+
+    def test_failed_email_alert_retries_and_is_recorded_once(self):
+        call_command('import_notifications', '--empty', stdout=io.StringIO())
+        self.sign_in_alice()
+        self.enterContext(mock.patch.dict(os.environ, {POSTGRES_ENV: self.dsn}))
+        config = Config(self.file.parent, self.file.parent / 'unused.jar', '3.15')
+        sender = mock.Mock(side_effect=N.Permanent('Private provider rejection'))
+        alert = mock.Mock(side_effect=[OSError('Private alert failure'), None])
+        adapters = {'send': sender, 'address_of': lambda _: 'alice@example.org', 'alert': alert}
+        runtime = Runtime(config, adapters)
+        self.notify(runtime.notifications, 'permanent-outage')
+        delivery_id = N.notification_id('permanent-outage', 'alice')
+        self.assertEqual(runtime.emails()['failed'], 1)
+        response = self.client.get('/api/v1/notifications/')
+        self.assertEqual(response.status_code, 200, response.content)
+        notice, = response.json()['items']
+        self.assertEqual((notice['id'], notice['email_status']), (delivery_id, 'failed'))
+        self.assertNotIn('Private provider rejection', response.content.decode())
+
+        self.assertEqual(runtime.alerts()['email_alert_failures'], 1)
+        self.assertFalse(EmailAlertReceipt.objects.filter(pk=delivery_id).exists())
+        self.assertEqual(Runtime(config, adapters).alerts()['delivered'], 1)
+        self.assertTrue(EmailAlertReceipt.objects.filter(pk=delivery_id).exists())
+        self.assertEqual(Runtime(config, adapters).alerts()['delivered'], 0)
+        self.assertEqual(alert.call_args_list, [mock.call({
+            'id': delivery_id, 'incident_type': 'email_delivery_failed', 'attempt_count': 1,
+        })] * 2)
 
     def test_import_preserves_inbox_preferences_and_pending_deliveries(self):
         file = N.Notifications(NotificationStore(self.file))
