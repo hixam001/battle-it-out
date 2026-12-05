@@ -3,10 +3,13 @@
 from pathlib import Path
 from shutil import copy2
 from tempfile import TemporaryDirectory
+from time import time
 
 from django.test import Client, TestCase, override_settings
 
+from backend.match_orchestrator import orchestrator as O
 from backend.match_runner import match_log as L
+from backend.match_runner.match_log_files import LOG_RETENTION_SECONDS
 from backend.tournaments import tournaments as T
 from . import tests as fixtures
 from .models import OrganizerAssignment
@@ -156,3 +159,14 @@ class MatchLogsAPI(TestCase):
         with self.rt.flow.store.transaction() as state:
             state['matches'][self.mid]['attempts'][0]['summary'].pop('structured_log')
         self.assertEqual(self.get(self.a).status_code, 404)
+
+    def test_expired_log_returns_gone_in_scope_even_before_cleanup(self):
+        self.publish(2)
+        with self.rt.flow.store.transaction() as state:
+            state['matches'][self.mid]['attempts'][0]['finished_at'] = O._now_iso(time() - LOG_RETENTION_SECONDS - 1)
+        self.assertTrue(self.file.is_file())
+        for user in (self.a, self.org, self.admin):
+            response = self.get(user, '?attempt=1')
+            self.assertEqual((response.status_code, response.json()['error']['code']), (410, 'EXPIRED'))
+        self.assertEqual(self.get(self.outsider, '?attempt=1').status_code, 404)
+        self.assertEqual(self.get(self.a).json()['attempt'], 2)

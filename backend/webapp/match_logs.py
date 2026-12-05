@@ -4,20 +4,20 @@ import hashlib
 import os
 import re
 import stat
-from contextlib import ExitStack
 from pathlib import Path
+from time import time
 
 from rest_framework.decorators import api_view
 from rest_framework.exceptions import NotFound, ValidationError
 
 from backend.match_runner import match_log as L
+from backend.match_runner.match_log_files import LOG_NAME, attempt_log_parts, log_expired, open_attempt_directory
 from . import domain as D
 from .results import locate_match
 from .views import private
 
 
 MAX_LOG_BYTES = 2 * 1024 * 1024
-LOG_NAME = re.compile(r'match-\d{8}-\d{6}\.events\.jsonl\Z')
 DIGEST = re.compile(r'[a-f0-9]{64}\Z')
 FIELDS = {
     'match.start': ('map', 'teams', 'engine_version', 'seed', 'limits_profile'),
@@ -44,7 +44,7 @@ def _published_attempt(match, requested):
 
 
 def _read(root, mid, number, info):
-    components = ('out', 'matches', mid, f'attempt-{number}')
+    components = attempt_log_parts(mid, number)
     path = Path(info['path'])
     # A restored root can differ from the original worker's absolute path.
     if path.parent.parts[-len(components):] != components or not LOG_NAME.fullmatch(path.name):
@@ -52,13 +52,7 @@ def _read(root, mid, number, info):
     size, sha256 = info['bytes'], info['sha256']
     if type(size) is not int or not 0 < size <= MAX_LOG_BYTES or not DIGEST.fullmatch(sha256):
         raise ValueError('invalid log integrity metadata')
-    with ExitStack() as stack:
-        directory_flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
-        directory = os.open(root, directory_flags)
-        stack.callback(os.close, directory)
-        for component in components:
-            directory = os.open(component, directory_flags, dir_fd=directory)
-            stack.callback(os.close, directory)
+    with open_attempt_directory(root, components) as directory:
         fd = os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
         with os.fdopen(fd, 'rb') as stream:
             metadata = os.fstat(fd)
@@ -110,6 +104,8 @@ def match_logs(request, mid):
     if selected is not None and not re.fullmatch(r'(?:[1-9][0-9]?|100)', selected):
         raise ValidationError('attempt must be a whole number from 1 to 100.')
     attempt, info = _published_attempt(match, int(selected) if selected is not None else None)
+    if log_expired(attempt.get('finished_at'), time()):
+        return private({'error': {'message': 'This match log has expired.'}}, 410)
     try:
         events = _read(rt.config.data_dir, mid, attempt['number'], info)
         if not _belongs_to_attempt(events, mid, attempt, info):

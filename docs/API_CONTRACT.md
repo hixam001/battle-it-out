@@ -1001,9 +1001,11 @@ metadata are excluded. A retained log restored under a new service directory
 passes the same verification using its game and attempt location (CN-102).
 
 An unavailable log reference, missing game or unauthorized scope returns
-`404`. An indexed log that fails verification returns `503`. Logs retained
-under the existing worker policy remain available after archive to authorized
-readers. Replay purge follows the separate archive rules above.
+`404`. An attempt log expires 90 days after its recorded completion, and
+an authorized request for it returns `410 EXPIRED` even before the next
+maintenance pass. A log within its retention window that fails verification
+returns `503`. Authorized readers can access retained logs after tournament
+archive. Replay purge follows the separate archive rules above.
 
 The browser match log screen uses this endpoint with the current session.
 It opens the latest recorded log and accepts an explicit attempt number

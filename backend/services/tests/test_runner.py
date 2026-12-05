@@ -22,6 +22,7 @@ from backend.match_orchestrator import bracket as B, maps as M, orchestrator as 
 from backend.match_orchestrator.store import JsonFileStore
 from backend.match_orchestrator.tests.test_maps import REAL_JARS, make_jar, FILES, ENGINE
 from backend.match_orchestrator.tests.test_tiebreak import won
+from backend.match_runner.match_log_files import LOG_RETENTION_SECONDS
 from backend.notifications import notifications as N
 from backend.notifications.tests.test_sources import Sources
 from backend.services import runner as S
@@ -185,6 +186,39 @@ class ServiceFixture(Sources):
 
 
 class ServiceFlow(ServiceFixture):
+    def test_maintenance_expires_only_finished_match_logs_at_the_cutoff(self):
+        cutoff = self.clock() - LOG_RETENTION_SECONDS
+        for mid, started, complete in (("expired", cutoff, True), ("recent", cutoff + 1, True),
+                                       ("running", cutoff, False), ("linked", cutoff, True)):
+            O.create_match(self.flow.store, mid, "ta", "tb", "DefaultSmall", "ta-v1", "tb-v1", now=lambda: started)
+            O.claim(self.flow.store, mid, "fixture-worker", now=lambda: started)
+            if complete:
+                O.finish(self.flow.store, mid, 1, "fixture-worker", won("A"), now=lambda: started)
+
+        root = self.dir / "out" / "matches"
+        names = ("match-20261127-100005.events.jsonl", "server-20261127-100005.log",
+                 "runner-A-20261127-100005.log", "runner-B-20261127-100005.log")
+        for mid in ("expired", "recent", "running"):
+            folder = root / mid / "attempt-1"
+            folder.mkdir(parents=True)
+            for name in (*names, "replay.bc26", "other.log"):
+                (folder / name).write_bytes(b"fixture")
+        recent = root / "recent" / "attempt-1"
+        (root / "linked").mkdir()
+        (root / "linked" / "attempt-1").symlink_to(recent, target_is_directory=True)
+        expired = root / "expired" / "attempt-1"
+        log_link = expired / "server-20261127-100006.log"
+        log_link.symlink_to(recent / names[0])
+
+        state = self.flow.store.snapshot()
+        report = self.runtime.maintenance(now=self.clock)
+        self.assertEqual((report["expired_match_logs_removed"], report["match_log_purge_failures"]), (4, 0))
+        self.assertEqual({path.name for path in expired.iterdir()}, {"replay.bc26", "other.log", log_link.name})
+        for mid in ("recent", "running"):
+            self.assertTrue(all((root / mid / "attempt-1" / name).is_file() for name in names))
+        self.assertEqual(self.flow.store.snapshot(), state)
+        self.assertEqual(self.runtime.maintenance(now=self.clock)["expired_match_logs_removed"], 0)
+
     def test_maintenance_draws_roster_excludes_team_without_bot_and_never_starts_round(self):
         self.register(("ta", "tb", "tc"))
         self.upload("ta"), self.upload("tb"), self.up("outsider")
