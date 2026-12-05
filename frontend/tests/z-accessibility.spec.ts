@@ -250,6 +250,40 @@ test("every console route passes the automated checks", async ({ page }) => {
   }
 });
 
+test("long audit identifiers leave event details reachable by keyboard", async ({ page }) => {
+  await signIn(page, "admin");
+  const items = Array.from({ length: 3 }, (_, index) => ({
+    id: `audit-focus-${index}`, source: "tournament", action: "extend_deadline",
+    actor_id: `worker-${"a".repeat(57)}`, tournament_id: `tournament-${"b".repeat(29)}`,
+    created_at: "2026-11-27T10:00:00Z", detail: { reason: "Fixture deadline extension" },
+  }));
+  await page.route("**/api/v1/admin/audit-logs/**", (route) => route.fulfill({ json: { items, next_offset: null } }));
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 720 });
+    await page.goto("/admin/audit");
+    const region = page.getByRole("region", { name: "Global audit table" });
+    const details = region.getByText("Event details", { exact: true });
+    await expect(details).toHaveCount(items.length);
+    await page.evaluate(() => document.fonts.ready);
+    if (width === 1280) {
+      expect(await region.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
+    }
+    await region.focus();
+    for (let index = 0; index < items.length; index += 1) {
+      await page.keyboard.press("Tab");
+      const summary = details.nth(index);
+      await expect(summary).toBeFocused();
+      await expect.poll(() => summary.evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        return hit !== null && element.contains(hit);
+      })).toBe(true);
+    }
+    await page.keyboard.press("Enter");
+    await expect(region.getByText("Fixture deadline extension").last()).toBeVisible();
+  }
+});
+
 // WCAG 2.4.7 and 2.4.11: every Tab stop shows a focus indicator and is not entirely covered, and Tab never sticks.
 async function walk(page: Page, state: string) {
   const faults: string[] = [];

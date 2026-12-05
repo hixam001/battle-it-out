@@ -982,6 +982,9 @@ textarea {
 .table-wrap {
   overflow-x: auto;
 }
+.audit-table {
+  overflow-wrap: anywhere;
+}
 .validation-details summary {
   cursor: pointer;
   color: var(--purple-dark, #4b367e);

@@ -982,6 +982,11 @@ refused. The list and the change form are in the automated accessibility checks.
 
 ### Console navigation accessibility (BIO-708 / CN-072/119)
 
+CN-187 uses long actor and tournament identifiers in the audit feed. At
+1280 and 390 pixels, a Chromium regression tabs from the audit table to each
+event's details, verifies the focused control remains visible and opens the
+last event with Enter.
+
 The browser opens a nested Admin screen on a narrow viewport and verifies
 that its current navigation section is fully visible without scrolling the
 page. Keyboard activation moves focus to the main content. A short desktop
