@@ -95,7 +95,7 @@ export function Register() {
               : "Your place is claimed, but no verification email was sent. Ask your Organizer for your verification link."}
             {" "}Open the link and enter the password you just chose. It lasts 48 hours.
           </p>
-          <p>Registering again with the same details creates a new link.</p>
+          <p><a href="/resend-verification">Request a new verification link</a></p>
           <button className="text-button" onClick={() => setResult(null)}>Back to the form</button>
         </Outcome>
       </AccountShell>
@@ -146,7 +146,7 @@ export function Register() {
 export function VerifyEmail() {
   const [token] = useState(() => new URLSearchParams(location.hash.slice(1)).get("token") ?? ""),
     [password, setPassword] = useState(""),
-    [failure, setFailure] = useState<{ status: number; message: string } | null>(null),
+    [failure, setFailure] = useState<{ status: number; code: string | null; message: string } | null>(null),
     [busy, setBusy] = useState(false),
     [verified, setVerified] = useState(false);
 
@@ -162,6 +162,7 @@ export function VerifyEmail() {
     } catch (error) {
       setFailure({
         status: error instanceof ApiError ? error.status : 0,
+        code: error instanceof ApiError ? error.code : null,
         message: (error as Error).message,
       });
     } finally {
@@ -184,8 +185,8 @@ export function VerifyEmail() {
       <AccountShell>
         <h1>Open your link.</h1>
         <p>
-          This page needs the full link from your verification email or your Organizer. For a new link,{" "}
-          <a href="/register">register again</a> with the same password.
+          Open the full link from your verification email or your Organizer. You can also{" "}
+          <a href="/resend-verification">request a new verification link</a>.
         </p>
       </AccountShell>
     );
@@ -203,7 +204,8 @@ export function VerifyEmail() {
         {failure && <p className="error" role="alert">{failure.message}</p>}
         <button className="primary" disabled={busy}>{busy ? "Verifying…" : "Verify email"}</button>
       </form>
-      {failure?.status === 410 && <p><a href="/register">Register again</a> for a new link.</p>}
+      {failure?.code === "VERIFICATION_EXPIRED" &&
+        <p><a href="/resend-verification">Request a new verification link</a></p>}
       {failure?.status === 409 && <p><a href="/login">Sign in</a></p>}
     </AccountShell>
   );
@@ -211,10 +213,34 @@ export function VerifyEmail() {
 
 export function ResetPassword() {
   const [token] = useState(() => new URLSearchParams(location.hash.slice(1)).get("token") ?? "");
-  return <AccountShell>{token ? <ChoosePassword token={token} /> : <RequestReset />}</AccountShell>;
+  return <AccountShell>{token ? <ChoosePassword token={token} /> : <RequestAccountLink purpose="reset" />}</AccountShell>;
 }
 
-function RequestReset() {
+export function ResendVerification() {
+  return <AccountShell><RequestAccountLink purpose="verify" /></AccountShell>;
+}
+
+const accountLink = {
+  reset: {
+    endpoint: "/auth/password-reset/",
+    title: "Reset your password.",
+    instructions: "Enter your official email. This also finishes a registration still waiting for verification. Organizer and Admin accounts are recovered by the operator.",
+    submit: "Request a reset link",
+    queued: "If a participant account uses that address, a reset link is on its way. It lasts one hour.",
+    unavailable: "This site does not send email yet. Ask your Organizer for a password reset link.",
+  },
+  verify: {
+    endpoint: "/auth/verify-email/resend/",
+    title: "Get a new verification link.",
+    instructions: "Enter the official email you used to claim your place. You’ll need the password you chose at registration when you open the link.",
+    submit: "Request a verification link",
+    queued: "If a registration is waiting for verification at that address, a link is on its way. It lasts 48 hours.",
+    unavailable: "This site does not send email yet. Ask your Organizer for a verification link.",
+  },
+};
+
+function RequestAccountLink({ purpose }: { purpose: keyof typeof accountLink }) {
+  const form = accountLink[purpose];
   const [email, setEmail] = useState(""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
@@ -226,7 +252,7 @@ function RequestReset() {
     setError("");
     try {
       const result = await publicPost<{ delivery: "queued" | "unavailable" }>(
-        "/auth/password-reset/", { email: email.trim() });
+        form.endpoint, { email: email.trim() });
       setDelivery(result.delivery);
     } catch (error) {
       setError((error as Error).message);
@@ -238,22 +264,15 @@ function RequestReset() {
   if (delivery) {
     return (
       <Outcome title={delivery === "queued" ? "Check your email." : "Ask your Organizer."}>
-        <p>
-          {delivery === "queued"
-            ? "If a participant account uses that address, a reset link is on its way. It lasts one hour."
-            : "This site does not send email yet. Ask your Organizer for a password reset link."}
-        </p>
+        <p>{form[delivery]}</p>
         <a className="primary" href="/login">Back to sign in</a>
       </Outcome>
     );
   }
   return (
     <>
-      <h1>Reset your password.</h1>
-      <p>
-        Enter your official email. This also finishes a registration still waiting for verification. Organizer and
-        Admin accounts are recovered by the operator.
-      </p>
+      <h1>{form.title}</h1>
+      <p>{form.instructions}</p>
       <form onSubmit={submit}>
         <label>
           Official email
@@ -261,7 +280,7 @@ function RequestReset() {
             value={email} onChange={(e) => setEmail(e.target.value)} />
         </label>
         {error && <p className="error" role="alert">{error}</p>}
-        <button className="primary" disabled={busy}>{busy ? "Requesting…" : "Request a reset link"}</button>
+        <button className="primary" disabled={busy}>{busy ? "Requesting…" : form.submit}</button>
       </form>
       <p><a href="/login">Back to sign in</a></p>
     </>

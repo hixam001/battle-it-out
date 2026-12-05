@@ -1521,6 +1521,12 @@ test("a rostered participant registers with an invitation, verifies and signs in
     await expect(outcome).toBeFocused();
     await expect(page.getByText("no verification email was sent")).toBeVisible();
     await page.screenshot({ path: test.info().outputPath("register-pending-mobile.png"), fullPage: true });
+    await page.getByRole("link", { name: "Request a new verification link" }).click();
+    await expect(page).toHaveURL("/resend-verification");
+    await page.getByLabel("Official email").fill("signup@uni.edu");
+    await page.getByRole("button", { name: "Request a verification link" }).click();
+    await expect(page.getByRole("heading", { name: "Ask your Organizer." })).toBeFocused();
+    await expect(page.getByText("Ask your Organizer for a verification link.")).toBeVisible();
   } finally {
     await staff.close();
   }

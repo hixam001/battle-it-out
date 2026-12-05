@@ -52,6 +52,7 @@ ROUTES = {
     'api/v1/auth/register/': (PUBLIC, {'POST': {
         'tournament_id': 'cup', 'email': 'nobody@uni.edu', 'invitation_code': 'x', 'password': PASSWORD}}),
     'api/v1/auth/verify-email/': (PUBLIC, {'POST': {'token': 'x', 'password': PASSWORD}}),
+    'api/v1/auth/verify-email/resend/': (PUBLIC, {'POST': {'email': 'nobody@uni.edu'}}),
     'api/v1/auth/password-reset/': (PUBLIC, {'POST': {'email': 'nobody@uni.edu'}}),
     'api/v1/auth/password-reset/confirm/': (PUBLIC, {'POST': {'token': 'x', 'password': PASSWORD}}),
     'api/v1/me/': (SESSION, {'GET': None}),

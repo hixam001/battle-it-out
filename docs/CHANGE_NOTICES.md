@@ -2271,3 +2271,16 @@ list behind CN-154.
 - BIO-507 is complete locally. SRD-034, SRD-036, SRD-040 and SRD-044 are DONE.
   Coverage is 40 DONE, 50 PARTIAL and 1 TODO. Provider delivery and target-host
   scheduling remain tracked separately.
+
+## CN-184 — Request a new verification link (2026-12-05)
+
+- **BIO-508 / DEC-13:** A pending roster-linked participant can ask for a fresh
+  verification link using only their official email. Completion still requires
+  the registration password and an open registration deadline. Password reset
+  remains available to replace a forgotten password.
+- The public receipt depends on the configured sender, and the temporary
+  per-address and source limits are counted independently from reset requests.
+  The existing operator command covers installations awaiting email delivery.
+- All 64 focused Django HTTP cases passed on PostgreSQL 18.7, alongside the
+  frontend build and four Chromium cases for registration, reset, accessibility
+  and keyboard navigation. Coverage remains 40 DONE, 50 PARTIAL and 1 TODO.

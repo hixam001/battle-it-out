@@ -22,6 +22,10 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-508 / CN-184 adds an email-only verification-link request for pending
+  roster-linked accounts. Password reset and resend have independent request
+  limits and keep their existing operator fallbacks. Email provider delivery
+  remains open. Coverage is 40 DONE, 50 PARTIAL and 1 TODO.
 - BIO-507 / CN-183 completes local registration deadline acceptance. The
   HTTP scenario exercises expiry, Admin extension, reuse of an unused
   invitation code and exclusion of a pending registration at the final cutoff.
@@ -707,7 +711,8 @@ configuration remain BIO-804 work.
    existing library contracts with all eight PostgreSQL adapters in web CI.
    CN-026's full administration
    proposal remains open. CN-141 adds public roster registration and token
-   verification with an optional sender hook, and CN-172 password reset;
+   verification with an optional sender hook, CN-172 password reset and
+   CN-184 verification-link resend;
    provider delivery and abandoned-account cleanup remain. CN-051 adds a PostgreSQL readiness probe with
    verified unavailable/recovery behavior. Worker and deployment monitoring
    remain open. CN-086 verifies model table visibility on the configured
@@ -911,8 +916,8 @@ CN-178 adds library suites on PostgreSQL stores (BIO-403). CN-181 implements
 the application side of the approved 90-day retention for match-attempt logs.
 List paging was finished in CN-175. CN-168 closes house bots. CN-169 takes the
 remaining decisions on the assistant's recommendation, now built: the
-qualification draw (CN-173), the source code link (CN-171) and password reset
-with verification of pending claims (CN-172). Still
+qualification draw (CN-173), the source code link (CN-171), password reset
+with verification of pending claims (CN-172) and verification resend (CN-184). Still
 waiting on the owner: hosting, email and storage providers, the benchmark, an
 outside reviewer, the legal items, branding and launch approvals.
 
@@ -963,7 +968,7 @@ not rerun for this docs-only change. No HTTP permission result is claimed.
 | DEC-08 | Approved (CN-154): no separate configuration-freeze deadline |
 | DEC-09 | Owner approved private viewing for signed-in tournament members, assigned Organizers and Admins (CN-028); public spectators not approved |
 | DEC-10, DEC-11 | Engine-native replays first (CN-154). App stack and object-storage direction approved; providers and hosting open |
-| DEC-12, DEC-13 | CN-169: current team policy kept; participant password reset built (CN-172); retention values recorded; no appeals or result correction at launch |
+| DEC-12, DEC-13 | CN-169: current team policy kept; participant password reset and verification resend built (CN-172/184); retention values recorded; no appeals or result correction at launch |
 
 Recorded defaults awaiting owner review include CN-005 D1/D2, CN-013 D1/D2,
 CN-018 D4, CN-019 D1–D7, CN-020 D1/D2/D4/D5/D6, CN-021 D1/D3,

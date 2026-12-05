@@ -167,8 +167,24 @@ Needs the session CSRF token.\
 **Errors:** `400` invalid link or wrong password, `410` link expired or
 registration closed, `409` already verified, `429` repeated wrong passwords.
 
-The link lasts 48 hours (interim). After the registration deadline it succeeds
-only if an Admin has extended the deadline (CN-141).
+The link lasts 48 hours (interim). Expiry returns `410 VERIFICATION_EXPIRED`.
+After the registration deadline verification succeeds only if an Admin has
+extended the deadline (CN-141).
+
+### POST `/auth/verify-email/resend/`
+
+**Purpose:** Request a new verification link for a pending registration (CN-184).\
+**Access:** Public with the session CSRF token.\
+**Request:** `{"email":"participant@example.org"}`\
+**Success `202`:** `{"status":"requested","delivery":"queued"}` for every
+valid address when a sender is configured, or `"delivery":"unavailable"`
+when it is absent.\
+**Errors:** `400` unusable email, `429` address or source request limit,
+`503` account store unavailable.
+
+Only a pending roster-linked participant receives a link. The link uses the
+existing password and registration deadline rules. The 15-minute window allows
+3 requests per address and 10 per source, counted separately from password resets.
 
 ### POST `/auth/password-reset/`
 

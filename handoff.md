@@ -3099,3 +3099,19 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   40 DONE, 50 PARTIAL, 1 TODO, with 26 locally completed Jira scopes and 33 open.
 - Next local implementation is the verification-link resend from CN-169.
   Email provider integration and deployment remain external dependencies.
+
+### 2026-12-05 — BIO-508 Add verification-link resend
+
+- Started from `origin/main` at `40f9d89` after PR #196 merged with its hosted
+  unit matrix, web/browser and native engine checks green.
+- The request uses `accounts.py`, the existing sender, and a limiter shared
+  with `recovery.py` using separate counters. The console links to the new
+  form from sign-in and both the pending and expired verification states.
+  The API retains the existing 48-hour verification window and participant
+  password requirement. Queueing in the sender and real delivery remain
+  operator configuration.
+- All 64 focused Django cases passed on disposable PostgreSQL. The frontend
+  build and four targeted Chromium cases passed. Requirement coverage is
+  40 DONE, 50 PARTIAL and 1 TODO. The complete backlog remains in project
+  memory. Next is the whole-tournament acceptance run across PostgreSQL
+  service adapters, including publication and retained audit.

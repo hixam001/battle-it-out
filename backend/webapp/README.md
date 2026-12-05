@@ -68,11 +68,15 @@ request once per code, so it should queue. Staff still see each code once.
 A participant registers with the tournament ID, official email, invitation
 code and a new password. The account stays inactive until the verification
 token and that password are submitted. The account name is the lower-case
-email. A participant resets a forgotten password as described below (CN-172).
+email. Participants awaiting verification can request a new link from
+`/resend-verification` using just their official address. The new link still
+requires the registration password. Requests have the same per-address and
+per-source limits as password reset, counted independently (CN-184).
 
 No email provider is chosen. Set `BIO_VERIFICATION_SENDER` to the dotted path
-of a function that accepts `email`, `token` and `expires_in` (seconds) and
-raises on failure. Without it, or after a failed send, an operator can print a
+of a function that queues `email`, `token` and `expires_in` (seconds) promptly
+and raises on failure. The link is `/verify-email#token=<token>`. Without the
+sender, or after a failed send, an operator can print a
 link and deliver it to that official address only:
 
 ```bash
