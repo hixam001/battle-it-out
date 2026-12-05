@@ -2301,3 +2301,16 @@ list behind CN-154.
   18.7. SRD-026, SRD-028 and BIO-REQ-07, 08, 10 and 12 are DONE. Coverage is
   46 DONE, 44 PARTIAL and 1 TODO. Production delivery and recovery are tracked
   in BIO-607 and BIO-803.
+
+## CN-186 — Verify concurrent Organizer role and assignment changes (2026-12-05)
+
+- **BIO-410 / TC-07 AC-11:** Two independent Admin sessions race a role
+  removal and a tournament assignment. The test waits for PostgreSQL to
+  report that the second request is blocked on the first. Both ordering cases
+  check the resulting role, assignment, revisions, audit and the Organizer's
+  existing session after the role is restored.
+- All 88 focused Django cases passed on PostgreSQL 18.7, covering role and
+  route permissions, assignments, scoped logs and source, and worker recovery.
+  Together with the all-store restore and redelivery rehearsals (CN-134/135),
+  this completes local BIO-410. SRD-063 and BIO-REQ-11 are DONE. Coverage is
+  48 DONE, 42 PARTIAL and 1 TODO.

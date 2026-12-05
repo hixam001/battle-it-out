@@ -2,16 +2,20 @@
 """Account directory and role replacement (BIO-406, CN-026/154; TC-07 AC-01..06, AC-11, AC-13)."""
 import json
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from queue import Queue
+from tempfile import TemporaryDirectory
 from threading import Barrier
+from time import monotonic, sleep, time
 from unittest import mock
 
 from django.contrib.auth import get_user_model
-from django.db import DatabaseError, connection
-from django.test import Client, TestCase, TransactionTestCase
+from django.db import DatabaseError, connection, transaction
+from django.test import Client, TestCase, TransactionTestCase, override_settings
 from django.utils import timezone
 
 from backend.tournaments import tournaments as T
-from . import roles
+from . import domain as D, roles
 from . import tests as fixtures
 from .models import (
     AccountDeletion, AccountVerification, AuditEvent, Identity, OrganizerAssignment, TournamentAccess, UserAccess,
@@ -198,3 +202,82 @@ class RoleConcurrency(TransactionTestCase):
             outcomes = sorted(pool.map(step_down, (0, 1)))
         self.assertEqual(outcomes, [200, 409])
         self.assertEqual(User.objects.filter(is_superuser=True, is_active=True).count(), 1)
+
+    def assert_waiting_for_writer(self, contender_pid):
+        writer_pid = connection.connection.info.backend_pid
+        deadline = monotonic() + 10
+        while monotonic() < deadline:
+            with connection.cursor() as cursor:
+                cursor.execute('SELECT %s = ANY(pg_blocking_pids(%s))', [writer_pid, contender_pid])
+                if cursor.fetchone()[0]:
+                    return
+            sleep(0.01)
+        self.fail('The competing request did not wait for the open transaction.')
+
+    def test_role_removal_and_assignment_serialize_in_both_orders(self):
+        data = self.enterContext(TemporaryDirectory())
+        self.enterContext(override_settings(BIO_DATA_DIR=Path(data)))
+        users = get_user_model().objects
+        role_admin = browser(users.create_superuser('role-admin', password=PASSWORD))
+        assignment_admin = browser(users.create_superuser('assignment-admin', password=PASSWORD))
+        tournaments = D.runtime().tournaments
+
+        for first_write in ('grant', 'remove'):
+            with self.subTest(first=first_write):
+                target = users.create_user(f'organizer-{first_write}', password=PASSWORD)
+                Identity.objects.create(user=target, role='organizer')
+                same_session = browser(target)
+                tid = f'cup-{first_write}'
+                now = time()
+                T.create(tournaments, fixtures.ADM, tid, 'Race fixture', '', now + 1000, now + 2000,
+                         idempotency_key=tid)
+                root = f'/api/v1/tournaments/{tid}/'
+                pids = Queue()
+
+                def grant():
+                    return assignment_admin.post(
+                        root + 'organizer-assignments/',
+                        {'organizer_user_id': str(target.pk), 'expected_version': 1,
+                         'confirm': True, 'reason': 'Fixture assignment'},
+                        content_type='application/json', HTTP_X_CSRFTOKEN=assignment_admin.csrf,
+                        HTTP_IDEMPOTENCY_KEY=f'assign-{tid}',
+                    )
+
+                def remove():
+                    return change(role_admin, target, 'PARTICIPANT', key=f'remove-{tid}')
+
+                def compete(action):
+                    try:
+                        connection.ensure_connection()
+                        pids.put(connection.connection.info.backend_pid)
+                        return action()
+                    finally:
+                        connection.close()
+
+                first, second = (grant, remove) if first_write == 'grant' else (remove, grant)
+                expected = (201, 200) if first_write == 'grant' else (200, 409)
+                with ThreadPoolExecutor(1) as pool:
+                    with transaction.atomic():
+                        started = first()
+                        self.assertEqual(started.status_code, expected[0], started.content)
+                        pending = pool.submit(compete, second)
+                        self.assert_waiting_for_writer(pids.get(timeout=10))
+                    settled = pending.result(timeout=10)
+                self.assertEqual(settled.status_code, expected[1], settled.content)
+                self.assertEqual(same_session.get(root).status_code, 404)
+                history = OrganizerAssignment.objects.filter(user=target, tournament_id=tid)
+                events = AuditEvent.objects.filter(tournament_id=tid).order_by('id')
+                if first_write == 'grant':
+                    self.assertEqual(list(history.values_list('active', flat=True)), [False])
+                    self.assertEqual(TournamentAccess.objects.get(pk=tid).version, 3)
+                    self.assertEqual(list(events.values_list('action', flat=True)),
+                                     ['organizer_assigned', 'organizer_revoked'])
+                else:
+                    self.assertFalse(history.exists())
+                    self.assertFalse(TournamentAccess.objects.filter(pk=tid).exists())
+                    self.assertFalse(events.exists())
+                self.assertEqual(UserAccess.objects.get(user=target).version, 2)
+                restored = change(role_admin, target, 'ORGANIZER', version=2, key=f'restore-{tid}')
+                self.assertEqual(restored.status_code, 200, restored.content)
+                self.assertFalse(history.filter(active=True).exists())
+                self.assertEqual(same_session.get(root).status_code, 404)

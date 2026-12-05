@@ -22,6 +22,10 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-410 / CN-186 verifies both orders of simultaneous Organizer role removal
+  and tournament assignment in PostgreSQL. The blocked request sees the
+  committed role or assignment, and reinstating the role leaves prior grants
+  revoked. Coverage is 48 DONE, 42 PARTIAL and 1 TODO.
 - BIO-611 / CN-185 runs a full HTTP tournament with the native worker and
   all eight PostgreSQL service adapters. Results publish before maintenance,
   deadline and result notices reach the dashboard with email off, and archive
@@ -487,7 +491,7 @@ remaining backlog after every task.
   ran 20 times each on 3.13 and 3.15, totaling 120 real matches. Unit mode
   skips integration cases; three engine-dependent tests need the project venv.
   These are Claude's recorded results, not a new four-version run by Codex.
-- Coverage currently records **46 DONE / 44 PARTIAL / 1 TODO / 0 DEFERRED**
+- Coverage currently records **48 DONE / 42 PARTIAL / 1 TODO / 0 DEFERRED**
   across **91** requirements. DONE denotes the documented library/tool scope,
   not owner acceptance or an independent security review. Counts and row-level
   gaps live in [REQUIREMENTS_COVERAGE.md](REQUIREMENTS_COVERAGE.md).
@@ -690,9 +694,9 @@ in temporary directories; existing user replays were preserved.
 
 This list reconciles Claude's `project-unimplemented-backlog.md` after CN-025
 with current code and the coverage matrix. The local Jira table has 59 keys,
-including 27 implemented scopes and 32 open items. CN-185 completes local
-BIO-611 acceptance. Production runtime approval and Java configuration
-remain BIO-804 work.
+including 28 implemented scopes and 31 open items. CN-185 and CN-186 complete
+local BIO-611 and BIO-410 acceptance. Production runtime approval and Java
+configuration remain BIO-804 work.
 
 1. **Backend foundation (epic 04):** full schema/migrations and replacement
    of legacy JSON stores; global idempotency/concurrency, remaining core routes and dependency readiness/production health monitoring;
@@ -714,8 +718,8 @@ remain BIO-804 work.
    for snapshots of the configured PostgreSQL record stores. Production
    cutover and full relational normalization remain open. CN-178 exercises the
    existing library contracts with all eight PostgreSQL adapters in web CI.
-   CN-026's full administration
-   proposal remains open. CN-141 adds public roster registration and token
+   CN-026's local role and assignment acceptance is verified (CN-186).
+   Independent review remains. CN-141 adds public roster registration and token
    verification with an optional sender hook, CN-172 password reset and
    CN-184 verification-link resend;
    provider delivery and abandoned-account cleanup remain. CN-051 adds a PostgreSQL readiness probe with
