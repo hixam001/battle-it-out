@@ -687,6 +687,7 @@ test("bracket links show match results and a recorded coin flip after replay arc
   await expect(games.getByRole("listitem")).toHaveCount(4);
   await expect(games.getByText("Selected game")).toBeVisible();
   await expect(games.getByText(/Decided by the engine's own coin flip, so the game counts as tied/)).toHaveCount(4);
+  await expect(games.getByText(/3 robots alive · 1234 cheese in reserve/)).toHaveCount(8);
   await expect(games.getByText(/arbitrarily/i)).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

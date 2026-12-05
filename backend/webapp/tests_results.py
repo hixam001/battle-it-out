@@ -75,6 +75,7 @@ class ResultsAPI(TestCase):
                 self.assertEqual(match['round_number'], 1)
                 self.assertEqual(match['series']['result']['winner_team'], 'ta')
                 self.assertEqual([game['decided_by'] for game in match['series']['games']], ['more_points'])
+                self.assertIsNone(match['series']['games'][0]['team_totals'])  # legacy result
                 self.assertEqual(sorted(match['series']['versions'].values()), ['ta-v1', 'tb-v1'])
                 self.assertNotIn('/x/', response.content.decode())
                 self.assertNotIn('has_replay', response.content.decode())
@@ -135,7 +136,9 @@ class ResultsAPI(TestCase):
         self.make_bracket('tied-cup', 'tied-cup', teams(2))
         B.start_round(self.store, 'tied-cup', 1, 'org')
         coin = Coin('B')
-        played = B.run_round(self.store, 'tied-cup', 1, lambda ctx: won('A', reason=COIN), coin=coin)
+        totals = {side: {'robots_alive': 3, 'cheese_reserve': 1234} for side in 'AB'}
+        worker_result = {**won('A', reason=COIN), 'team_totals': {**totals, 'private': 'discarded'}}
+        played = B.run_round(self.store, 'tied-cup', 1, lambda ctx: worker_result, coin=coin)
         self.assertEqual(played['status'], B.COMPLETED)
         admin = self.reader(self.admin)
         bracket = admin.get('/api/v1/tournaments/tied-cup/bracket/').json()['bracket']
@@ -146,6 +149,7 @@ class ResultsAPI(TestCase):
         self.assertEqual([game['map'] for game in series['games'][1:]], MAPS['tiebreak_final'])
         self.assertTrue(all(game['winner_team'] is None for game in series['games']))
         self.assertEqual({game['decided_by'] for game in series['games']}, {'coin_flip'})
+        self.assertEqual([game['team_totals'] for game in series['games']], [totals] * 4)
         self.assertNotIn('arbitrarily', json.dumps(series))
         self.assertEqual(series['wins'], {'A': 0, 'B': 0})
         self.assertEqual(series['result']['result_type'], 'coin_flip')

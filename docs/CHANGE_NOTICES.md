@@ -2197,3 +2197,19 @@ list behind CN-154.
   adapter tests for concurrent writes, interrupted operations and recovery passed.
 - Production cutover and further schema normalization remain open. Requirement
   counts stay at 35 DONE, 55 PARTIAL and 1 TODO.
+
+## CN-179 — Retain the engine's final team counters (2026-12-05)
+
+- **BIO-306 / BIO-705:** The worker reads the final round from the pinned
+  Battlecode 1.2.6 replay when the footer matches the reported round and
+  winner. It decodes each team's cheese in reserve and adds the king and baby
+  rat counts to obtain robots alive. The shared result stores both teams'
+  numeric counters for scoped API and console display after replay archive.
+- The reader caps compressed and decoded input at 64 MiB. Missing, damaged,
+  unsupported or oversized replay data leaves the optional counts empty.
+  Older rows lack these counters and retain their original results. The engine
+  computes point totals internally and does not serialize them into the replay.
+  No point formula is used at result publication.
+- Tests compare the native replay counters with the live engine board, cover
+  missing and damaged data, and verify API and browser display after archive.
+  SRD-028 remains PARTIAL pending raw point support and formal acceptance.

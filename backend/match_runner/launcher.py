@@ -36,11 +36,13 @@ from pathlib import Path
 try:  # works both as a script (python backend/match_runner/launcher.py) and as a package module
     from backend.match_runner import guard as guard_mod
     from backend.match_runner import match_log as log_mod
+    from backend.match_runner import replay_totals
     from backend.match_runner import sandbox as sandbox_mod
 except ImportError:  # pragma: no cover - script mode without the repo root on sys.path
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     from backend.match_runner import guard as guard_mod
     from backend.match_runner import match_log as log_mod
+    from backend.match_runner import replay_totals
     from backend.match_runner import sandbox as sandbox_mod
 
 HERE = Path(__file__).resolve().parent
@@ -568,6 +570,9 @@ def run_match(scaffold: Path, py: Path, bots_dir: Path, team_a: str, team_b: str
         result, events_path, server_log, started_at, names, submissions, maps, lock, limits_path, limits,
         redact_paths={"scaffold": scaffold, "bots": bots_dir, "out": out_dir, "repo": HERE.parents[1],
                       "tmp": tempfile.gettempdir()})
+    if match_id is not None and result['ok'] and result['replay']:
+        result['team_totals'] = replay_totals.read_final_team_totals(
+            replay, engine_version=lock['engine_version'], round_number=result['round'], winner=result['winner'])
     return result
 
 
