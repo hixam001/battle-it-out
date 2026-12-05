@@ -697,15 +697,15 @@ function Console({ user, route, navigate, logout, sourceUrl }: {
     const nav = consoleNav.current;
     const active = nav?.querySelector("[aria-current]");
     if (!nav || !active) return;
-    const revealActive = () => {
+    const revealLink = () => {
       const viewport = nav.getBoundingClientRect();
-      const link = active.getBoundingClientRect();
+      const link = (nav.querySelector(":focus") ?? active).getBoundingClientRect();
       const left = Math.min(0, Math.floor(link.left - viewport.left)) + Math.max(0, Math.ceil(link.right - viewport.right));
       const top = Math.min(0, Math.floor(link.top - viewport.top)) + Math.max(0, Math.ceil(link.bottom - viewport.bottom));
       if (left || top) nav.scrollBy(left, top);
     };
-    revealActive();
-    const observer = new ResizeObserver(revealActive);
+    revealLink();
+    const observer = new ResizeObserver(revealLink);
     observer.observe(nav);
     observer.observe(active);
     return () => observer.disconnect();

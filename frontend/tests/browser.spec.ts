@@ -454,6 +454,28 @@ test("console navigation reveals the current section and moves keyboard focus to
   await page.screenshot({ path: test.info().outputPath("console-navigation-desktop.png"), fullPage: true });
 });
 
+test("resizing the current console link keeps the keyboard-focused link visible", async ({ page, useSession }) => {
+  await useSession(page, "admin");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/admin/manage-tournaments/cup/teams");
+  const nav = page.getByRole("navigation", { name: "Console", exact: true });
+  const current = nav.getByRole("link", { name: "Manage tournaments", exact: true });
+  await expect(current).toBeInViewport({ ratio: 1 });
+  const focused = nav.getByRole("link", { name: "Dashboard", exact: true });
+  await focused.focus();
+  await expect(focused).toBeInViewport({ ratio: 1 });
+  await current.evaluate((element) => new Promise<void>((resolve) => {
+    const observer = new ResizeObserver(() => {
+      observer.disconnect();
+      requestAnimationFrame(() => resolve());
+    });
+    observer.observe(element);
+    (element as HTMLElement).style.width = `${element.getBoundingClientRect().width + 32}px`;
+  }));
+  await expect(focused).toBeFocused();
+  await expect(focused).toBeInViewport({ ratio: 1 });
+});
+
 test("a failed API request shows its server request ID with the message", async ({ page }) => {
   await page.goto("/login");
   await page.getByLabel("Email or username", { exact: true }).fill("captain-a");

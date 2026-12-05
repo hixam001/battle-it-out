@@ -3148,3 +3148,21 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   locally completed Jira scopes and 31 open. Next is a native tournament pass
   with both a standalone bot and a curated Python bundle. The independent
   reviewer and target-host recovery gate remain open.
+
+### 2026-12-05 — BIO-708 Keep keyboard focus visible in audit and navigation
+
+- Started from `origin/main` at `712730f` after PR #199 merged with native,
+  Python, and rerun web/browser checks green. The first hosted browser run
+  reported obscured focus in global audit. All 52 baseline Chromium cases
+  passed locally, and a targeted fixture reproduced horizontal clipping.
+- `audit.tsx` scrolls focused detail controls into view. `style.css` lets long
+  audit fields wrap. A regression in `z-accessibility.spec.ts` verifies
+  visibility and opens the last event with the keyboard at both widths. A
+  fresh full-browser pass surfaced a separate console navigation resize race.
+  `main.tsx` prioritizes the focused link when a resize scrolls the menu.
+  The new Chromium case reproduced the failure before the fix and passed
+  afterward.
+- The frontend build and focused Chromium cases passed, including the console
+  scans and keyboard walk. Coverage remains 48 DONE, 42 PARTIAL and 1 TODO.
+  Formal accessibility acceptance remains open. The next local task is mixed
+  standalone and curated-bundle submission verification.

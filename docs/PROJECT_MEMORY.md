@@ -22,6 +22,10 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-708 / CN-187 wraps long identifiers in the Admin and tournament audit
+  tables and keeps keyboard-focused controls visible. The console navigation
+  keeps the focused link in view when the current section link changes size.
+  Chromium tests cover both cases. Manual accessibility acceptance remains open.
 - BIO-410 / CN-186 verifies both orders of simultaneous Organizer role removal
   and tournament assignment in PostgreSQL. The blocked request sees the
   committed role or assignment, and reinstating the role leaves prior grants
@@ -895,6 +899,7 @@ configuration remain BIO-804 work.
    CN-103 adds browser checks for staff deadline entry across a clock change.
    CN-119 fixes automated contrast, target size and incident table focus.
    CN-148 adds automated checks of the account, team and assignment screens.
+   CN-187 verifies keyboard access to audit event details with long identifiers.
    Manual accessibility checks remain open.
    Branding,
    usability, formal accessibility/nonvisual play-by-play and full FLOW-01–08
