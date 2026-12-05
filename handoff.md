@@ -3,22 +3,17 @@
 > Living document. Read this (and memory) at the start of every task. Append an entry to the **Task log** at the end of every task.
 > Owner / sole contributor: Hisham Ahmed. Remote: `https://github.com/hixam001/battle-it-out.git`
 
-## Current checkpoint (verified 2026-11-26)
+## Current checkpoint (verified 2026-12-05)
 
-Read [docs/PROJECT_MEMORY.md](docs/PROJECT_MEMORY.md) alongside the latest task-log
-entries. The 2026-11-26 batch covers BIO-703 dashboard/inbox (#39), BIO-605 replay
-downloads (#40), BIO-805 operator runbook (#41), BIO-603 bracket and game reads
-(#42), and BIO-606 confirmed archive (#43). The owner approved merging the five
-PRs to `main`. The conflict resolutions retain each task, coverage and backlog.
-The owner
-activated the five deferred groups and selected Django/DRF/PostgreSQL + React/TS,
-private live viewing and Python bundles/curated dependencies before later
-languages. CN-028's latest log records the local feature API/site, real engine
-and PostgreSQL/browser evidence. Full core migration/deployment and execution
-gates remain open. CN-026's complete global role policy/API remains proposed. The sections dated 2026-11-05
-below are historical; their old branch names, missing-library claims and next
-steps are not current status.
-The memory note retains the complete remaining backlog and owner decisions.
+Read [docs/PROJECT_MEMORY.md](docs/PROJECT_MEMORY.md) and the latest task-log
+entries for the complete remaining backlog and owner decisions. Claude's
+latest PR #188 was already merged. PRs #189–#193 then reached `main` at
+`3186fb9` and delivered private service logging, PostgreSQL library tests,
+retained engine counters, bounded dependency-resolution retries and
+90-day match-attempt log expiration. The application uses Django/DRF,
+PostgreSQL, React/TypeScript and the existing Battlecode engine. Production
+cutover, the benchmark, independent review and launch approvals remain open.
+Earlier dated sections preserve the original decisions and evidence.
 
 ## 1. Project in one paragraph
 
@@ -3050,3 +3045,24 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   opt-in PostgreSQL library parity rerun passed all 619 applicable cases,
   including native engine cases, with nine legacy-file cases skipped.
   Coverage remains 35 DONE, 55 PARTIAL and 1 TODO.
+
+### 2026-12-05 — BIO-EPIC-00 Checkpoint after PRs #189–#193
+
+- Confirmed each of the five implementation PRs targeted `main` and merged.
+  The most recent application merge is `3186fb9`. PR #192's main engine job
+  passed on its second run after the earlier Maven Central rate limit.
+- The retention PR ran the four-version unit matrix, 279 Django tests (one
+  integration skip), 629 PostgreSQL library tests (26 hosted unit skips),
+  52 Chromium cases and native engine smoke. Local verification on the
+  retention tree passed 604 PostgreSQL library cases with 25 skips and ran
+  849 backend unit cases with 50 skips. The earlier native PostgreSQL parity
+  run passed all 619 applicable cases, with the nine legacy-file scenarios
+  covered separately. The result/archives work includes a native tournament
+  comparison against the live board on final counters.
+- Updated the current handoff, project memory and the complete nine-category
+  backlog. Coverage is 35 DONE, 55 PARTIAL and 1 TODO. Outstanding release
+  gates include hosting and service providers, target-host retention and load
+  verification, representative benchmark inputs, independent sandbox review,
+  legal terms and engine permission, branding and launch approvals. The pinned
+  engine supplies final robot and cheese reserve counts. Raw points require
+  upstream engine support.
