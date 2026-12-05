@@ -132,6 +132,6 @@ def exception_handler(exc, context):
 
 
 def csrf_failure(request, reason=''):
-    # Django's reason can contain origins/configuration; retain it only in its
-    # existing server log. DRF's separate session-CSRF path is normalized above.
+    # Django's reason can contain origins/configuration. Its service log keeps
+    # the status and request ID. DRF's session-CSRF path is normalized above.
     return JsonResponse({'error': {'message': 'CSRF verification failed. Refresh the page and try again.'}}, status=403)

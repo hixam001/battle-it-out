@@ -58,6 +58,18 @@ SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = 'DENY'
 DATA_UPLOAD_MAX_MEMORY_SIZE = 512 * 1024
 FILE_UPLOAD_MAX_MEMORY_SIZE = 256 * 1024
+# Replace Django's default console and exception-email handlers. Its runserver
+# access logger has a separate handler and otherwise includes the raw query string.
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {'private_django': {'()': 'backend.webapp.service_logging.DjangoServiceFormatter'}},
+    'handlers': {'private_django': {'class': 'logging.StreamHandler', 'formatter': 'private_django'}},
+    'loggers': {
+        'django': {'handlers': ['private_django'], 'level': 'WARNING', 'propagate': False},
+        'django.server': {'handlers': ['private_django'], 'level': 'WARNING', 'propagate': False},
+    },
+}
 REST_FRAMEWORK = {'DEFAULT_AUTHENTICATION_CLASSES': ['rest_framework.authentication.SessionAuthentication'],
                   'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticated'],
                   'DEFAULT_RENDERER_CLASSES': ['rest_framework.renderers.JSONRenderer'],

@@ -21,8 +21,8 @@ deliver them. This module is where they go:
   * `purge_tournament`
         Removes the notifications of a deleted tournament.
 
-Privacy: the store holds user ids, not email addresses (the address is looked up at send time), and error
-text from a provider is stripped of anything that looks like an address. The webapp supplies the HTTP adapter
+Privacy: the store holds user ids, not email addresses (the address is looked up at send time), and delivery
+exceptions are recorded by type. The webapp supplies the HTTP adapter
 (CN-030). Real email, additional languages, mandatory security emails and account deletion have separate
 policies. Times are epoch seconds. The default store uses the standard library.
 """
@@ -31,7 +31,6 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import re
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -46,7 +45,6 @@ MAX_NOTIFICATIONS, MAX_AUDIT, MAX_RECIPIENTS, MAX_PAGE = 500_000, 200_000, 5_000
 MAX_ATTEMPTS, LEASE, MAX_BATCH = 5, 300.0, 100
 EMAIL_PENDING, EMAIL_SENT, EMAIL_FAILED, EMAIL_DISABLED, EMAIL_NO_ADDRESS = (
     "pending", "sent", "failed", "disabled", "no_address")
-_ADDRESS_RE = re.compile(r"[^\s@<>\"']+@[^\s@<>\"']+")
 
 
 class NotificationError(Exception):
@@ -264,11 +262,6 @@ def _view(n: dict) -> dict:
     return {"id": n["id"], "tournament_id": n["tournament_id"], "event_type": n["event_type"], "title": n["title"],
             "body": n["body"], "created_at": _iso(n["created_at"]), "read": n["read_at"] is not None,
             "read_at": None if n["read_at"] is None else _iso(n["read_at"]), "email_status": n["email_status"]}
-
-
-def _safe_error(exc: BaseException) -> str:
-    """What a failure log may keep: the class and a short message with addresses and control characters removed."""
-    return _cut(_ADDRESS_RE.sub("<address>", f"{type(exc).__name__}: {exc}"), 200)
 
 
 # ------------------------------------------------------------------------------------------------ creating
@@ -551,7 +544,7 @@ def _delivery_address(address_of, user: str) -> tuple[str, str]:
     try:
         address = address_of(user)
     except Exception as e:
-        return "retry", _safe_error(e)
+        return "retry", _cut(type(e).__name__)
     if address is None:
         return "no_address", "no email address for this account"
     try:
@@ -564,9 +557,9 @@ def _send_email(send, did: str, address: str, title: str, body: str) -> tuple[st
     try:
         mid = send({"to": address, "subject": title, "text": body, "idempotency_key": did})
     except Permanent as e:
-        return "permanent", _safe_error(e)
+        return "permanent", _cut(type(e).__name__)
     except Exception as e:
-        return "retry", _safe_error(e)
+        return "retry", _cut(type(e).__name__)
     return "sent", mid if isinstance(mid, str) and len(mid) <= 200 else None
 
 

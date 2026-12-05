@@ -2966,3 +2966,18 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Local work left: log exposure review (BIO-NFR-10), library suites on
   PostgreSQL (BIO-403), optional numeric totals from the replay. Owner-only
   items unchanged. Coverage counts unchanged: 35 DONE, 55 PARTIAL, 1 TODO.
+
+### 2026-12-05 — BIO-206 Service log privacy
+
+- Started from `origin/main` at `888da72` after confirming PR #188 was merged.
+  Reviewed Django request, CSRF and development server sinks, plus service,
+  worker and email diagnostics against BIO-NFR-10.
+- `backend/webapp/service_logging.py`, settings and HTTP tests cover allowlisted
+  Django log output. The notifications library and tests retain the delivery
+  exception type alone. The configured app handler replaces default Django
+  exception email. Existing worker artifacts and historical records need their
+  own access and retention controls.
+- 19 HTTP contract and 103 notification library tests passed under Python
+  3.15.2 in a disposable, network-isolated sandbox. Coverage remains 35 DONE,
+  55 PARTIAL, 1 TODO. Next local items are PostgreSQL library suites and
+  evaluation of numeric results from the pinned replay format.

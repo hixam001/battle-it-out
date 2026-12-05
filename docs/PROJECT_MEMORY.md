@@ -3,7 +3,7 @@ id: battle-it-out-project-memory
 type: project
 status: active
 created: 2026-11-26
-updated: 2026-12-02
+updated: 2026-12-05
 confidence: high
 source: Claude project memory and sessions, repository sources, and GitHub PR status
 tags:
@@ -22,6 +22,10 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-206 / CN-177 limits Django request, CSRF and development server output
+  to service metadata and records new email delivery exceptions by type. Raw
+  worker artifacts, historical delivery records and deployed log configuration
+  still need restricted access and retention verification.
 - BIO-306 / CN-176 adds `decided_by` to each game of a series read: a fixed
   code mapped from the engine's six exact reason lines, `null` for anything
   else. The engine console has no numeric scores; those live only in the replay.
@@ -781,7 +785,10 @@ configuration remain BIO-804 work.
 7. **Replays/logs/privacy:** object storage,
    short-lived URLs, full browser replay player (DEC-10), deployed purge schedule,
    backups/restore, the indicator-text disclosure option (reviewed, CN-156), durable log retention and
-   complete end-to-end privacy verification. Private live numeric boards now
+   complete end-to-end privacy verification. CN-177 hardens Django service logs
+   and new email delivery error records. Proxy/app-server logs, private worker
+   artifacts and the approved 90-day service and match log retention remain
+   open. Private live numeric boards now
    omit arbitrary text, check current scope per poll and are denied/purged after
    archive. Full viewer overlays/traps/animations and production reconnect/load
    evidence remain. CN-107 reports live king and cheese reserve values separately.
@@ -850,8 +857,9 @@ asked to build is built: captainless deletion (DEC-07), permanent tournament
 deletion (CN-150 D1–D4), CN-026 role administration with one role per account,
 a replay text review and automated WCAG 2.2 AA checks. Manual accessibility
 review remains. Local work not waiting on the owner: numeric engine totals (SRD-028, only
-in the replay; CN-176 added the decision reason), a review of what server logs expose (BIO-NFR-10) and library suites
-on PostgreSQL stores (BIO-403). List paging was finished in CN-175. CN-168 closes house bots. CN-169 takes the
+in the replay; CN-176 added the decision reason) and library suites on PostgreSQL
+stores (BIO-403). CN-177 completed the focused source review of service logging.
+List paging was finished in CN-175. CN-168 closes house bots. CN-169 takes the
 remaining decisions on the assistant's recommendation, now built: the
 qualification draw (CN-173), the source code link (CN-171) and password reset
 with verification of pending claims (CN-172). Still

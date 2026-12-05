@@ -533,16 +533,16 @@ class DeliveryTests(Base):
         r = N.deliver_emails(self.c, self.provider, boom, now=self.clock)
         self.assertEqual((r["retry"], self.provider.calls), (1, 0))
 
-    def test_provider_error_text_is_stripped_of_addresses(self):
+    def test_only_delivery_exception_type_is_retained(self):
         self.notify(users=["u1"])
-        self.provider.fail = RuntimeError("550 rejected one@uni.edu for policy\nsecond line")
+        self.provider.fail = RuntimeError("550 rejected one@uni.edu\ncredential: fixture-secret")
         self.deliver()
         nid = self.feed()["items"][0]["id"]
         err = N.delivery_status(self.c, ADMIN, nid)["last_error"]
-        self.assertNotIn("one@uni.edu", err)
-        self.assertNotIn("\n", err)
-        self.assertIn("RuntimeError", err)
-        self.assertNotIn("one@uni.edu", json.dumps(self.state()))
+        self.assertEqual(err, "RuntimeError")
+        saved = json.dumps(self.state())
+        self.assertNotIn("one@uni.edu", saved)
+        self.assertNotIn("fixture-secret", saved)
 
     def test_provider_never_runs_while_the_store_is_locked(self):
         self.notify(users=["u1"])
