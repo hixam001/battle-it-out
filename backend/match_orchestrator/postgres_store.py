@@ -170,6 +170,8 @@ class PostgresRecordStore:
                 if self._load(connection, for_update=True) != state:
                     raise StoreError("The PostgreSQL store already contains different state")
                 return False
+            if self._audit_table and connection.execute(self._query("SELECT 1 FROM {audit} LIMIT 1")).fetchone():
+                raise StoreError("Restore the PostgreSQL state associated with the existing audit history")
             self._save(connection, state, metadata)
             return True
 

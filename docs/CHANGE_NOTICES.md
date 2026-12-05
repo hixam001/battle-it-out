@@ -2414,7 +2414,7 @@ list behind CN-154.
   audit entries into a protected table in their original order. The
   tournament store appends future events in the same transaction as the
   lifecycle change. The audit API keeps the original projections and IDs.
-- All 52 focused Django cases passed and the backend suite passed 800 cases
+- All 53 focused Django cases passed and the backend suite passed 800 cases
   with 51 opt-in skips. A disposable migration rehearsal verified forward
   upgrade, new events, database dump/restore and reverse migration. Coverage
   remains 56 DONE, 34 PARTIAL and 1 TODO. Other library histories and

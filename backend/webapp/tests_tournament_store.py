@@ -143,3 +143,11 @@ T.create(T.Tournaments.at(sys.argv[1]), Actor('admin', 'admin'), 'cup', 'Test to
         self.assertEqual(TournamentAuditEvent.objects.count(), 0)
         self.create(tournaments, 'cup')
         self.assertEqual(len(tournaments.store.snapshot()['audit']), 1)
+
+    def test_import_refuses_orphaned_audit_history(self):
+        TournamentAuditEvent.objects.create(sequence=0, data={'action': 'create'})
+        tournaments = T.Tournaments.at(self.path)
+        with self.assertRaisesMessage(StoreError, 'existing audit history'):
+            tournaments.store.initialize(T._empty_state())
+        self.assertFalse(TournamentState.objects.exists())
+        self.assertTrue(TournamentAuditEvent.objects.filter(sequence=0).exists())
