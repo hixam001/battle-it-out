@@ -22,15 +22,24 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- **Checkpoint 2026-12-05:** Verified Claude's last PR #188 was merged, then
+  merged PRs #189–#193 to `main`. The application checkpoint is `3186fb9`.
+  The retention PR passed the four-version unit matrix, 279 Django tests
+  (one opt-in skip), 629 PostgreSQL library cases (26 skips in hosted unit
+  mode), all 52 Playwright cases and native engine smoke. A local PostgreSQL
+  run on the retention tree passed 604 of 629 library cases, with the real
+  engine tests left opt-in. Coverage stays at 35 DONE, 55 PARTIAL, 1 TODO.
 - BIO-805 / CN-181 enforces the approved 90-day retention window for recorded
   match-attempt logs. The API returns `410` at expiry, and maintenance removes
   the private structured and raw logs from completed attempts. Target-host
-  service and proxy logs still need their own retention configuration.
+  service and proxy logs still need their own retention configuration. PR #193
+  merged into `main` at `3186fb9` after all hosted checks passed.
 - BIO-804 / CN-180 retries hosted engine dependency resolution after an explicit
   HTTP 429, at most three attempts. The same pinned Gradle inputs and engine
   verification are used on each attempt. PR #192 merged into `main` at
   `87ff676` after hosted engine smoke passed. The first push run exhausted
-  all three attempts during an ongoing Maven Central rate limit.
+  all three attempts during an ongoing Maven Central rate limit. The next
+  hosted attempt succeeded.
 - BIO-306 / CN-179 reads the two final robot and cheese reserve counts from
   new, completed Battlecode 1.2.6 replays and keeps them with the official
   results after archive. The pinned replay has no engine-computed point total.
@@ -494,6 +503,8 @@ no replacement simulation is built.
 - HTTPS pushes here need the existing GitHub CLI credential helper; plain
   `git push` cannot prompt for credentials. Use per-command configuration:
   `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push ...`.
+  The configured GitHub SSH identity also pushed a workflow change after the
+  HTTPS credential lacked `workflow` scope (PR #192).
   Preserve global Git configuration and never copy credential values into memory.
 - Before work, read handoff and memory; after work, update both and retain the
   **whole unimplemented backlog**, not only the latest task's caveats. Report
