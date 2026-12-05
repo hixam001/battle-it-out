@@ -21,7 +21,7 @@ from backend.match_orchestrator import maps as M, orchestrator as O, replays as 
 from backend.match_orchestrator.match_store import match_store
 from backend.match_orchestrator.postgres_store import postgres_targets_ready
 from backend.match_runner import launcher as L, sandbox
-from backend.match_runner.match_log_files import purge_expired_match_logs
+from backend.match_runner.match_log_files import purge_expired_match_logs, purge_expired_trial_logs
 from backend.notifications import notifications as N, sources as NS
 from backend.registration import registration as G
 from backend.services.email_alert_receipts import email_alert_receipts
@@ -158,18 +158,20 @@ class Runtime:
         result = S.tick(self.tournaments, self.flow, catalogue=catalogue,
                         engine_version=L.load_lock()["engine_version"], vault=self.vault,
                         registration=self.registration, notifications=self.notifications, now=now)
-        removed, failures = self._purge_worker_artifacts(now=now())
+        retention = self._purge_worker_artifacts(now=now())
         return {**{key: len(result[key]) for key in ("opened", "completed", "waiting", "blocked", "excluded")},
-                "deadline_notices_pending": len(pending), "expired_match_logs_removed": removed,
-                "match_log_purge_failures": failures}
+                "deadline_notices_pending": len(pending), **retention}
 
-    def _purge_worker_artifacts(self, *, now: float) -> tuple[int, int]:
+    def _purge_worker_artifacts(self, *, now: float) -> dict:
         state = self.flow.store.snapshot()
-        log_purge = purge_expired_match_logs(self.config.data_dir, state["matches"], now=now)
+        match_logs, match_failures = purge_expired_match_logs(self.config.data_dir, state["matches"], now=now)
+        trial_logs, trial_failures = purge_expired_trial_logs(self.config.data_dir, now=now)
+        retention = {"expired_match_logs_removed": match_logs, "match_log_purge_failures": match_failures,
+                     "expired_trial_logs_removed": trial_logs, "trial_log_purge_failures": trial_failures}
         archived = {tid for tid, rec in self.tournaments.store.snapshot()["tournaments"].items()
                     if rec["status"] in (T.ARCHIVED, T.DELETED)}
         if not archived:
-            return log_purge
+            return retention
         for bracket in state.get("brackets", {}).values():
             if bracket.get("tournament_id") not in archived:
                 continue
@@ -178,7 +180,7 @@ class Runtime:
                     series = state.get("series", {}).get(pairing.get("series_id"), {})
                     for game in series.get("games", []):
                         (self.config.data_dir / "live" / (game["match_id"] + ".json")).unlink(missing_ok=True)
-        return log_purge
+        return retention
 
     def emails(self, *, now=time.time) -> dict:
         if "send" not in self.adapters:
