@@ -187,7 +187,12 @@ nothing is consumed, closed registration is refused, a retry after an
 interrupted request completes, verification requires the token and password,
 and an extension revives a late verification. They also cover CSRF, staff and
 suspended accounts, the shared password limit and two simultaneous
-registrations. Real email delivery and the screens remain untested.
+registrations. CN-183 runs an HTTP scenario from an unknown address and wrong
+code through expiry, confirmed Admin extension, reuse of the same unused
+code, verification and the final exclusion report. It checks that extending
+registration preserves the submission deadline and that the pending account
+cannot sign in at the final cutoff. CN-142 covers the registration and
+verification screens. Provider delivery is tracked separately.
 
 **Invitation staff HTTP checks (BIO-502 / CN-049)** cover one-time initial
 issuance, Admin revoke/replace, same-scope and cross-scope permissions, CSRF,

@@ -2,6 +2,7 @@
 """Public registration and email verification against real PostgreSQL and the official roster."""
 import io
 import json
+from datetime import UTC, datetime
 from unittest import mock
 
 from django.contrib.auth import get_user_model
@@ -54,10 +55,12 @@ class RegistrationHelpers(TestCase):
              'member_number': 1, 'role': 'captain'}])
         return G.issue_codes(self.rt.registration, fixtures.ADM, tid)['issued'][0]['code']
 
-    def post(self, path, data, *, browser=None, csrf=True):
+    def post(self, path, data, *, browser=None, csrf=True, idempotency_key=None):
         browser = browser or Client(enforce_csrf_checks=True)
         token = browser.get('/api/v1/auth/session/').json()['csrf']
         headers = {'HTTP_X_CSRFTOKEN': token} if csrf else {}
+        if idempotency_key is not None:
+            headers['HTTP_IDEMPOTENCY_KEY'] = idempotency_key
         return browser.post(path, json.dumps(data), content_type='application/json', **headers)
 
     def register(self, *, tid='open', email=EMAIL, code=None, password=PASSWORD, **options):
@@ -81,6 +84,63 @@ class RegistrationHelpers(TestCase):
 
 @override_settings(BIO_VERIFICATION_SENDER=__name__ + '.record_sender')
 class RegistrationAPI(RegistrationHelpers):
+    def test_public_registration_across_expiry_extension_and_final_cutoff(self):
+        admin = Client(enforce_csrf_checks=True)
+        admin.force_login(self.admin)
+        root = '/api/v1/tournaments/open/'
+        pending_email = 'pending@uni.edu'
+        imported = self.post(root + 'roster/import/', {'rows': [{
+            'email': pending_email, 'team_key': 'pending', 'team_name': 'Pending',
+            'member_number': 1, 'role': 'captain',
+        }]}, browser=admin, idempotency_key='deadline-roster')
+        self.assertEqual(imported.status_code, 200, imported.content)
+        roster = {entry['email']: entry for entry in admin.get(root + 'roster/').json()['items']}
+        pending_id = roster[pending_email]['id']
+        issued = self.post(root + 'invitation-codes/', {'roster_entry_ids': [pending_id]}, browser=admin)
+        self.assertEqual(issued.status_code, 200, issued.content)
+        pending_code = issued.json()['issued'][0]['code']
+
+        for refused in (self.register(email='outsider@uni.edu'), self.register(code='AAAAA-AAAAA-AAAAA-AAAAA')):
+            self.assertEqual((refused.status_code, refused.json()['error']['code']), (422, 'ROSTER_MISMATCH'))
+        original_code = next(row for row in admin.get(root + 'invitation-codes/').json()['items']
+                             if row['entry_id'] == roster[EMAIL]['id'])
+        self.assertEqual(original_code['status'], 'issued')
+
+        # Move the fixture's stored registration cutoff into the past while uploads stay open.
+        with self.rt.tournaments.store.transaction() as state:
+            state['tournaments']['open']['deadlines'][T.REGISTRATION] = self.now - 1
+        submission_deadline = T.deadline(self.rt.tournaments, 'open', T.SUBMISSION)
+        self.assertEqual(self.register().status_code, 410)
+        self.assertEqual({row['status'] for row in admin.get(root + 'invitation-codes/').json()['items']}, {'expired'})
+        current = admin.get(root).json()
+        extended = datetime.fromtimestamp(self.now + 2500, UTC).isoformat()
+        csrf = admin.get('/api/v1/auth/session/').json()['csrf']
+        late_edit = admin.patch(root, json.dumps({'expected_version': current['version'],
+                                                 'registration_deadline': extended}),
+                                content_type='application/json', HTTP_X_CSRFTOKEN=csrf)
+        self.assertEqual(late_edit.status_code, 409, late_edit.content)
+
+        extension = self.post(root + 'extend-deadline/', {
+            'deadline_type': T.REGISTRATION, 'new_deadline': extended,
+            'reason': 'Extend the registration fixture', 'confirm': True,
+        }, browser=admin, idempotency_key='registration-extension')
+        self.assertEqual(extension.status_code, 200, extension.content)
+        self.assertEqual(T.deadline(self.rt.tournaments, 'open', T.SUBMISSION), submission_deadline)
+        self.assertEqual({row['status'] for row in admin.get(root + 'invitation-codes/').json()['items']}, {'issued'})
+        self.assertEqual(self.register().status_code, 201)
+        self.assertEqual(self.verify().status_code, 200)
+        self.assertEqual(self.register(email=pending_email, code=pending_code).status_code, 201)
+
+        with self.rt.tournaments.store.transaction() as state:
+            state['tournaments']['open']['deadlines'][T.REGISTRATION] = self.now - 1
+        self.assertEqual(self.verify().status_code, 410)
+        report = admin.get(root + 'roster/report/').json()
+        self.assertTrue(report['closed'])
+        self.assertEqual(report['excluded'], [pending_id])
+        self.assertEqual(report['counts'], {G.REGISTERED: 1, G.PENDING: 1, G.UNREGISTERED: 0})
+        self.assertEqual(self.login()[1].status_code, 200)
+        self.assertEqual(self.login(username=pending_email)[1].status_code, 401)
+
     def test_registration_stays_inactive_until_the_email_and_password_are_proved(self):
         response = self.register(email='  NEW@uni.edu ')
         self.assertEqual(response.status_code, 201, response.content)

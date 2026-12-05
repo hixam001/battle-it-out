@@ -22,9 +22,14 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-507 / CN-183 completes local registration deadline acceptance. The
+  HTTP scenario exercises expiry, Admin extension, reuse of an unused
+  invitation code and exclusion of a pending registration at the final cutoff.
+  Coverage is 40 DONE, 50 PARTIAL and 1 TODO.
 - BIO-606 / CN-182 completes SRD-070. Archive deletes copies in the shared
   vault and configured worker match-attempt directories. Maintenance catches
-  worker-only restored copies. Coverage is 36 DONE, 54 PARTIAL and 1 TODO.
+  worker-only restored copies. PR #195 merged into `main` at `d59d0fb` after
+  the hosted Python, web/browser and engine checks passed.
 - **Checkpoint 2026-12-05:** Verified Claude's last PR #188 was merged, then
   merged PRs #189–#193 to `main`. The application checkpoint is `3186fb9`.
   The retention PR passed the four-version unit matrix, 279 Django tests
@@ -473,7 +478,7 @@ remaining backlog after every task.
   ran 20 times each on 3.13 and 3.15, totaling 120 real matches. Unit mode
   skips integration cases; three engine-dependent tests need the project venv.
   These are Claude's recorded results, not a new four-version run by Codex.
-- Coverage currently records **35 DONE / 55 PARTIAL / 1 TODO / 0 DEFERRED**
+- Coverage currently records **40 DONE / 50 PARTIAL / 1 TODO / 0 DEFERRED**
   across **91** requirements. DONE denotes the documented library/tool scope,
   not owner acceptance or an independent security review. Counts and row-level
   gaps live in [REQUIREMENTS_COVERAGE.md](REQUIREMENTS_COVERAGE.md).
@@ -676,7 +681,7 @@ in temporary directories; existing user replays were preserved.
 
 This list reconciles Claude's `project-unimplemented-backlog.md` after CN-025
 with current code and the coverage matrix. The local Jira table has 59 keys,
-including 25 implemented scopes and 34 open items. CN-138 completes the
+including 26 implemented scopes and 33 open items. CN-138 completes the
 local BIO-604, BIO-613 and BIO-707 scopes. Production runtime approval and Java
 configuration remain BIO-804 work.
 

@@ -2255,3 +2255,19 @@ list behind CN-154.
   while cleanup is pending. Deployed scheduling and backup handling retain
   their existing ownership.
 - SRD-070 is DONE. Coverage is 36 DONE, 54 PARTIAL and 1 TODO.
+
+## CN-183 — Registration deadline acceptance (2026-12-05)
+
+- **BIO-507 / TC-06:** A local HTTP scenario covers a wrong invitation pair,
+  expiry of unused codes, refusal of ordinary late edits, a confirmed Admin
+  extension, successful claim of the original code and completed verification.
+  The registration extension preserves the independent submission deadline.
+  The final cutoff leaves a pending account inactive and includes its roster
+  entry in the staff exclusion report.
+- Python 3.15.2 passed 35 Django registration, deadline and roster tests on
+  disposable PostgreSQL and 174 registration and tournament library cases.
+  The acceptance run uses synthetic timestamps and a fixture verification
+  sender. It exercises the existing policy from CN-154 and adds no new policy.
+- BIO-507 is complete locally. SRD-034, SRD-036, SRD-040 and SRD-044 are DONE.
+  Coverage is 40 DONE, 50 PARTIAL and 1 TODO. Provider delivery and target-host
+  scheduling remain tracked separately.
