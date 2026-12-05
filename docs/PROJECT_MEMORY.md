@@ -3,7 +3,7 @@ id: battle-it-out-project-memory
 type: project
 status: active
 created: 2026-11-26
-updated: 2026-12-05
+updated: 2026-12-06
 confidence: high
 source: Claude project memory and sessions, repository sources, and GitHub PR status
 tags:
@@ -22,6 +22,10 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-506 / CN-188 validates a mix of standalone and curated-bundle bots
+  through the real HTTP, PostgreSQL and worker tournament. It verifies exact
+  active snapshots and result pins, private authorized downloads, denied peer
+  reads and Organizer write refusal. Coverage is 53 DONE, 37 PARTIAL and 1 TODO.
 - BIO-708 / CN-187 wraps long identifiers in the Admin and tournament audit
   tables and keeps keyboard-focused controls visible. The console navigation
   keeps the focused link in view when the current section link changes size.
@@ -495,7 +499,7 @@ remaining backlog after every task.
   ran 20 times each on 3.13 and 3.15, totaling 120 real matches. Unit mode
   skips integration cases; three engine-dependent tests need the project venv.
   These are Claude's recorded results, not a new four-version run by Codex.
-- Coverage currently records **48 DONE / 42 PARTIAL / 1 TODO / 0 DEFERRED**
+- Coverage currently records **53 DONE / 37 PARTIAL / 1 TODO / 0 DEFERRED**
   across **91** requirements. DONE denotes the documented library/tool scope,
   not owner acceptance or an independent security review. Counts and row-level
   gaps live in [REQUIREMENTS_COVERAGE.md](REQUIREMENTS_COVERAGE.md).
@@ -698,9 +702,9 @@ in temporary directories; existing user replays were preserved.
 
 This list reconciles Claude's `project-unimplemented-backlog.md` after CN-025
 with current code and the coverage matrix. The local Jira table has 59 keys,
-including 28 implemented scopes and 31 open items. CN-185 and CN-186 complete
-local BIO-611 and BIO-410 acceptance. Production runtime approval and Java
-configuration remain BIO-804 work.
+including 29 implemented scopes and 30 open items. CN-185, CN-186 and CN-188
+complete local BIO-611, BIO-410 and BIO-506 acceptance. Production runtime
+approval and Java configuration remain BIO-804 work.
 
 1. **Backend foundation (epic 04):** full schema/migrations and replacement
    of legacy JSON stores; global idempotency/concurrency, remaining core routes and dependency readiness/production health monitoring;
@@ -796,7 +800,9 @@ configuration remain BIO-804 work.
    500 versions/team; the 32-file bundle ceiling is verified on export and
    re-upload (BIO-509). Native flat modules and
    curated biohelpers 1.0.0 are supported with exact release/digest verification
-   (BIO-510). More packages require source and module collision review and pins,
+   (BIO-510). The full HTTP tournament uses both upload formats and checks
+   worker activation, pins and current-scope bundle reads (CN-188). More
+   packages require source and module collision review and pins,
    additional languages follow compatibility work, and arbitrary participant
    installs/custom runtimes remain unapproved.
 5. **Tournament operations and deletion:** remaining management screens;

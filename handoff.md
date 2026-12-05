@@ -3166,3 +3166,18 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   scans and keyboard walk. Coverage remains 48 DONE, 42 PARTIAL and 1 TODO.
   Formal accessibility acceptance remains open. The next local task is mixed
   standalone and curated-bundle submission verification.
+
+### 2026-12-06 — BIO-506 Verify private bundles in a real tournament
+
+- Started from `origin/main` at `fd33f49` after PR #200 merged with both
+  hosted checks green. All 54 Chromium cases passed locally on that tree.
+- `tests_acceptance.py` adds a curated Python bundle to the official
+  tournament. Both formats validate and play with exact saved submission IDs.
+  The scoped downloads reproduce the accepted bundle digest. The scenario
+  covers the rejected version, peer-team refusals and Organizer write refusal.
+- All 56 focused Django tests and the mixed native tournament passed on
+  disposable PostgreSQL 18.7. The strict native run took 116 seconds. On the
+  same application code, 108 bundle, registry and flow integration cases
+  passed without skips. Coverage is 53 DONE, 37 PARTIAL and 1 TODO, with 29
+  locally completed Jira scopes and 30 open. Production caps, storage and
+  independent security review remain open. Next is worker trial log retention.

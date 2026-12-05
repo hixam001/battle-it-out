@@ -782,6 +782,12 @@ Engine smoke runs it on backend changes and fails if it is skipped (CN-170/185).
 The deterministic results suite also repeats a tied round, archives it and
 permanently deletes it. The coin flip runs once and its audit entry survives.
 
+CN-188 uses both standalone Python and a flat bundle with its approved
+biohelpers 1.0.0 dependency. It checks the real worker's validation and
+activation, the rejected version in history, exact official game pins and
+the authorized bundle download digest. An opposing captain cannot read the
+history or direct download, and an assigned Organizer cannot upload.
+
 ### Archived team deletion (BIO-609 / CN-145)
 
 Library, HTTP and browser checks cover the archive requirement, confirmation and
