@@ -2981,3 +2981,21 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   3.15.2 in a disposable, network-isolated sandbox. Coverage remains 35 DONE,
   55 PARTIAL, 1 TODO. Next local items are PostgreSQL library suites and
   evaluation of numeric results from the pinned replay format.
+
+### 2026-12-05 — BIO-403 PostgreSQL library-suite parity
+
+- Started from `origin/main` at `b4e5cb4` after PR #189 merged. Its Python
+  matrix, 278 Django cases (one opt-in skip), 52 Playwright cases and native
+  engine smoke and web acceptance checks passed.
+- Added `backend/webapp/postgres_library_suite.py`, wired it into web CI, and
+  selected configured stores in the service library fixtures. The PostgreSQL
+  runner reseeds all eight stores between cases. It skips nine legacy JSON
+  corruption and file-restore cases that continue in the ordinary suite.
+- On Python 3.15.2 and disposable PostgreSQL 18.7, 603 of 628 library cases
+  passed (25 skipped, including the opt-in engine cases), and all 28 separate
+  adapter concurrency, interrupted-write and recovery checks passed. The first
+  run caught a receipt test tied to the legacy file store. The rerun uses the
+  shared receipt interface. Ordinary backend unit mode ran 846 cases with 50
+  expected skips. Existing replay files were preserved.
+- The coverage counts remain 35 DONE, 55 PARTIAL, 1 TODO. Production rollout
+  and normalization are open. Next local item is final engine counters in results.

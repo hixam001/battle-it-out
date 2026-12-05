@@ -23,7 +23,7 @@ from backend.match_orchestrator import bracket as B
 from backend.match_orchestrator import maps as M
 from backend.match_orchestrator import orchestrator as O
 from backend.match_orchestrator import replays as P
-from backend.match_orchestrator.store import JsonFileStore
+from backend.match_orchestrator.match_store import match_store
 from backend.match_orchestrator.tests.test_maps import ENGINE, FILES, GOOD as POOL, make_jar
 from backend.match_orchestrator.tests.test_tiebreak import DECISIVE
 from backend.submission_registry import registry as R
@@ -50,7 +50,7 @@ class Base(unittest.TestCase):
         self.addCleanup(self._unlock)
         self.clock = Clock(DEADLINE - 100_000)
         self.flow = F.Flow(R.Registry(self.dir / "subs", self.dir / "registry.json"),
-                           JsonFileStore(self.dir / "matches.json"),
+                           match_store(self.dir / "matches.json"),
                            J.JobQueue(self.dir / "queue.json", max_attempts=2, backoff=lambda n: 10.0))
         self.alerts = []
 
@@ -349,7 +349,7 @@ class Rounds(BracketBase):
 
 class Upkeep(BracketBase):
     def vault(self):
-        return P.Vault(self.dir / "vault", P.ReplayIndex(self.dir / "replays.json"))
+        return P.Vault(self.dir / "vault", P.ReplayIndex.at(self.dir / "replays.json"))
 
     def finish_bracket_with_replay(self):
         self.ready(("ta", "tb"))
@@ -441,7 +441,7 @@ class RealFlow(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             data = Path(tmp) / "data"
             self.addCleanup(lambda: [os.chmod(p, 0o700) for p in (data / "submissions").glob("*") if p.is_dir()])
-            flow = F.Flow(R.Registry(data / "submissions", data / "registry.json"), JsonFileStore(data / "matches.json"),
+            flow = F.Flow(R.Registry(data / "submissions", data / "registry.json"), match_store(data / "matches.json"),
                           J.JobQueue(data / "queue.json"))
             src = (L.DEFAULT_SCAFFOLD / "src" / "examplefuncsplayer_py" / "bot.py").read_bytes()
             far = 4_000_000_000.0

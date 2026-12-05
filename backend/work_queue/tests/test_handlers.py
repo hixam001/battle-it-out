@@ -19,7 +19,6 @@ from pathlib import Path
 
 from backend.match_orchestrator import bracket as B, orchestrator as O
 from backend.match_orchestrator.match_store import match_store
-from backend.match_orchestrator.store import JsonFileStore
 from backend.match_orchestrator.tests.test_bracket import MAPS, lower_wins, teams
 from backend.match_orchestrator.tests.test_tiebreak import PLATFORM
 from backend.submission_check import trial as T
@@ -322,7 +321,7 @@ class Wiring(Base):
         from backend.work_queue import service as S
 
         jar = make_jar(self.dir / "engine.jar", FILES)
-        store = JsonFileStore(self.dir / "matches.json")
+        store = match_store(self.dir / "matches.json")
         catalogue = M.load_engine_maps(jar)
         M.create_pool(store, "p1", catalogue, ENGINE, **POOL_MAPS)
         M.create_bracket_from_pool(store, "b1", teams(2), "p1", catalogue, ENGINE)
@@ -429,7 +428,7 @@ class WorkerProgram(unittest.TestCase):
         subs = reg.store.snapshot()["submissions"]
         self.assertEqual([(s["validation_status"], s["is_active"]) for s in subs.values()], [("valid", True)] * 2)
 
-        store = JsonFileStore(self.data / "matches.json")
+        store = match_store(self.data / "matches.json")
         maps = {"play": ["DefaultSmall"], "tiebreak_normal": ["jail"], "tiebreak_final": ["jail", "pipes", "keepout"]}
         B.create_bracket(store, "real", [{"team": t, "submission": f"{t}-v1"} for t in ("ta", "tb")], maps)
         B.start_round(store, "real", 1, "org-1")

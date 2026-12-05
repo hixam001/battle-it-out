@@ -394,6 +394,15 @@ the package context because `backend` is a namespace directory.
 `backend.webapp.tests_http.HTTPContract` runs without a database. The readiness
 cases and feature suite use disposable PostgreSQL.
 `backend/run_tests.py` covers the separate execution-library suites.
+To run the service library suites on all eight PostgreSQL adapters, use the
+same disposable PostgreSQL settings with this test label. Django migrates a
+test database, and the suite initializes fresh service state before each case.
+Legacy JSON corruption and file-restore cases still run via `backend/run_tests.py`.
+Set `BIO_INTEGRATION=1` to include real-engine cases with the launcher environments installed.
+
+```bash
+backend/.venvs/web/bin/python backend/webapp/manage.py test backend.webapp.postgres_library_suite --noinput
+```
 
 `tests_notifications` adds real-account/session/CSRF, recipient and numeric-ID
 collision privacy, filters/paging, idempotent read/preference, rollback and

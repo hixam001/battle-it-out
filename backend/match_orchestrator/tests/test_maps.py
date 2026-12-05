@@ -18,7 +18,7 @@ from pathlib import Path
 from backend.match_orchestrator import bracket as B
 from backend.match_orchestrator import maps as M
 from backend.match_orchestrator import orchestrator as O
-from backend.match_orchestrator.store import JsonFileStore
+from backend.match_orchestrator.match_store import match_store
 
 FILES = {f"Map{c}": f"content of map {c}".encode() for c in "ABCDEFGHI"}
 ENGINE = "1.2.6"
@@ -43,7 +43,7 @@ class Base(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         self.dir = Path(self._tmp.name)
-        self.store = JsonFileStore(self.dir / "state.json")
+        self.store = match_store(self.dir / "state.json")
         self.jar = make_jar(self.dir / "engine.jar", FILES)
         self.cat = M.load_engine_maps(self.jar)
 
@@ -273,7 +273,7 @@ class TestRealEngineJar(unittest.TestCase):
         self.assertGreaterEqual(len(cat), 20)
         self.assertTrue(all(len(v) == 64 for v in cat.values()))
         with tempfile.TemporaryDirectory() as d:
-            store = JsonFileStore(Path(d) / "s.json")
+            store = match_store(Path(d) / "s.json")
             names = sorted(cat)
             pool = M.create_pool(store, "real", cat, ENGINE, play=names[:3], tiebreak_normal=names[3:4],
                                  tiebreak_final=names[4:7])
@@ -294,7 +294,7 @@ class RealMatchesOnPoolMaps(unittest.TestCase):
             bots.mkdir()
             for n in (1, 2):
                 shutil.copytree(L.DEFAULT_SCAFFOLD / "src" / "examplefuncsplayer_py", bots / f"sub-{n:02d}-v1")
-            store = JsonFileStore(root / "state.json")
+            store = match_store(root / "state.json")
             M.create_pool(store, "real", cat, ENGINE, play=["DefaultSmall"], tiebreak_normal=["DefaultMedium"],
                           tiebreak_final=["jail", "pipes", "keepout"])
             B_ = M.create_bracket_from_pool(store, "rb", teams(2), "real", cat, ENGINE, rng=random.Random(3))

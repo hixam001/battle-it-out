@@ -14,7 +14,7 @@ from pathlib import Path
 
 from backend.match_orchestrator import orchestrator as O
 from backend.match_orchestrator import tiebreak as T
-from backend.match_orchestrator.store import JsonFileStore
+from backend.match_orchestrator.match_store import match_store
 
 DECISIVE = "The winning team had more points at the end of the game."
 BY_ROBOTS = "The winning team won on tiebreakers (more robots alive)."
@@ -62,7 +62,7 @@ class Base(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
-        self.store = JsonFileStore(Path(self._tmp.name) / "state.json")
+        self.store = match_store(Path(self._tmp.name) / "state.json")
         self.clock = Clock()
         self.alerts = []
 
@@ -413,7 +413,7 @@ class RealSeries(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         self.root = Path(self._tmp.name)
-        self.store = JsonFileStore(self.root / "state.json")
+        self.store = match_store(self.root / "state.json")
         self.bots = self.root / "bots"
         self.bots.mkdir()
         shutil.copytree(L.DEFAULT_SCAFFOLD / "src" / "examplefuncsplayer_py", self.bots / "sub-good-v1")

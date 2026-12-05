@@ -24,7 +24,8 @@ from unittest.mock import patch
 from backend.match_orchestrator import bracket as B
 from backend.match_orchestrator import orchestrator as O
 from backend.match_orchestrator import replays as R
-from backend.match_orchestrator.store import JsonFileStore, StoreError
+from backend.match_orchestrator.match_store import match_store
+from backend.match_orchestrator.store import StoreError
 from backend.match_orchestrator.tests.test_bracket import MAPS, teams
 from backend.match_orchestrator.tests.test_tiebreak import COIN, DECISIVE, won
 
@@ -46,7 +47,7 @@ class Base(unittest.TestCase):
         self.root = Path(self._tmp.name)
         self.out = self.root / "worker-out"
         self.out.mkdir()
-        self.vault = R.Vault(self.root / "vault", R.ReplayIndex(self.root / "replays.json"))
+        self.vault = R.Vault(self.root / "vault", R.ReplayIndex.at(self.root / "replays.json"))
         self.n = 0
 
     def make(self, body=None, name=None) -> Path:
@@ -203,6 +204,8 @@ class Register(Base):
             R.register_replay(self.vault, "t1", "g1", p, h)
 
     def test_damaged_index_is_never_an_empty_one(self):
+        if not isinstance(self.vault.index, R.ReplayIndex):
+            self.skipTest("corruption of the legacy JSON file")
         self.put("g1")
         (self.root / "replays.json").write_text("{not json")
         with self.assertRaises(StoreError):
@@ -553,7 +556,7 @@ class WithTheBracket(Base):
         return res
 
     def play(self, n=4):
-        store = JsonFileStore(self.root / "state.json")
+        store = match_store(self.root / "state.json")
         B.create_bracket(store, "b1", teams(n), MAPS, rng=random.Random(3))
         for r in range(1, len(B.get_bracket(store, "b1")["rounds"]) + 1):
             B.start_round(store, "b1", r, "org")
@@ -568,7 +571,7 @@ class WithTheBracket(Base):
         self.assertEqual(len(self.files()), 3)
 
     def test_games_of_a_tied_series_each_get_their_replay(self):
-        store = JsonFileStore(self.root / "state.json")
+        store = match_store(self.root / "state.json")
         B.create_bracket(store, "b2", teams(2), MAPS, rng=random.Random(1))
         n = {"i": 0}
 
@@ -630,8 +633,8 @@ class RealReplay(unittest.TestCase):
             bots.mkdir()
             for n in (1, 2):
                 shutil.copytree(L.DEFAULT_SCAFFOLD / "src" / "examplefuncsplayer_py", bots / f"sub-{n:02d}-v1")
-            store = JsonFileStore(root / "state.json")
-            vault = R.Vault(root / "vault", R.ReplayIndex(root / "replays.json"))
+            store = match_store(root / "state.json")
+            vault = R.Vault(root / "vault", R.ReplayIndex.at(root / "replays.json"))
             B.create_bracket(store, "real", teams(2), {"play": ["DefaultSmall"], "tiebreak_normal": ["DefaultSmall"],
                                                        "tiebreak_final": ["DefaultSmall"] * 3}, rng=random.Random(5))
             run_fn = O.launcher_run_fn(L.DEFAULT_SCAFFOLD, py, bots, root / "out", timeout=180, lock_path=root / "host.lock")

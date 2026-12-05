@@ -20,7 +20,7 @@ from backend.match_orchestrator import maps as M
 from backend.match_orchestrator import orchestrator as O
 from backend.match_orchestrator import replays as R
 from backend.match_orchestrator import tiebreak as T
-from backend.match_orchestrator.store import JsonFileStore
+from backend.match_orchestrator.match_store import match_store
 
 ENGINE = "1.2.6"
 ENGINE_JARS = sorted((Path.home() / ".gradle/caches/modules-2/files-2.1/org.battlecode/battlecode26-java/1.2.6")
@@ -51,8 +51,8 @@ class WholeTournament(unittest.TestCase):
                         bots / "sub-05-v1")
         cls.jars = ENGINE_JARS
         py = L.resolve_python(None, None, L.load_lock())
-        cls.store = JsonFileStore(root / "state.json")
-        cls.vault = R.Vault(root / "vault", R.ReplayIndex(root / "replays.json"))
+        cls.store = match_store(root / "state.json")
+        cls.vault = R.Vault(root / "vault", R.ReplayIndex.at(root / "replays.json"))
         cls.alerts = []
         cls.run_fn = O.launcher_run_fn(L.DEFAULT_SCAFFOLD, py, bots, root / "out", timeout=180, lock_path=root / "host.lock")
 

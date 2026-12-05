@@ -1024,6 +1024,8 @@ class Purge(Base):
 
 class Damage(Base):
     def test_a_damaged_store_is_never_treated_as_empty(self):
+        if not isinstance(self.reg.store, G.RosterStore):
+            self.skipTest("corruption of the legacy JSON file")
         self.tournament()
         self.imp()
         (self.dir / "registration.json").write_text("{not json")

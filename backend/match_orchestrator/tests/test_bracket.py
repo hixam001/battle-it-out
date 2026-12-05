@@ -16,7 +16,7 @@ from pathlib import Path
 from backend.match_orchestrator import bracket as B
 from backend.match_orchestrator import orchestrator as O
 from backend.match_orchestrator import tiebreak as T
-from backend.match_orchestrator.store import JsonFileStore
+from backend.match_orchestrator.match_store import match_store
 from backend.match_orchestrator.tests.test_tiebreak import COIN, DECISIVE, PLATFORM, crash, won
 
 MAPS = {"play": ["PlayA", "PlayB"], "tiebreak_normal": ["TieN"], "tiebreak_final": ["TieF1", "TieF2", "TieF3"]}
@@ -34,7 +34,7 @@ class Base(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
-        self.store = JsonFileStore(Path(self._tmp.name) / "state.json")
+        self.store = match_store(Path(self._tmp.name) / "state.json")
         self.alerts = []
 
     def make(self, n, bid="b1", seed=1, **kw):
@@ -343,7 +343,7 @@ class RealTournament(unittest.TestCase):
             bots.mkdir()
             for n in (1, 2, 3):
                 shutil.copytree(L.DEFAULT_SCAFFOLD / "src" / "examplefuncsplayer_py", bots / f"sub-{n:02d}-v1")
-            store = JsonFileStore(root / "state.json")
+            store = match_store(root / "state.json")
             B.create_bracket(store, "real", teams(3), {"play": ["DefaultSmall"], "tiebreak_normal": ["DefaultSmall"],
                                                        "tiebreak_final": ["DefaultSmall"] * 3}, rng=random.Random(5))
             run_fn = O.launcher_run_fn(L.DEFAULT_SCAFFOLD, py, bots, root / "out", timeout=120, lock_path=root / "host.lock")

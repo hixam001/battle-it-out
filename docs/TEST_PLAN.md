@@ -825,7 +825,17 @@ On `main` at `889c9da` with all eight service stores in a disposable PostgreSQL
 passed; and 59 web tests (account deletion, team lifecycle, accounts,
 permissions, roster, team profile and audit modules) passed, each test on freshly
 initialised stores. Hosted checks do not repeat the web tests in this mode.
-Execution-library suites were not run against PostgreSQL stores.
+Execution-library suites were added subsequently in CN-178.
+
+### Service library suites on PostgreSQL (BIO-403 / CN-178)
+
+Run `backend.webapp.postgres_library_suite` using Django's test command and a
+disposable PostgreSQL connection. It creates a migrated test database and
+resets all eight stores for each library case. The usual backend suite still
+checks intentionally damaged JSON and restoration of legacy file snapshots.
+The hosted web workflow runs the PostgreSQL suite in unit mode. Set
+`BIO_INTEGRATION=1` with the installed launcher to include real engine cases.
+Retain the separate interrupted-write and concurrency tests for each store.
 
 ### Captain deletion without a successor (BIO-608 / CN-155)
 
