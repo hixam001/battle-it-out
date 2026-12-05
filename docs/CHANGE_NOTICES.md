@@ -2381,3 +2381,17 @@ list behind CN-154.
   library skip. The frontend build and focused Chromium draw passed.
 - SRD-061 is DONE. Coverage is 56 DONE, 34 PARTIAL and 1 TODO. The general
   staff inbox and target-host providers remain open.
+
+## CN-192 — Add a scoped staff notices inbox (2026-12-06)
+
+- **BIO-607 / BIO-REQ-16 / BIO-REQ-23:** Admins have a paged inbox for
+  committed dispute filings. Organizers see filings under their active
+  assignments and decisions for tournaments they created and still manage.
+  The read-only inbox retains the scope of the existing dashboard notices
+  and links to the original case and tournament screens.
+- The real HTTP and PostgreSQL tests exercise interleaved dates, pagination,
+  omitted private fields, assignment revocation and permanent deletion.
+  The focused Django run passed 54 cases and the full web run passed 290
+  with one native opt-in skip. The frontend build and focused Chromium
+  checks passed. Coverage remains 56 DONE, 34 PARTIAL and 1 TODO. Provider
+  integration and staff email behavior are separate from the read-only feed.

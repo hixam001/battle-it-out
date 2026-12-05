@@ -139,7 +139,12 @@ test("participant signs in, sees recorded analytics and opens a match dispute", 
     const openings = organizer.getByRole("region", { name: "Dispute notices" });
     await expect(openings.getByText("Dispute opened", { exact: true })).toBeVisible();
     await expect(openings.getByText("Browser fixture review", { exact: true })).toBeVisible();
-    await openings.getByRole("link", { name: "Open match disputes" }).click();
+    await organizer.getByRole("link", { name: "Staff notices" }).click();
+    const filing = organizer.getByRole("region", { name: "Staff notices inbox" }).getByRole("listitem")
+      .filter({ hasText: "Browser fixture review" });
+    await expect(filing.getByRole("heading", { name: "Dispute opened" })).toBeVisible();
+    await expect(filing.getByText("Additional fixture context.")).toHaveCount(0);
+    await filing.getByRole("link", { name: "View match disputes" }).click();
     await expect(organizer).toHaveURL("/tournaments/cup/disputes");
     await organizer.getByRole("button", { name: /Browser fixture review/ }).click();
     await organizer.getByLabel("Reason / resolution").fill("Checking the recorded game.");
@@ -423,6 +428,18 @@ test("staff notification route is guarded before fetching a participant inbox", 
   await page.goto("/account/settings");
   await expect(page.getByRole("alert")).toHaveText("Account settings are available to linked participant accounts.");
   expect(privateRequests).toEqual([]);
+});
+
+test("staff notices require a staff account before fetching the inbox", async ({ page, useSession }) => {
+  const staffRequests: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname === "/api/v1/staff/notifications/") staffRequests.push(request.url());
+  });
+  await useSession(page, "captain-a");
+  await page.goto("/staff/notifications");
+  await expect(page.getByRole("alert")).toHaveText("Tournament staff access is required to view staff notices.");
+  await expect(page.getByRole("link", { name: "Staff notices" })).toHaveCount(0);
+  expect(staffRequests).toEqual([]);
 });
 
 test("console navigation reveals the current section and moves keyboard focus to the page", async ({ page, useSession }) => {
@@ -937,6 +954,13 @@ test("Organizer creates, revises and opens an approved tournament", async ({ pag
   await expect(reviews.nth(0).getByText("Approved", { exact: true })).toBeVisible();
   await expect(reviews.nth(1).getByText("Update the fixture description.")).toBeVisible();
   await expect(reviews.nth(0).getByRole("link")).toHaveAttribute("href", `/organizer/tournaments/${id}`);
+  await page.getByRole("link", { name: "Staff notices" }).click();
+  const inbox = page.getByRole("region", { name: "Staff notices inbox" });
+  const inboxReviews = inbox.getByRole("listitem").filter({ hasText: "Organizer browser fixture" });
+  await expect(inboxReviews).toHaveCount(2);
+  await expect(inboxReviews.nth(0).getByRole("heading", { name: "Tournament approved" })).toBeVisible();
+  await expect(inboxReviews.nth(1).getByText("Update the fixture description.")).toBeVisible();
+  await expect(inboxReviews.nth(0).getByRole("link")).toHaveAttribute("href", `/organizer/tournaments/${id}`);
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

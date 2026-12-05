@@ -22,6 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-607 / CN-192 adds a paged read-only staff inbox for scoped dispute
+  filings and creating Organizer review decisions. The participant inbox
+  continues to use linked recipient identities.
 - BIO-607 / CN-191 publishes the saved qualification draw outcome to every
   verified member of its tied teams. A durable flag and stable event keys let
   maintenance recover partial delivery. Coverage is 56 DONE, 34 PARTIAL and
@@ -850,8 +853,8 @@ approval and Java configuration remain BIO-804 work.
    and team review with audited source downloads. CN-074 verifies that
    archived replay URLs return `410` and official results stay identical.
    CN-088 adds Organizer dashboard approval and rejection notices.
-6. **Notifications:** staff inbox, production
-   PostgreSQL rollout, providers and deployment, dispute inbox/email, owner
+6. **Notifications:** production PostgreSQL rollout, providers and deployment,
+   recipient dispute email, owner
    wording review, expiry alerts and the target-host outage drill. Verification
    and recovery are mandatory account emails with independent sender hooks
    (CN-154/172/184).
@@ -872,6 +875,9 @@ approval and Java configuration remain BIO-804 work.
    and both participant dashboard receipts through the outage.
    CN-191 delivers a durable notice for each qualification draw outcome,
    following each verified participant's email preference.
+   CN-192 collects scoped dispute filings and the creating Organizer's
+   review decisions in one read-only staff inbox. It reads committed entries
+   and omits deleted tournaments and revoked assignments.
 7. **Replays/logs/privacy:** object storage,
    short-lived URLs, full browser replay player (DEC-10), deployed purge schedule,
    backups/restore, the indicator-text disclosure option (reviewed, CN-156), durable log retention and

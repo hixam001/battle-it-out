@@ -424,6 +424,9 @@ Authenticated Web App (later phase)
   `/notifications`                          Linked          Dashboard notification Read/unread,        Empty, unread,
                                              participant     feed                   email preference   delivery issue
 
+  `/staff/notifications`                    Admin or        Scoped staff notices    Open filing or     Empty, access withdrawn
+                                             Organizer                              tournament
+
   `/account/settings`                       Linked          Notification settings  Email toggle        Enabled, disabled
                                              participant
 

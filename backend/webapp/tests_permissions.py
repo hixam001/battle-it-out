@@ -67,6 +67,7 @@ ROUTES = {
         'name': 'Matrix', 'description': '', 'registration_deadline': '2099-01-01T00:00:00Z',
         'submission_deadline': '2099-01-02T00:00:00Z'}}),
     'api/v1/organizer/approval-notices/': (ORGANIZER, {'GET': None}),
+    'api/v1/staff/notifications/': (STAFF, {'GET': None}),
     T: (MEMBER, {'GET': None}),
     T + 'organizer-assignments/': (STAFF, {'GET': None}),
     T + 'organizer-assignments/<str:aid>/': (TOURNAMENT_ADMIN, {'DELETE': ACCESS}),

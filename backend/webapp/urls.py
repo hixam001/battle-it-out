@@ -19,6 +19,7 @@ from . import accounts
 from . import deletion
 from . import roles
 from . import tournament_deletion
+from . import staff_notifications
 urlpatterns = [
     path('api/v1/health/', V.health),
     path('api/v1/ready/', V.readiness),
@@ -37,6 +38,7 @@ urlpatterns = [
     path('api/v1/me/deletion-request/', deletion.request_view),
     path('api/v1/tournaments/', tournament_lifecycle.tournaments),
     path('api/v1/organizer/approval-notices/', tournament_lifecycle.approval_notices),
+    path('api/v1/staff/notifications/', staff_notifications.notices),
     path('api/v1/tournaments/<str:tid>/', tournament_lifecycle.tournament),
     path('api/v1/tournaments/<str:tid>/deletion-preview/', tournament_deletion.preview),
     path('api/v1/tournaments/<str:tid>/organizer-assignments/', assignments.assignments),

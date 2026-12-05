@@ -22,7 +22,7 @@ from backend.tournaments import tournaments as T
 from backend.work_queue import jobs as J
 from backend.work_queue.tests.test_handlers import verdict
 from . import domain as D
-from .models import Identity, OrganizerAssignment, Dispute, AuditEvent, LoginAttempt, Receipt
+from .models import Identity, OrganizerAssignment, Dispute, DisputeEvent, AuditEvent, LoginAttempt, Receipt
 
 BOT=b'def turn():\n    pass\n'
 ADM=R.Actor('staff','admin')
@@ -494,6 +494,64 @@ class FeatureAPI(TestCase):
             self.assertEqual((review['kind'], review['title']), ('status_changed', 'Review match'))
         Identity.objects.filter(user=self.a).update(roster_user_id='unregistered')
         self.assertEqual(self.client.get(notices).status_code, 404)
+
+    def test_staff_inbox_combines_reviews_and_filings_with_scoped_paging(self):
+        path = '/api/v1/staff/notifications/'
+        self.assertEqual(self.client.get(path).status_code, 403)
+        self.client.force_authenticate(None)
+        self.assertEqual(self.client.get(path).status_code, 401)
+
+        self.client.force_authenticate(self.a)
+        opened = self.open()
+        self.assertEqual(self.post(self.url(f"disputes/{opened['id']}/"), {
+            'expected_version': 1, 'message': 'Private comment.',
+        }, 'staff-notice-comment').status_code, 200)
+        opening = DisputeEvent.objects.get(dispute_id=opened['id'], kind='opened')
+        now = opening.created_at.timestamp()
+
+        organizer = R.Actor(str(self.org.pk), 'organizer', tournament_ids=frozenset({'review'}))
+        OrganizerAssignment.objects.create(user=self.org, tournament_id='review')
+        T.create(self.rt.tournaments, organizer, 'review', 'Review tournament', '', now + 3000,
+                 now + 6000, idempotency_key='review', now=lambda: now - 10)
+        T.submit_for_approval(self.rt.tournaments, organizer, 'review', now=lambda: now - 9)
+        T.reject(self.rt.tournaments, ADM, 'review', 'Correct the timetable.', now=lambda: now - 2)
+        T.submit_for_approval(self.rt.tournaments, organizer, 'review', now=lambda: now - 1)
+        T.approve(self.rt.tournaments, ADM, 'review', confirm=True, now=lambda: now + 2)
+
+        self.make_cup('other', self.now + 2000, self.now + 3000)
+        foreign = Dispute.objects.create(tournament_id='other', series_id='other-series', team_id='other-team',
+                                         opened_by=self.b, title='Foreign filing', description='Private foreign detail.')
+        DisputeEvent.objects.create(dispute=foreign, actor=self.b, kind='opened', body='Private event body.')
+
+        self.client.force_authenticate(self.org)
+        response = self.client.get(path, {'limit': 2})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Cache-Control'], 'private, no-store')
+        self.assertEqual(response.data['next_offset'], 2)
+        approval, filing = response.data['items']
+        self.assertEqual(approval['kind'], 'tournament_approved')
+        self.assertIsNone(approval['reason'])
+        self.assertEqual(filing, {
+            'id': f'dispute:{opening.pk}', 'kind': 'dispute_opened', 'tournament_id': 'cup',
+            'tournament_name': 'Tournament cup', 'title': 'Review match', 'created_at': opening.created_at.isoformat(),
+        })
+        next_page = self.client.get(path, {'limit': 2, 'offset': 2}).data
+        self.assertIsNone(next_page['next_offset'])
+        rejection, = next_page['items']
+        self.assertEqual(rejection['kind'], 'tournament_rejected')
+        self.assertEqual(rejection['reason'], 'Correct the timetable.')
+        self.assertNotIn('reviewer', rejection)
+        self.assertEqual(self.client.get(path+'?limit=2&limit=3').status_code, 400)
+        self.assertEqual(self.client.get(path+'?tournament_id=other').status_code, 400)
+
+        OrganizerAssignment.objects.filter(user=self.org).update(active=False)
+        self.assertEqual(self.client.get(path).data, {'items': [], 'next_offset': None})
+        self.client.force_authenticate(self.admin)
+        self.assertEqual([item['title'] for item in self.client.get(path).data['items']],
+                         ['Foreign filing', 'Review match'])
+        with self.rt.tournaments.store.transaction() as state:
+            state['tournaments']['other']['status'] = T.DELETED
+        self.assertEqual(self.client.get(path).data, {'items': [filing], 'next_offset': None})
 
     def test_idempotency_payload_mismatch_and_revoked_membership_cannot_replay(self):
         self.open()

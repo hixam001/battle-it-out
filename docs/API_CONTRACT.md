@@ -1040,10 +1040,10 @@ It opens the latest recorded log and accepts an explicit attempt number
 below use canonical trailing slashes and the existing shared notification store.
 The session account must have the explicit operator-provisioned participant
 roster link described in CN-028. No recipient ID comes from the request or from
-the Django account's numeric ID. Staff privileges do not grant inbox access.
+the Django account's numeric ID.
 Unlinked and staff accounts return `403` on the participant inbox routes.
-The Organizer decision feed has its own scope below. Anonymous requests return
-`401`. Link changes take effect on the next request. Personal notices remain
+Staff notices and the Organizer decision feed have their own scope below.
+Anonymous requests return `401`. Link changes take effect on the next request. Personal notices remain
 recipient-owned after tournament scope ends; filtering a nonexistent tournament
 returns an empty feed without disclosing its existence.
 
@@ -1120,6 +1120,23 @@ See the [frontend guide](../frontend/README.md).
 Deadline changes publish participant notices (CN-041). Verification and
 password recovery are mandatory account messages with independent sender
 hooks (CN-154/172/184). Deployment requires the selected email provider.
+
+### GET `/staff/notifications/`
+
+The staff inbox combines committed dispute filings and Organizer approval
+decisions in a read-only list with `private, no-store` (CN-192).
+Admins see dispute filings from all current tournaments. Organizers see
+filings under their current assignments and review decisions for tournaments
+they created and still manage. Deleted tournaments are excluded. Other
+authenticated roles receive `403`.
+
+The response is `{items, next_offset}` and accepts only `limit` and
+`offset` as above. Entries are newest first with deterministic source and
+event tie breaks. Each item has `id`, `kind`, `tournament_id`,
+`tournament_name` and `created_at`. Items of kind `dispute_opened`
+include the dispute `title`. Items of kind `tournament_approved` or
+`tournament_rejected` include a nullable `reason`. Case descriptions,
+comments, account IDs and email delivery details are omitted.
 
 ### POST `/tournaments/{id}/announcements/`
 

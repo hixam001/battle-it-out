@@ -71,6 +71,10 @@ keeps dashboard notices active. Linked participants can change the same email
 preference from **Account settings**. Refresh returns to the first page of
 the current inbox filter and picks up new notices.
 
+Admins and Organizers can open **Staff notices** at `/staff/notifications`.
+The inbox shows current-scope dispute filings and, for the creating
+Organizer, tournament review decisions. Older notices are available by page.
+
 My team shows the verified roster and the team's recorded bracket standing
 for the selected tournament. Bot submissions shows the active version,
 history, downloads and expandable check results. Only the current captain

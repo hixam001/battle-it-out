@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, api } from "./api";
 import { AccountDeletion } from "./account-deletion";
 import { matchPath } from "./results";
+import { organizerTournamentPath } from "./tournament-management";
 
 type Notice = {
   id: string;
@@ -21,6 +22,14 @@ type DisputeNotice = {
   title: string;
   created_at: string;
 };
+type StaffNotice = {
+  id: string;
+  tournament_id: string;
+  tournament_name: string;
+  created_at: string;
+} & ({ kind: "tournament_approved" | "tournament_rejected"; reason: string | null }
+  | { kind: "dispute_opened"; title: string });
+type StaffFeed = { items: StaffNotice[]; next_offset: number | null };
 
 const pageSize = 20;
 const preferencePath = "/me/notification-preferences/";
@@ -248,6 +257,67 @@ export function Inbox({ tournaments }: { tournaments: ReadonlyMap<string, string
           <EmailPreference onDenied={onDenied} />
         </div>
       )}
+    </>
+  );
+}
+
+export function StaffNotices() {
+  const [offset, setOffset] = useState(0);
+  const [result, setResult] = useState<{ offset: number; feed?: StaffFeed; error?: string }>();
+  const loading = result?.offset !== offset;
+  const feed = loading ? undefined : result?.feed;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    api<StaffFeed>(`/staff/notifications/?limit=${pageSize}&offset=${offset}`, { signal: controller.signal })
+      .then((feed) => { if (!controller.signal.aborted) setResult({ offset, feed }); })
+      .catch((error: Error) => {
+        if (!controller.signal.aborted) {
+          setResult({ offset, error: denied(error) ? "Tournament staff access is required to view staff notices." : error.message });
+        }
+      });
+    return () => controller.abort();
+  }, [offset]);
+
+  const following = feed?.next_offset;
+  return (
+    <>
+      <div className="workspace-heading"><h1>Staff notices</h1></div>
+      <section className="panel notice-feed" aria-label="Staff notices inbox">
+        <div role="status">{loading ? "Loading staff notices…" : feed && !feed.items.length ? "No staff notices." : ""}</div>
+        {!loading && result?.error && <p className="error" role="alert">{result.error}</p>}
+        {feed && feed.items.length > 0 && (
+          <ul className="notice-list">
+            {feed.items.map((notice) => {
+              const dispute = notice.kind === "dispute_opened";
+              const href = dispute ? `/tournaments/${encodeURIComponent(notice.tournament_id)}/disputes`
+                : organizerTournamentPath(notice.tournament_id);
+              return (
+                <li className="notice-item" key={notice.id}>
+                  <div>
+                    <div className="notice-meta">
+                      <span>{notice.tournament_name}</span>
+                      <time dateTime={notice.created_at}>{noticeDate.format(new Date(notice.created_at))}</time>
+                    </div>
+                    <h2>{dispute ? "Dispute opened" : notice.kind === "tournament_approved"
+                      ? "Tournament approved" : "Tournament rejected"}</h2>
+                    {dispute ? <p>{notice.title}</p> : notice.reason && <p>{notice.reason}</p>}
+                    <p><a href={href}>{dispute ? "View match disputes" : "View tournament"}</a></p>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {(offset > 0 || result?.feed?.next_offset != null) && (
+          <nav className="notice-actions notice-pagination" aria-label="Staff notice pages">
+            <button className="notice-control" aria-disabled={loading || offset === 0}
+              onClick={() => { if (!loading && offset > 0) setOffset(offset - pageSize); }}>Previous</button>
+            <button className="notice-control" aria-disabled={following == null}
+              onClick={() => { if (following != null) setOffset(following); }}>Next</button>
+          </nav>
+        )}
+      </section>
     </>
   );
 }
