@@ -430,8 +430,10 @@ map-pool selection, draw after deadline, role and CSRF checks, repeat starts
 and keeping paused rounds out of the round-start path.
 
 `tests_acceptance` runs one tournament through these routes with the real
-worker and engine when `BIO_INTEGRATION=1` is set (CN-144). Engine smoke runs
-it and fails if it is skipped (CN-170); the web workflow skips it.
+worker, engine and all eight PostgreSQL service adapters when
+`BIO_INTEGRATION=1` is set (CN-144/185). It uses the migrated Django test
+database and a temporary private state directory. Engine smoke runs it and
+fails if it is skipped (CN-170); the web workflow skips it.
 
 `tests_archive` verifies confirmation and session scope, on-disk vault purge,
 retained history, recovery from failed purge and a refusal before vault changes

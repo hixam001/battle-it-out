@@ -3115,3 +3115,20 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   40 DONE, 50 PARTIAL and 1 TODO. The complete backlog remains in project
   memory. Next is the whole-tournament acceptance run across PostgreSQL
   service adapters, including publication and retained audit.
+
+### 2026-12-05 — BIO-611 Verify the PostgreSQL tournament lifecycle
+
+- Started from `origin/main` at `6a5666c` after PR #197 merged with its four
+  hosted checks green. The #197 full local Django run passed 284 cases with
+  one native opt-in skip. The backend run passed 799 cases with 50 opt-in skips.
+- `tests_acceptance` shares the eight disposable PostgreSQL adapters across
+  the API, native worker and maintenance, with no fallback JSON files. It
+  verifies email-off notices, result publication before maintenance, replay
+  access and purge, confirmed Admin deletion and retained audit. `tests_results`
+  verifies an exhausted tie never draws again and the original audit survives
+  permanent deletion.
+- All 75 focused Django cases and the 100-second native tournament passed on
+  disposable PostgreSQL 18.7. Coverage is 46 DONE, 44 PARTIAL and 1 TODO, with
+  27 locally completed Jira scopes and 32 open. The complete backlog is in
+  project memory. Next is the concurrent Organizer-role and assignment check
+  for TC-07. Provider and target-host verification remain open.

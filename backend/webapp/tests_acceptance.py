@@ -2,8 +2,9 @@
 """One whole tournament over the HTTP API with the real service processes and engine (BIO-708 / BIO-802).
 
 FLOW-02 to FLOW-06 and the archive and permanent deletion parts of FLOW-08: accounts register themselves, upload bots, and the shipped
-worker and maintenance commands check them, draw the bracket and play every match. Run it with
-`BIO_INTEGRATION=1` and the pinned engine; it takes about two minutes and is skipped otherwise.
+worker and maintenance commands check them, draw the bracket and play every match. The API and
+subprocesses use the same disposable PostgreSQL service stores. Run with `BIO_INTEGRATION=1`
+and the pinned engine; it takes about two minutes and is skipped otherwise.
 """
 import gzip
 import io
@@ -16,15 +17,22 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 from unittest import skipUnless
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
+from django.core.management import call_command
+from django.db import connection
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import Client, TestCase, override_settings
+from django.test import Client, TransactionTestCase, override_settings
+from psycopg.conninfo import make_conninfo
 
 from backend.match_orchestrator import maps as M
 from backend.match_orchestrator.tests.test_maps import ENGINE, REAL_JARS
+from backend.services.email_alert_receipts import POSTGRES_ENV
+from backend.services.storage_readiness import service_postgres_targets
 from . import domain as D
 from .models import Identity
+from .postgres_library_suite import IMPORTS
 
 REPO = Path(__file__).resolve().parents[2]
 BOT = REPO / 'backend/battlecode26-scaffold/src/examplefuncsplayer_py/bot.py'
@@ -80,7 +88,7 @@ class Account:
 
 @skipUnless(os.environ.get('BIO_INTEGRATION') == '1' and REAL_JARS,
             'set BIO_INTEGRATION=1 with the pinned engine jar for the web acceptance run')
-class TournamentAcceptance(TestCase):
+class TournamentAcceptance(TransactionTestCase):
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
@@ -92,6 +100,14 @@ class TournamentAcceptance(TestCase):
         self.addCleanup(override.disable)
         self.config = Path(directory.name) / 'service.json'
         self.config.write_text(json.dumps({'data_dir': str(self.data), 'engine_jar': str(REAL_JARS[0])}))
+        database = connection.settings_dict
+        dsn = make_conninfo(dbname=database['NAME'], user=database['USER'], password=database['PASSWORD'],
+                            host=database['HOST'], port=database['PORT'], options='-c lock_timeout=10000')
+        self.enterContext(patch.dict(os.environ, dict.fromkeys((*IMPORTS, POSTGRES_ENV), dsn)))
+        for command in IMPORTS.values():
+            call_command(command, '--empty', stdout=io.StringIO())
+        self.assertEqual(len(service_postgres_targets(self.data, include_email_alerts=True)), 8)
+        self.assertTrue(self.service('check-worker')['checks']['postgres_stores'])
         SENT.clear()
 
     def unlock(self):
@@ -146,6 +162,14 @@ class TournamentAcceptance(TestCase):
                                            'invitation_code': codes[entry['id']], 'password': PASSWORD}, 201)
             player.post('auth/verify-email/', {'token': SENT[entry['email']], 'password': PASSWORD})
             players[entry['team_key']] = player.login(entry['email'])
+        alpha = players['alpha']
+        alpha.send('PATCH', 'me/notification-preferences/', {'email_enabled': False})
+        deadline += 5
+        extension = admin.post(root + 'extend-deadline/', {
+            'deadline_type': 'submission', 'new_deadline': datetime.fromtimestamp(deadline, UTC).isoformat(),
+            'reason': 'Allow an extra upload window.', 'confirm': True,
+        })
+        self.assertEqual((extension['affected_participants'], extension['notification_status']), (4, 'published'))
         organizer.post(root + 'announcements/', {'headline': 'Upload your bot', 'message': 'Good luck.'}, 201)
 
         # FLOW-04: a rejected upload, then valid ones checked by the worker.
@@ -173,10 +197,9 @@ class TournamentAcceptance(TestCase):
             organizer.post(f'{root}rounds/{number}/start/',
                            {'confirm': True, 'idempotency_key': f'acceptance-round-{number}'})
             self.assertEqual(self.service('worker'), {'ran': 1, 'dead': 0})
-        self.assertEqual(self.service('maintenance')['completed'], 1)
-
         # FLOW-06: results, logs, replay, live board, notices and a dispute.
-        bracket = players['alpha'].get(root + 'bracket/').json()['bracket']
+        # The worker's result is visible before the timer marks the tournament complete.
+        bracket = alpha.get(root + 'bracket/').json()['bracket']
         champion = bracket['champion']
         self.assertIn(champion, PLAYING)
         final, = bracket['rounds'][-1]['matches']
@@ -185,7 +208,15 @@ class TournamentAcceptance(TestCase):
         loser = final['b'] if final['winner'] == final['a'] else final['a']
         player = players[loser]
         detail = player.get(f'matches/{match_id}/').json()
+        self.assertEqual(organizer.get(f'matches/{match_id}/').json()['series'], detail['series'])
+        outsider = users.create_user('acceptance-outsider', password=PASSWORD)
+        ordinary = Account(self).login(outsider.get_username())
+        ordinary.get(root + 'bracket/', 404)
+        ordinary.get(f'matches/{match_id}/', 404)
+        ordinary.get(f'matches/{match_id}/replay/', 404)
+        Account(self).get(root + 'bracket/', 401)
         self.assertEqual(detail['series']['status'], 'completed')
+        self.assertEqual(self.service('maintenance')['completed'], 1)
         events = player.get(f'matches/{match_id}/logs/').json()['items']
         self.assertEqual(events[0]['event'], 'match.start')
         self.assertEqual(events[-1]['event'], 'match.end')
@@ -204,6 +235,10 @@ class TournamentAcceptance(TestCase):
         self.assertEqual(set(totals), {'A', 'B'})
         kinds = {item['event_type'] for item in player.get('notifications/?limit=50').json()['items']}
         self.assertLessEqual({'announcement', 'validation_accepted', 'match_result'}, kinds)
+        inbox = alpha.get('notifications/?limit=50').json()['items']
+        for event in ('deadline_extended', 'match_result'):
+            emails = {item['email_status'] for item in inbox if item['event_type'] == event}
+            self.assertEqual(emails, {'disabled'})
         excluded = {item['event_type'] for item in players['delta'].get('notifications/').json()['items']}
         self.assertIn('team_excluded', excluded)
         filed = player.post(root + 'disputes/', {'series_id': series['id'], 'title': 'Review the final',
@@ -244,6 +279,9 @@ class TournamentAcceptance(TestCase):
         self.assertEqual((preview['deletable'], preview['counts']['submissions']), (True, len(submissions)))
         history = {item['id'] for item in admin.get(
             f'admin/audit-logs/?tournament_id={tid}&limit=200').json()['items']}
+        organizer.send('DELETE', root, {'confirm': True, 'reason': 'Acceptance run finished.'}, 403)
+        admin.send('DELETE', root, {'confirm': False, 'reason': 'Acceptance run finished.'}, 400)
+        admin.send('DELETE', root, {'confirm': True, 'reason': ''}, 400)
         gone = admin.send('DELETE', root, {'confirm': True, 'reason': 'Acceptance run finished.'})
         self.assertEqual((gone['status'], gone['operational_data']), ('deleted', 'removed'))
         self.assertFalse(any(folder.exists() for folder in checks))
@@ -254,3 +292,5 @@ class TournamentAcceptance(TestCase):
         self.assertLessEqual(history, kept)
         self.assertEqual(self.service('maintenance')['completed'], 0)
         self.assertEqual(self.service('worker'), {'ran': 0, 'dead': 0})
+        for name in ('tournaments', 'registration', 'queue', 'registry', 'matches', 'replays', 'notifications'):
+            self.assertFalse((self.data / f'{name}.json').exists(), name)

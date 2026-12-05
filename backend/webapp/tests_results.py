@@ -157,7 +157,23 @@ class ResultsAPI(TestCase):
         self.assertEqual(series['coin_flip']['probability_each'], 0.5)
         self.assertFalse(series['coin_flip']['rerolls_allowed'])
         self.assertEqual(admin.get(path).json()['series'], series)
+        repeated = B.run_round(self.store, 'tied-cup', 1, lambda ctx: worker_result, coin=coin)
+        self.assertEqual((repeated['status'], repeated['ran']), (B.COMPLETED, 0))
         self.assertEqual(coin.calls, 1)
+
+        tid = 'tied-cup'
+        root = '/api/v1/tournaments/' + tid + '/'
+        T.mark_running(self.rt.tournaments, tid, 'system', now=lambda: self.fixture.now + 3000)
+        T.mark_completed(self.rt.tournaments, tid, 'system', now=lambda: self.fixture.now + 3001)
+        archived = admin.post(root + 'archive/', {'confirm': True}, content_type='application/json')
+        self.assertEqual(archived.status_code, 200, archived.content)
+        self.assertEqual(admin.get(path).json()['series'], series)
+        audit = f'/api/v1/admin/audit-logs/?tournament_id={tid}'
+        entry, = [event for event in admin.get(audit).json()['items'] if event['action'] == 'coin_flip']
+        deleted = admin.delete(root, {'confirm': True, 'reason': 'End fixture.'}, content_type='application/json')
+        self.assertEqual(deleted.json()['operational_data'], 'removed')
+        self.assert_hidden(admin.get(path))
+        self.assertIn(entry, admin.get(audit).json()['items'])
 
     def test_paused_game_is_visible_without_publishing_a_result(self):
         self.make_bracket('paused-cup', 'paused-cup', teams(2), max_attempts=1)
