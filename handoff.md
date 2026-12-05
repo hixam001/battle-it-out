@@ -3083,3 +3083,19 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   backlog remains in project memory. Next local completion work includes the
   registration deadline acceptance and verification-link resend. Deployed
   scheduling and backup policies still depend on the target environment.
+
+### 2026-12-05 — BIO-507 Complete registration deadline acceptance
+
+- Started from `origin/main` at `d59d0fb` after PR #195 passed all hosted
+  checks and merged. The archive change also passed the real native tournament
+  locally and all 65 focused replay, archive and match-log HTTP cases.
+- Added the end-to-end scenario in `backend/webapp/tests_accounts.py`, with
+  expired and revived codes, ordinary-edit refusal, Admin extension, an
+  independent submission deadline and exclusion of the pending account at
+  final close. The tests use pre-existing routes and decisions.
+- All 35 Django registration, deadline and roster cases passed on disposable
+  PostgreSQL. All 174 registration and tournament library cases passed on
+  Python 3.15.2. SRD-034, SRD-036, SRD-040 and SRD-044 are DONE. Coverage is
+  40 DONE, 50 PARTIAL, 1 TODO, with 26 locally completed Jira scopes and 33 open.
+- Next local implementation is the verification-link resend from CN-169.
+  Email provider integration and deployment remain external dependencies.
