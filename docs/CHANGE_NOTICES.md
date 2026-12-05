@@ -2326,3 +2326,18 @@ list behind CN-154.
   scoped audit views and the navigation resize regression.
 - Coverage remains 48 DONE, 42 PARTIAL and 1 TODO. Formal accessibility
   acceptance remains open.
+
+## CN-188 — Verify private Python bundles in a native tournament (2026-12-06)
+
+- **BIO-506 / TC-02 and TC-07:** The full PostgreSQL tournament uploads both
+  standalone Python and a flat bundle with the reviewed biohelpers 1.0.0
+  release. The worker validates both formats, every official series uses the
+  exact accepted submission versions, and the games complete without forfeits.
+- A participant's history includes the rejected version. The captain and
+  assigned Organizer download the verified bundle digest. The peer-team
+  captain receives `404` for both the history and the direct download, and
+  the Organizer receives `403` for an upload.
+- All 56 focused Django cases and the mixed native tournament passed on
+  PostgreSQL 18.7. On the same product code, 108 bundle, registry and flow
+  integration cases passed without skips. SRD-004, SRD-005, SRD-056, SRD-058
+  and BIO-REQ-14 are DONE. Coverage is 53 DONE, 37 PARTIAL and 1 TODO.

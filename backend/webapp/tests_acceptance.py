@@ -30,6 +30,8 @@ from backend.match_orchestrator import maps as M
 from backend.match_orchestrator.tests.test_maps import ENGINE, REAL_JARS
 from backend.services.email_alert_receipts import POSTGRES_ENV
 from backend.services.storage_readiness import service_postgres_targets
+from backend.submission_bundle import bundle as BU
+from backend.submission_bundle.tests.test_bundle import archive
 from . import domain as D
 from .models import Identity
 from .postgres_library_suite import IMPORTS
@@ -76,8 +78,8 @@ class Account:
     def post(self, path, data, status=200):
         return self.send('POST', path, data, status)
 
-    def upload(self, path, source, status):
-        response = self.browser.post('/api/v1/' + path, {'file': SimpleUploadedFile('bot.py', source)},
+    def upload(self, path, source, status, *, filename='bot.py'):
+        response = self.browser.post('/api/v1/' + path, {'file': SimpleUploadedFile(filename, source)},
                                      **self.headers())
         return self.expect(response, status).json()
 
@@ -177,13 +179,38 @@ class TournamentAcceptance(TransactionTestCase):
         mine = lambda team: f'{root}teams/{team}/submissions/'
         refused = players['alpha'].upload(mine('alpha'), b'import os\n\ndef turn():\n    pass\n', 422)
         self.assertTrue(refused['error']['details']['reasons'])
-        for team in PLAYING:
-            players[team].upload(mine(team), bot, 201)
+        bundled = archive({
+            'bot.py': b'from biohelpers import clamp\nfrom strategy import turn as play_turn\n\n'
+                      b'def turn():\n    if clamp(1, 0, 2) == 1:\n        play_turn()\n',
+            'strategy.py': bot,
+            'requirements.json': b'{"biohelpers":"1.0.0"}',
+        })
+        uploaded = {'alpha': alpha.upload(mine('alpha'), bundled, 201, filename='strategy.zip')}
+        self.assertEqual(uploaded['alpha']['format'], 'python-bundle')
+        for team in PLAYING[1:]:
+            uploaded[team] = players[team].upload(mine(team), bot, 201)
         self.assertEqual(self.service('worker'), {'ran': len(PLAYING), 'dead': 0})
         for team in PLAYING:
-            newest = players[team].get(mine(team)).json()['items']
-            self.assertEqual([item['validation_status'] for item in newest if item['is_active']], ['valid'])
+            versions = players[team].get(mine(team)).json()['items']
+            active, = [item for item in versions if item['is_active']]
+            self.assertEqual(active['validation_status'], 'valid')
+            self.assertEqual((active['id'], active['content_hash']),
+                             (uploaded[team]['id'], uploaded[team]['content_hash']))
+        versions = alpha.get(mine('alpha')).json()['items']
+        self.assertEqual({version['id']: version['validation_status'] for version in versions}, {
+            uploaded['alpha']['id']: 'valid', refused['error']['details']['submission_id']: 'invalid',
+        })
         players['beta'].get(mine('alpha'), 404)
+        bundle_download = root + f"submissions/{uploaded['alpha']['id']}/download/"
+        for reader in (alpha, organizer):
+            response = reader.get(bundle_download)
+            self.assertEqual(response['Cache-Control'], 'private, no-store')
+            self.assertEqual(response['Content-Type'], 'application/zip')
+            contents = BU.unpack(b''.join(response.streaming_content))
+            self.assertEqual(contents, BU.unpack(bundled))
+            self.assertEqual(BU.digest(contents), uploaded['alpha']['content_hash'])
+        players['beta'].get(bundle_download, 404)
+        organizer.upload(mine('alpha'), bundled, 403, filename='strategy.zip')
 
         # FLOW-05: the draw after the deadline, then one organizer start per round.
         time.sleep(max(0, deadline - time.time()) + 1)
@@ -200,6 +227,15 @@ class TournamentAcceptance(TransactionTestCase):
         # FLOW-06: results, logs, replay, live board, notices and a dispute.
         # The worker's result is visible before the timer marks the tournament complete.
         bracket = alpha.get(root + 'bracket/').json()['bracket']
+        for round_record in bracket['rounds']:
+            for pairing in round_record['matches']:
+                if pairing['series'] is None:
+                    continue
+                game_id = pairing['series']['games'][0]['match_id']
+                recorded = organizer.get(f'matches/{game_id}/').json()['series']
+                self.assertEqual(set(recorded['versions'].values()),
+                                 {uploaded[pairing[side]]['id'] for side in ('a', 'b')})
+                self.assertIn(recorded['result']['result_type'], ('normal', 'tiebreak', 'coin_flip'))
         champion = bracket['champion']
         self.assertIn(champion, PLAYING)
         final, = bracket['rounds'][-1]['matches']
