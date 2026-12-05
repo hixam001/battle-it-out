@@ -3196,3 +3196,18 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   PostgreSQL 18.7. The new fixture verifies the cutoff, filesystem boundaries
   and cleanup retry. Coverage is 53 DONE, 37 PARTIAL and 1 TODO. The complete
   backlog remains in project memory. Next is the local email-outage drill.
+
+### 2026-12-06 — BIO-607 Rehearse notification provider outage and recovery
+
+- Started from `origin/main` at `f359be7` after PR #202 passed all hosted
+  checks and merged. The mixed real-engine tournament also passed locally
+  in 126 seconds with trial-log retention enabled.
+- Added PostgreSQL outbox and service outage cases in
+  `tests_notification_store.py`. Both participants keep their dashboard notice.
+  The opted-in delivery retries at its saved time with the same idempotency
+  key. A permanent failure alerts the Admin channel once after retry, and the
+  receipt survives a new service instance.
+- All 68 focused Django cases passed. The notification and service library
+  run passed 129 cases with one native opt-in skip. Coverage is 55 DONE, 35
+  PARTIAL and 1 TODO. The complete backlog remains in project memory. Next is
+  notifying the tied teams of their recorded qualification draw outcome.

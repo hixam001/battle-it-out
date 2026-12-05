@@ -309,6 +309,13 @@ the provider receives no call. A second case holds both worker attempts
 across a lease expiry and verifies the earlier receipt cannot settle the
 replacement attempt.
 
+CN-190 exercises the configured service's email delivery path and a real
+PostgreSQL outbox with a fixture provider. Two signed-in participants keep their
+dashboard copies through the outage. The opted-in delivery waits for backoff,
+keeps its idempotency key on restart and settles once. The opted-out participant
+has no queued delivery. A permanent failure also exercises a failing Admin
+alert, its retry and its retained receipt.
+
 CN-102 restores a PostgreSQL dump and private service tree to a new root.
 Compare the authorized match log, match result, bracket, pinned submission
 history and download digest, and account scope before and after restore.

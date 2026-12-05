@@ -1112,8 +1112,9 @@ Decisions on deleted tournaments or revoked assignments are omitted. This
 dashboard feed is read-only and uses `private, no-store` (CN-088).
 The participant inbox and account settings use these endpoints (CN-031/069).
 See the [frontend guide](../frontend/README.md).
-Deadline changes publish participant notices (CN-041). Real email providers
-and mandatory security-email policy remain open.
+Deadline changes publish participant notices (CN-041). Verification and
+password recovery are mandatory account messages with independent sender
+hooks (CN-154/172/184). Deployment requires the selected email provider.
 
 ### POST `/tournaments/{id}/announcements/`
 

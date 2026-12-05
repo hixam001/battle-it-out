@@ -22,6 +22,10 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-607 / CN-190 rehearses provider failure and recovery with the real
+  participant inbox, PostgreSQL outbox and Admin alert receipts. Dashboard
+  notices stay visible with email disabled or unavailable. Coverage is
+  55 DONE, 35 PARTIAL and 1 TODO.
 - BIO-805 / CN-189 applies the approved 90-day window to raw and structured
   worker trial logs, with separate removal and retry counts in maintenance.
   Target-host service and proxy log retention remain open.
@@ -502,7 +506,7 @@ remaining backlog after every task.
   ran 20 times each on 3.13 and 3.15, totaling 120 real matches. Unit mode
   skips integration cases; three engine-dependent tests need the project venv.
   These are Claude's recorded results, not a new four-version run by Codex.
-- Coverage currently records **53 DONE / 37 PARTIAL / 1 TODO / 0 DEFERRED**
+- Coverage currently records **55 DONE / 35 PARTIAL / 1 TODO / 0 DEFERRED**
   across **91** requirements. DONE denotes the documented library/tool scope,
   not owner acceptance or an independent security review. Counts and row-level
   gaps live in [REQUIREMENTS_COVERAGE.md](REQUIREMENTS_COVERAGE.md).
@@ -842,23 +846,26 @@ approval and Java configuration remain BIO-804 work.
    and team review with audited source downloads. CN-074 verifies that
    archived replay URLs return `410` and official results stay identical.
    CN-088 adds Organizer dashboard approval and rejection notices.
-6. **Notifications:** staff/unlinked recipient provisioning, production
-   PostgreSQL rollout and further relational schema, real provider and deployment; dispute inbox/email; mandatory security
-   email policy, owner wording/retry review, expiry alerts and real outage drill.
+6. **Notifications:** staff inbox, qualification draw notices, production
+   PostgreSQL rollout, providers and deployment, dispute inbox/email, owner
+   wording review, expiry alerts and the target-host outage drill. Verification
+   and recovery are mandatory account emails with independent sender hooks
+   (CN-154/172/184).
    Check/round/draw adapters and failed-email alert retry hooks already exist.
    CN-030 supplies linked-participant feed/read/preferences HTTP endpoints with
    current explicit links and the shared service store. CN-031 implements the
    linked-participant inbox and deadline/notice dashboard. CN-041 delivers
    extension and override notices with affected accounts counted. CN-052 adds
    scoped announcement publishing to the verified roster. CN-057 adds
-   staff authoring and receipt counts in the console. Staff inboxes and a
-   final pagination contract remain open. CN-069 adds the linked participant
+   staff authoring and receipt counts in the console. CN-069 adds the linked participant
    account settings route for the same email preference. CN-088 adds a
    read-only dashboard feed for the current creating Organizer. CN-089 adds
    current tournament and team dispute notices from committed events.
    CN-122 stores inbox, preference, delivery, audit and announcement records
    in PostgreSQL with a repeatable legacy import. CN-110
    checks email preference at handoff and settles only the active attempt.
+   CN-190 rehearses local provider backoff and recovery, durable Admin alerts
+   and both participant dashboard receipts through the outage.
 7. **Replays/logs/privacy:** object storage,
    short-lived URLs, full browser replay player (DEC-10), deployed purge schedule,
    backups/restore, the indicator-text disclosure option (reviewed, CN-156), durable log retention and
