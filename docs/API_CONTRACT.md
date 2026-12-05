@@ -941,9 +941,13 @@ has the engine's final `round` and `decided_by` (CN-176): one of
 `kill_all_rat_kings`, `more_points`, `more_robots_alive`, `more_cheese`,
 `coin_flip` or `resignation`, from a fixed table of the engine's reason lines,
 else `null` (a forfeit, an unplayed game or unrecognised text). A drawn/paused
-game without a decision has a `null` result. Numeric point, robot and cheese
-totals are not in the engine's console output, so they are not here; raw paths,
-diagnostics and replay availability are also outside this projection.
+game without a decision has a `null` result. For new clean games with a readable
+Battlecode 1.2.6 replay, `team_totals` contains `A` and `B`, each with integer
+`robots_alive` and `cheese_reserve`. The worker saves these counters with the
+official game, so they remain after replay archive. Games without verified
+counters return `team_totals: null`, including older results and forfeits. The
+engine's replay contains the inputs to point scoring. Raw paths, diagnostics
+and replay availability stay outside this projection.
 
 Both reads use current participant membership, explicit Organizer assignment or
 Admin scope. Archived tournaments retain results. Missing, deleted and hidden

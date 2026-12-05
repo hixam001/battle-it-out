@@ -2999,3 +2999,21 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   expected skips. Existing replay files were preserved.
 - The coverage counts remain 35 DONE, 55 PARTIAL, 1 TODO. Production rollout
   and normalization are open. Next local item is final engine counters in results.
+
+### 2026-12-05 — BIO-306 Retain final engine team counters
+
+- Started from `origin/main` at `599f096` after PR #190 merged with all hosted
+  PR checks passing. Its first post-merge engine check hit HTTP 429 resolving
+  the Scala library POM from Maven Central and was rerun.
+- The bounded 1.2.6 replay reader in `backend/match_runner/replay_totals.py`
+  checks the final round and winner against the official match. The match and
+  series records preserve robots alive and cheese reserve for each team. The
+  scoped results API and game screen show them after replay archive.
+- Python 3.15.2 backend unit mode ran 848 cases with 50 expected skips, and
+  50 Django results and archive tests passed on disposable PostgreSQL 18.7.
+  The production build and targeted Chromium results/archive case passed.
+  The native acceptance regression compares the counters with the independent
+  live board. Existing replay files were preserved.
+- Raw points are absent from the engine's serialized output. Older games and
+  games without verifiable final round data return null counters. No backfill
+  or new scoring rule was added. Coverage remains 35 DONE, 55 PARTIAL, 1 TODO.

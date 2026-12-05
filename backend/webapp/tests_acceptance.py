@@ -194,6 +194,14 @@ class TournamentAcceptance(TestCase):
         self.assertGreater(len(gzip.GzipFile(fileobj=io.BytesIO(b''.join(replay.streaming_content))).read()), 0)
         live = player.get(root + 'live/').json()['items']
         self.assertTrue(all(item['board'] and item['board']['finished'] for item in live))
+        board = next(item['board'] for item in live if item['match_id'] == match_id)
+        totals = detail['series']['games'][-1]['team_totals']
+        self.assertEqual(totals, {
+            'A' if team['team'] == 1 else 'B': {
+                'robots_alive': team['alive_kings'] + team['alive_rats'], 'cheese_reserve': team['cheese_reserve'],
+            } for team in board['teams']
+        })
+        self.assertEqual(set(totals), {'A', 'B'})
         kinds = {item['event_type'] for item in player.get('notifications/?limit=50').json()['items']}
         self.assertLessEqual({'announcement', 'validation_accepted', 'match_result'}, kinds)
         excluded = {item['event_type'] for item in players['delta'].get('notifications/').json()['items']}
@@ -212,6 +220,7 @@ class TournamentAcceptance(TestCase):
         self.service('maintenance')
         player.get(f'matches/{match_id}/replay/', 410)
         player.get(root + 'live/', 410)
+        self.assertEqual(player.get(f'matches/{match_id}/').json(), detail)
         self.assertFalse((self.data / 'replays' / tid).exists())
         self.assertEqual(list((self.data / 'live').glob('*.json')), [])
         self.assertEqual(player.get(root + 'bracket/').json()['bracket']['champion'], champion)

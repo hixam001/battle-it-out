@@ -107,7 +107,9 @@ def main():
             with store.transaction() as data:
                 data['brackets']['tied-fixture']['tournament_id'] = 'tied-fixture'
             bracket.start_round(store, 'tied-fixture', 1, 'fixture-organizer')
-            bracket.run_round(store, 'tied-fixture', 1, lambda _: won('A', reason=COIN), coin=Coin('B'))
+            totals = {side: {'robots_alive': 3, 'cheese_reserve': 1234} for side in 'AB'}
+            tied = {**won('A', reason=COIN), 'team_totals': totals}
+            bracket.run_round(store, 'tied-fixture', 1, lambda _: tied, coin=Coin('B'))
             with fixture.rt.tournaments.store.transaction() as data:
                 data['tournaments']['tied-fixture']['status'] = tournaments.COMPLETED
             pairing = store.snapshot()['brackets']['tied-fixture']['rounds'][0]['matches'][0]

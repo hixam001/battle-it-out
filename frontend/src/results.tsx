@@ -26,6 +26,7 @@ type Game = GameRef & {
   winner_team: string | null;
   round: number | null;
   decided_by: string | null;
+  team_totals: Sides<{ robots_alive: number; cheese_reserve: number }> | null;
 };
 type Match = {
   tournament_id: string;
@@ -196,21 +197,28 @@ export function MatchResult({ matchId }: { matchId: string }) {
               <h2>Games</h2>
               {series.tiebreak_maps.length > 0 && <p>Tie-break map order: {series.tiebreak_maps.join(", ")}</p>}
               <ol className="series-games">
-                {series.games.map((game, index) => (
-                  <li key={game.match_id} aria-current={game.match_id === matchId ? "true" : undefined}>
-                    <div>
-                      <h3>Game {index + 1} · {game.map}</h3>
-                      <p>{game.kind === "tiebreak" ? "Tie-break game" : "Main game"}
-                        {" · "}{game.outcome === "tied" ? "Tied" : stateLabel(game.status)}
-                        {game.winner_team && <> · {game.winner_team} won</>}
-                        {game.round != null && <> · Engine round {game.round}</>}
-                        {game.decided_by && engineReasons[game.decided_by] && <> · Decided by {engineReasons[game.decided_by]}</>}
-                      </p>
-                    </div>
-                    {game.match_id === matchId ? <span className="muted">Selected game</span> :
-                      <a href={matchPath(game.match_id)}>Select game {index + 1}</a>}
-                  </li>
-                ))}
+                {series.games.map((game, index) => {
+                  const totals = game.team_totals;
+                  return (
+                    <li key={game.match_id} aria-current={game.match_id === matchId ? "true" : undefined}>
+                      <div>
+                        <h3>Game {index + 1} · {game.map}</h3>
+                        <p>{game.kind === "tiebreak" ? "Tie-break game" : "Main game"}
+                          {" · "}{game.outcome === "tied" ? "Tied" : stateLabel(game.status)}
+                          {game.winner_team && <> · {game.winner_team} won</>}
+                          {game.round != null && <> · Engine round {game.round}</>}
+                          {game.decided_by && engineReasons[game.decided_by] && <> · Decided by {engineReasons[game.decided_by]}</>}
+                        </p>
+                        {totals && (["A", "B"] as const).map((side) => {
+                          const { robots_alive: robots, cheese_reserve: cheese } = totals[side];
+                          return <p key={side}>{series.teams[side]} · {robots} {robots === 1 ? "robot" : "robots"} alive · {cheese} cheese in reserve</p>;
+                        })}
+                      </div>
+                      {game.match_id === matchId ? <span className="muted">Selected game</span> :
+                        <a href={matchPath(game.match_id)}>Select game {index + 1}</a>}
+                    </li>
+                  );
+                })}
               </ol>
             </section>
             {currentGame && (

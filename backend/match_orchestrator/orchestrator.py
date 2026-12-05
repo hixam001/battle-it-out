@@ -38,6 +38,7 @@ from backend.match_orchestrator.store import JsonFileStore
 from backend.match_runner import launcher as L
 from backend.match_runner.launcher import TEAM_DIR_RE
 from backend.match_runner.match_log import REF_RE
+from backend.match_runner.replay_totals import team_totals
 
 MAP_RE = re.compile(r"^[A-Za-z0-9_.,-]{1,200}$")
 DEFAULT_MAX_ATTEMPTS = 10        # DEC-05 recommendation: 10 attempts in total. Interim, see CN-009.
@@ -352,6 +353,10 @@ def finish(store: JsonFileStore, match_id: str, attempt: int, owner: str, result
                 "round": summary.get("round"), "reason": summary.get("reason"), "attempt": attempt,
                 "replay": summary.get("replay"), "replay_sha256": summary.get("replay_sha256"),
                 "structured_log": _log_path(summary.get("structured_log"))}
+            if not forfeit:
+                totals = team_totals(result.get("team_totals"))
+                if totals is not None:
+                    match["result"]["team_totals"] = totals
             match["advancement"] = {"pending": not match.get("series_game"), "taken_at": None}
             _move(match, COMPLETED, t, f"{match['result']['result_type']} by {winner_team}")
         incident = state["incidents"][-1]["id"] if len(state["incidents"]) > incident_before else None

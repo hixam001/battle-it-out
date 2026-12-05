@@ -22,11 +22,15 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-306 / CN-179 reads the two final robot and cheese reserve counts from
+  new, completed Battlecode 1.2.6 replays and keeps them with the official
+  results after archive. The pinned replay has no engine-computed point total.
 - BIO-403 / CN-178 adds a repeatable PostgreSQL run of the service libraries,
   with all eight adapters and fresh migrated state for each case. The ordinary
   file-backed suite still runs the legacy corruption and file-restore cases.
   On PostgreSQL 18.7 and Python 3.15.2, 603 library cases and 28 separate
-  storage and recovery cases passed. The native integration option is documented.
+  storage and recovery cases passed. PR #190 merged into `main` at `599f096`
+  after the hosted Python matrix, web/browser and engine smoke checks passed.
 - BIO-206 / CN-177 limits Django request, CSRF and development server output
   to service metadata and records new email delivery exceptions by type. Raw
   worker artifacts, historical delivery records and deployed log configuration
@@ -34,7 +38,8 @@ remaining backlog after every task.
   `main` at `b4e5cb4` after the Python matrix, web/browser and engine smoke checks.
 - BIO-306 / CN-176 adds `decided_by` to each game of a series read: a fixed
   code mapped from the engine's six exact reason lines, `null` for anything
-  else. The engine console has no numeric scores; those live only in the replay.
+  else. The engine console has no numeric counters. CN-179 reads robot and
+  cheese reserve counts from the final round of the replay.
 - BIO-404 / CN-175 pages the tournament, roster, invitation code and submission
   history lists with `limit`/`offset`. Screens that need a whole list read every
   page (`listAll`); the roster and invitation screens have Previous and Next.
@@ -742,7 +747,7 @@ configuration remain BIO-804 work.
    additional languages follow compatibility work, and arbitrary participant
    installs/custom runtimes remain unapproved.
 5. **Tournament operations and deletion:** remaining management screens;
-   raw engine point display; a deployed account deletion schedule; staff
+   raw engine point display depends on engine support; a deployed account deletion schedule; staff
    account deletion; and backup retention after permanent tournament deletion
    (built in CN-158/159). Archived team delete/restore (CN-145), participant
    account deletion including captains without a successor (CN-146/155)
@@ -863,10 +868,10 @@ On 2026-12-01 the owner approved every recommended decision (CN-154). What it
 asked to build is built: captainless deletion (DEC-07), permanent tournament
 deletion (CN-150 D1–D4), CN-026 role administration with one role per account,
 a replay text review and automated WCAG 2.2 AA checks. Manual accessibility
-review remains. Local work not waiting on the owner includes numeric engine counts
-(SRD-028, from the engine's final round; CN-176 added the decision reason).
-CN-177 completed the focused source review of service logging. CN-178 adds
-library suites on PostgreSQL stores (BIO-403).
+review remains. CN-176 exposes the engine's decision reason and CN-179 retains
+its final robot and cheese reserve counts. Raw engine point totals depend on
+upstream support. CN-177 completed the focused source review of service logging.
+CN-178 adds library suites on PostgreSQL stores (BIO-403).
 List paging was finished in CN-175. CN-168 closes house bots. CN-169 takes the
 remaining decisions on the assistant's recommendation, now built: the
 qualification draw (CN-173), the source code link (CN-171) and password reset

@@ -33,6 +33,7 @@ from backend.match_orchestrator import orchestrator as O
 from backend.match_orchestrator.orchestrator import OrchestratorError
 from backend.match_orchestrator.store import JsonFileStore
 from backend.match_runner.match_log import REF_RE
+from backend.match_runner.replay_totals import team_totals
 
 # The exact line the engine prints for a coin flip (battlecode.server.Server, DominationFactor
 # WON_BY_DUBIOUS_REASONS). The launcher keeps only an anchored engine line here (CN-007); a bot cannot forge it.
@@ -147,6 +148,8 @@ def _absorb(series: dict, game: dict, match: dict, t: float) -> None:
     game.update({"winner_side": res["winner_side"], "round": res["round"], "reason": res["reason"],
                  "replay": res["replay"], "replay_sha256": res["replay_sha256"],
                  "structured_log": res["structured_log"]})
+    if "team_totals" in res:
+        game["team_totals"] = res["team_totals"]
     if res["result_type"] == "bot_forfeit":
         game["outcome"] = FORFEIT
     elif isinstance(res["reason"], str) and res["reason"].strip() == ENGINE_COIN_FLIP_REASON:
@@ -293,7 +296,8 @@ def public_view(series: dict) -> dict:
         "teams": {"A": series["team_a"], "B": series["team_b"]},
         "games": [{"index": g["index"], "kind": g["kind"], "map": g["map"], "outcome": g["outcome"],
                    "winner_team": series["team_a" if g["winner_side"] == "A" else "team_b"] if g["winner_side"] else None,
-                   "round": g["round"], "decided_by": decided_by(g), "has_replay": bool(g["replay"])} for g in series["games"]],
+                   "round": g["round"], "decided_by": decided_by(g), "team_totals": team_totals(g.get("team_totals")),
+                   "has_replay": bool(g["replay"])} for g in series["games"]],
         "coin_flip": None if not series["coin_flip"] else {
             k: series["coin_flip"][k] for k in ("drawn_at", "result_team", "tied_between", "probability_each", "rerolls_allowed")},
         "result": None if not series["result"] else {
