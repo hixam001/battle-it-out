@@ -3017,3 +3017,18 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Raw points are absent from the engine's serialized output. Older games and
   games without verifiable final round data return null counters. No backfill
   or new scoring rule was added. Coverage remains 35 DONE, 55 PARTIAL, 1 TODO.
+
+### 2026-12-05 — BIO-804 Retry rate-limited engine dependency resolution
+
+- Started from `origin/main` at `5857ca0` after PR #191 merged. The hosted
+  frontend build, Python matrix, web/browser and native engine workflows
+  passed. The local native tournament also verified that the final counts
+  match the live board and persist after replay archive.
+- `.github/workflows/engine-smoke.yml` retries Gradle dependency resolution
+  only for explicit HTTP 429 responses, up to three attempts with 15- and
+  30-second waits. The post-merge rerun for PR #190 passed, so this change
+  handles the same intermittent condition in the shared workflow itself.
+- `bash -n` and four disposable resolver scenarios passed: immediate success,
+  one 429 then success, repeated 429 with bounded failure, and an unrelated
+  failure with its original exit status. `git diff --check` passed. Application
+  coverage counts remain 35 DONE, 55 PARTIAL and 1 TODO.

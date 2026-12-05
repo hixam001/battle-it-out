@@ -22,15 +22,22 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-804 / CN-180 retries hosted engine dependency resolution after an explicit
+  HTTP 429, at most three attempts. The same pinned Gradle inputs and engine
+  verification are used on each attempt.
 - BIO-306 / CN-179 reads the two final robot and cheese reserve counts from
   new, completed Battlecode 1.2.6 replays and keeps them with the official
   results after archive. The pinned replay has no engine-computed point total.
+  PR #191 merged into `main` at `5857ca0` after the hosted build, unit matrix,
+  web/browser and engine checks. The local native web acceptance also passed.
 - BIO-403 / CN-178 adds a repeatable PostgreSQL run of the service libraries,
   with all eight adapters and fresh migrated state for each case. The ordinary
   file-backed suite still runs the legacy corruption and file-restore cases.
   On PostgreSQL 18.7 and Python 3.15.2, 603 library cases and 28 separate
   storage and recovery cases passed. PR #190 merged into `main` at `599f096`
   after the hosted Python matrix, web/browser and engine smoke checks passed.
+  Its post-merge engine check passed on attempt two after Maven Central rate
+  limited dependency resolution in the first run.
 - BIO-206 / CN-177 limits Django request, CSRF and development server output
   to service metadata and records new email delivery exceptions by type. Raw
   worker artifacts, historical delivery records and deployed log configuration

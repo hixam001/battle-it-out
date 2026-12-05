@@ -2213,3 +2213,15 @@ list behind CN-154.
 - Tests compare the native replay counters with the live engine board, cover
   missing and damaged data, and verify API and browser display after archive.
   SRD-028 remains PARTIAL pending raw point support and formal acceptance.
+
+## CN-180 — Retry rate-limited engine dependency resolution (2026-12-05)
+
+- **BIO-804:** The hosted engine resolver retries Gradle after an explicit
+  HTTP 429. It waits 15 seconds before the second attempt and 30 before the
+  third. Other failures and exhausted attempts report the original error and
+  exit status. Resolution uses the existing locked dependencies and artifact
+  checks on both routine smoke and the reusable full-engine workflow.
+- PR #190's push to `main` first ran into a Maven Central 429 when resolving
+  Scala 2.13.11. The hosted rerun passed. The updated Bash step passed syntax
+  validation and four isolated exit and retry scenarios. Coverage counts remain
+  35 DONE, 55 PARTIAL and 1 TODO.
