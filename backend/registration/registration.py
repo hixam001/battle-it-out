@@ -831,6 +831,17 @@ def account_ids(reg: Registration, tournament_id: str, team_id: str | None = Non
                    if e["status"] in ok and e["user_id"] and (team_id is None or e["team_key"] == team_id)})
 
 
+def verified_accounts_by_team(reg: Registration, tournament_id: str) -> dict[str, set[str]]:
+    """Current verified roster accounts grouped by team, from one snapshot."""
+    roster = reg.store.snapshot()["tournaments"].get(_tid(tournament_id), {})
+    deleted = roster.get("deleted_teams", {})
+    teams: dict[str, set[str]] = {}
+    for entry in roster.get("entries", {}).values():
+        if entry["status"] == REGISTERED and entry["user_id"] and entry["team_key"] not in deleted:
+            teams.setdefault(entry["team_key"], set()).add(entry["user_id"])
+    return teams
+
+
 def official_email(reg: Registration, user_id: str) -> str | None:
     """The official roster email of an account, or None. A stand-in for the account layer (EPIC-04), which will
     own the address a participant verified; used only to address email notifications, never stored elsewhere."""

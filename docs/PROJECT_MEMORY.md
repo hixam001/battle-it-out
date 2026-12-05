@@ -22,6 +22,10 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-607 / CN-191 publishes the saved qualification draw outcome to every
+  verified member of its tied teams. A durable flag and stable event keys let
+  maintenance recover partial delivery. Coverage is 56 DONE, 34 PARTIAL and
+  1 TODO.
 - BIO-607 / CN-190 rehearses provider failure and recovery with the real
   participant inbox, PostgreSQL outbox and Admin alert receipts. Dashboard
   notices stay visible with email disabled or unavailable. Coverage is
@@ -506,7 +510,7 @@ remaining backlog after every task.
   ran 20 times each on 3.13 and 3.15, totaling 120 real matches. Unit mode
   skips integration cases; three engine-dependent tests need the project venv.
   These are Claude's recorded results, not a new four-version run by Codex.
-- Coverage currently records **55 DONE / 35 PARTIAL / 1 TODO / 0 DEFERRED**
+- Coverage currently records **56 DONE / 34 PARTIAL / 1 TODO / 0 DEFERRED**
   across **91** requirements. DONE denotes the documented library/tool scope,
   not owner acceptance or an independent security review. Counts and row-level
   gaps live in [REQUIREMENTS_COVERAGE.md](REQUIREMENTS_COVERAGE.md).
@@ -846,7 +850,7 @@ approval and Java configuration remain BIO-804 work.
    and team review with audited source downloads. CN-074 verifies that
    archived replay URLs return `410` and official results stay identical.
    CN-088 adds Organizer dashboard approval and rejection notices.
-6. **Notifications:** staff inbox, qualification draw notices, production
+6. **Notifications:** staff inbox, production
    PostgreSQL rollout, providers and deployment, dispute inbox/email, owner
    wording review, expiry alerts and the target-host outage drill. Verification
    and recovery are mandatory account emails with independent sender hooks
@@ -866,6 +870,8 @@ approval and Java configuration remain BIO-804 work.
    checks email preference at handoff and settles only the active attempt.
    CN-190 rehearses local provider backoff and recovery, durable Admin alerts
    and both participant dashboard receipts through the outage.
+   CN-191 delivers a durable notice for each qualification draw outcome,
+   following each verified participant's email preference.
 7. **Replays/logs/privacy:** object storage,
    short-lived URLs, full browser replay player (DEC-10), deployed purge schedule,
    backups/restore, the indicator-text disclosure option (reviewed, CN-156), durable log retention and

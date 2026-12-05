@@ -928,6 +928,11 @@ returns the stored draw; any other request returns `409`, as does a draw outside
 open registration or after bot versions are pinned for the bracket. A tied team
 the draw did not select is left out of the bracket.
 
+When a new draw is recorded, verified members of the tied teams receive a
+dashboard notice for their team's outcome. Delivery follows their email
+preference. The recorded draw carries a pending delivery flag until the
+notices settle, so maintenance can retry the same delivery (CN-191).
+
 ### GET `/tournaments/{id}/bracket`
 
 **Purpose:** View bracket and progression.\

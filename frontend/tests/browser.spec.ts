@@ -1916,6 +1916,9 @@ test("an Organizer runs the qualification draw once and members see it", async (
   await page.screenshot({ path: test.info().outputPath("qualification-mobile.png"), fullPage: true });
   await page.reload();
   await expect(panel.getByRole("definition").first()).toHaveText(through);
+  const response = await page.request.get("/api/v1/tournaments/tie-fixture/qualification-draw/");
+  expect(response.ok()).toBe(true);
+  const { draw } = await response.json();
 
   const member = await browser.newContext({ baseURL: test.info().project.use.baseURL });
   try {
@@ -1925,6 +1928,10 @@ test("an Organizer runs the qualification draw once and members see it", async (
     const result = captain.getByRole("region", { name: "Qualification draw" });
     await expect(result.getByRole("definition").first()).toHaveText(through);
     await expect(captain.getByRole("button", { name: "Run qualification draw" })).toHaveCount(0);
+    await captain.goto("/notifications");
+    await expect(captain.getByRole("heading", { name: draw.selected.includes("tie-one")
+      ? "Your team was selected in the qualification draw"
+      : "Your team missed a place in the qualification draw" })).toBeVisible();
   } finally {
     await member.close();
   }

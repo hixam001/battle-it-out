@@ -3211,3 +3211,17 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   run passed 129 cases with one native opt-in skip. Coverage is 55 DONE, 35
   PARTIAL and 1 TODO. The complete backlog remains in project memory. Next is
   notifying the tied teams of their recorded qualification draw outcome.
+
+### 2026-12-06 — BIO-607 Send qualification draw notices
+
+- Started from `origin/main` at `7a1fe53` after PR #203 passed all three
+  hosted checks and merged.
+- New draws store a delivery marker with the selection in `tournaments.py`.
+  `sources.py` uses one current verified roster snapshot, publishes each
+  outcome with a stable key and retries from `runner.py`. The existing draw
+  response keeps its shape. Historic results remain available through the
+  same bracket and audit interfaces.
+- All 49 focused Django cases passed. The 304 library cases include one
+  native opt-in skip. The frontend build and focused Chromium scenario passed.
+  Coverage is 56 DONE, 34 PARTIAL and 1 TODO. The complete backlog is in
+  project memory. Next is a scoped staff inbox for existing staff notices.

@@ -2368,3 +2368,16 @@ list behind CN-154.
   and service libraries passed 129 of 130 cases, with the native fixture
   left opt-in. SRD-060 and BIO-NFR-07 are DONE. Coverage is 55 DONE, 35
   PARTIAL and 1 TODO. The target-host provider and channel remain open.
+
+## CN-191 — Notify tied teams of the qualification draw outcome (2026-12-06)
+
+- **BIO-607 / SRD-061:** Each new qualification draw records a pending notice
+  alongside its immutable outcome. Verified members of the tied teams get the
+  outcome for their team, with normal email preferences. The API publishes
+  promptly and maintenance retries incomplete delivery using the same keys.
+- The PostgreSQL fixtures verify partial delivery, an engine catalogue outage,
+  repeat requests, email opt-out, correct recipients and permanent deletion.
+  All 49 focused Django tests and 303 library tests passed, with one opt-in
+  library skip. The frontend build and focused Chromium draw passed.
+- SRD-061 is DONE. Coverage is 56 DONE, 34 PARTIAL and 1 TODO. The general
+  staff inbox and target-host providers remain open.

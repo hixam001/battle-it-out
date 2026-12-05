@@ -166,6 +166,8 @@ class TemplateTests(Base):
         "validation_rejected": {"team": "alpha", "reason": "imports os"},
         "registration_excluded": {},
         "team_excluded": {"team": "alpha"},
+        "qualification_draw_selected": {},
+        "qualification_draw_excluded": {},
         "match_result": {"team": "alpha", "opponent": "beta", "result": "won", "round": 2, "match_id": "m1"},
         "qualified": {"team": "alpha", "round": 2},
         "eliminated": {"team": "alpha", "round": 3},
