@@ -96,7 +96,22 @@ jobs:
           }
           GRADLE
           cd backend/battlecode26-scaffold
-          ./gradlew --console=plain --init-script "$resolver" resolveEngineRuntime
+          resolution_log="$RUNNER_TEMP/resolve-engine-runtime.log"
+          for attempt in 1 2 3; do
+            if ./gradlew --console=plain --init-script "$resolver" resolveEngineRuntime > "$resolution_log" 2>&1; then
+              cat "$resolution_log"
+              break
+            else
+              failure=$?
+            fi
+            cat "$resolution_log"
+            if (( attempt == 3 )) || ! grep -Fq 'Received status code 429 from server' "$resolution_log"; then
+              exit "$failure"
+            fi
+            delay=$((attempt * 15))
+            printf 'Gradle received HTTP 429. Retrying dependency resolution in %s seconds.\n' "$delay"
+            sleep "$delay"
+          done
       - name: Check worker prerequisites across Python versions
         run: |
           "$BIO_CI_LAUNCHER_PYTHON" - <<'PYTHON'

@@ -1136,6 +1136,11 @@ command for each locked Python family before the first game. They use
 the pinned engine JAR from Gradle's runtime classpath and verify that the
 checks leave the configured temporary service data directory absent.
 
+CN-180 checks the engine resolution step with immediate success, recovery from
+one HTTP 429, three consecutive rate limits and an unrelated nonzero exit.
+The workflow retries the resolver after 15 and 30 seconds for explicit 429s and
+preserves the failure exit code after the last attempt.
+
 CN-109 checks the installed artifact against the published Java engine JAR.
 Gradle receives a wrong digest in a disposable test and verifies refusal
 before creating a replay. The preflight regression includes a readable JAR
