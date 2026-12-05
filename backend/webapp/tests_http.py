@@ -327,6 +327,11 @@ class PostgresReadiness(TestCase):
         self.assertEqual(self.client.get('/api/v1/ready/').status_code, 200)
 
     def test_readiness_requires_the_history_triggers_on_the_visible_tables(self):
+        for table in ('webapp_auditevent', 'webapp_disputeevent', 'webapp_tournamentauditevent'):
+            with self.subTest(table=table):
+                self.check_readiness_with_unprotected_history(table)
+
+    def check_readiness_with_unprotected_history(self, table):
         db = connections['default']
         params = db.get_connection_params()
         schema = 'bio_readiness_fixture'
@@ -336,9 +341,8 @@ class PostgresReadiness(TestCase):
         with connect(**params, autocommit=True) as probe, probe.cursor() as cursor:
             cursor.execute(sql.SQL('CREATE SCHEMA {}').format(shadow))
             try:
-                for table in ('webapp_auditevent', 'webapp_disputeevent'):
-                    name = sql.Identifier(table)
-                    cursor.execute(sql.SQL('CREATE TABLE {}.{} (LIKE {})').format(shadow, name, name))
+                name = sql.Identifier(table)
+                cursor.execute(sql.SQL('CREATE TABLE {}.{} (LIKE {})').format(shadow, name, name))
                 current = cursor.execute('SHOW search_path').fetchone()[0]
                 shadow_params = {**params, 'options': f'-c search_path={schema},{current.replace(" ", "")}'}
                 with patch.object(db, 'get_connection_params', return_value=shadow_params):

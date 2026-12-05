@@ -199,7 +199,13 @@ class TournamentState(models.Model):
                 condition=Q(metadata__has_keys=('schema', 'audit'), metadata__schema=T.SCHEMA),
                 name='tournament_state_schema',
             ),
+            models.CheckConstraint(condition=Q(metadata__audit=[]), name='tournament_audit_has_empty_marker'),
         ]
+
+
+class TournamentAuditEvent(models.Model):
+    sequence = models.PositiveBigIntegerField(primary_key=True)
+    data = models.JSONField()
 
 
 class TournamentStoreRecord(models.Model):

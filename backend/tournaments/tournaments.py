@@ -115,6 +115,7 @@ class PostgresTournamentStore(PostgresRecordStore):
         super().__init__(
             dsn, "webapp_tournamentstate", "webapp_tournamentstorerecord",
             TOURNAMENT_SECTIONS, _state_ok, optional_sections=TOURNAMENT_OPTIONAL_SECTIONS,
+            audit_table="webapp_tournamentauditevent",
         )
 
 

@@ -2407,3 +2407,15 @@ list behind CN-154.
   build and four focused Django and four Chromium cases passed. Coverage
   remains 56 DONE, 34 PARTIAL and 1 TODO. Remaining overlays, animations and
   production load evidence remain open.
+
+## CN-194 — Store tournament audit in append-only PostgreSQL rows (2026-12-06)
+
+- **BIO-407 / SRD-062 / BIO-NFR-06:** Migration 0016 moves existing tournament
+  audit entries into a protected table in their original order. The
+  tournament store appends future events in the same transaction as the
+  lifecycle change. The audit API keeps the original projections and IDs.
+- All 52 focused Django cases passed and the backend suite passed 800 cases
+  with 51 opt-in skips. A disposable migration rehearsal verified forward
+  upgrade, new events, database dump/restore and reverse migration. Coverage
+  remains 56 DONE, 34 PARTIAL and 1 TODO. Other library histories and
+  target-host recovery remain open.

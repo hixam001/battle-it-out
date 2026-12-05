@@ -11,14 +11,14 @@ from unittest import mock
 
 from django.core.management import call_command
 from django.core.management.base import CommandError
-from django.db import connection
+from django.db import DatabaseError, connection
 from django.test import TransactionTestCase
 from psycopg.conninfo import make_conninfo
 
 from backend.match_orchestrator.store import StoreError
 from backend.submission_registry.registry import Actor
 from backend.tournaments import tournaments as T
-from .models import TournamentStoreRecord
+from .models import TournamentAuditEvent, TournamentState, TournamentStoreRecord
 
 
 class PostgreSQLTournaments(TransactionTestCase):
@@ -59,6 +59,9 @@ class PostgreSQLTournaments(TransactionTestCase):
             call_command('import_tournaments', self.path, stdout=output)
             self.assertIn(expected, output.getvalue())
         self.assertEqual(tournaments.store.snapshot(), legacy.store.snapshot())
+        self.assertEqual(TournamentState.objects.get().metadata['audit'], [])
+        self.assertEqual(list(TournamentAuditEvent.objects.order_by('sequence').values_list('data', flat=True)),
+                         legacy.store.snapshot()['audit'])
         self.assertEqual(self.extend(tournaments), notice)
         event = notice['notification_event_id']
         self.assertEqual(T.pending_notices(tournaments, event)[event]['recipients'], ['roster-a'])
@@ -79,7 +82,33 @@ class PostgreSQLTournaments(TransactionTestCase):
         state = tournaments.store.snapshot()
         self.assertEqual(set(state['tournaments']), {'cup', 'second'})
         self.assertEqual(len(state['audit']), 2)
+        self.assertEqual(list(TournamentAuditEvent.objects.order_by('sequence').values_list('sequence', flat=True)),
+                         [0, 1])
         self.assertNotIn('notice_receipts', state)
+
+    def test_committed_audit_is_immutable_and_new_events_survive_tournament_deletion(self):
+        call_command('import_tournaments', '--empty', stdout=io.StringIO())
+        tournaments = T.Tournaments.at(self.path)
+        self.create(tournaments, 'cup')
+        original = tournaments.store.snapshot()
+        existing = TournamentAuditEvent.objects.filter(sequence=0)
+
+        with self.assertRaisesMessage(DatabaseError, 'history is append-only'):
+            existing.update(data={'action': 'changed'})
+        with self.assertRaisesMessage(DatabaseError, 'history is append-only'):
+            existing.delete()
+        with self.assertRaisesMessage(StoreError, 'audit history is append-only'):
+            with tournaments.store.transaction() as state:
+                state['audit'].clear()
+                state['tournaments']['cup']['name'] = 'Uncommitted change'
+        self.assertEqual(tournaments.store.snapshot(), original)
+
+        T.delete(tournaments, self.admin, 'cup', 'Cancelled draft', confirm=True, now=lambda: 1010)
+        after = T.Tournaments.at(self.path).store.snapshot()
+        self.assertEqual(after['tournaments']['cup']['status'], T.DELETED)
+        self.assertEqual(after['audit'][:-1], original['audit'])
+        self.assertEqual(after['audit'][-1]['action'], 'delete')
+        self.assertEqual(after['audit'][-1], TournamentAuditEvent.objects.get(sequence=1).data)
 
     def test_exit_before_commit_leaves_the_draft_retryable(self):
         call_command('import_tournaments', '--empty', stdout=io.StringIO())
@@ -111,5 +140,6 @@ T.create(T.Tournaments.at(sys.argv[1]), Actor('admin', 'admin'), 'cup', 'Test to
         self.assertEqual(result.returncode, 73, result.stderr)
         tournaments = T.Tournaments.at(self.path)
         self.assertEqual(tournaments.store.snapshot(), T._empty_state())
+        self.assertEqual(TournamentAuditEvent.objects.count(), 0)
         self.create(tournaments, 'cup')
         self.assertEqual(len(tournaments.store.snapshot()['audit']), 1)
