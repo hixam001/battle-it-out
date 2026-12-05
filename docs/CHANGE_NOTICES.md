@@ -2315,13 +2315,14 @@ list behind CN-154.
   this completes local BIO-410. SRD-063 and BIO-REQ-11 are DONE. Coverage is
   48 DONE, 42 PARTIAL and 1 TODO.
 
-## CN-187 — Keep audit details visible during keyboard navigation (2026-12-05)
+## CN-187 — Keep keyboard focus visible in audit and navigation (2026-12-05)
 
 - **BIO-708:** Long audit identifiers wrap inside the table. Keyboard focus
   brings the current detail control into view in global and tournament audit.
+  When the console navigation resizes, it keeps a focused link in view.
 - A disposable fixture reproduced the horizontal clipping and now verifies
   the focused event details at 1280 and 390 pixels. The TypeScript/Vite build
-  and five focused Chromium cases passed, including the full route keyboard
-  walk and scoped audit views.
+  and focused Chromium cases passed, including the full route keyboard walk,
+  scoped audit views and the navigation resize regression.
 - Coverage remains 48 DONE, 42 PARTIAL and 1 TODO. Formal accessibility
   acceptance remains open.

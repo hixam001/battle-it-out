@@ -985,7 +985,8 @@ refused. The list and the change form are in the automated accessibility checks.
 CN-187 uses long actor and tournament identifiers in the audit feed. At
 1280 and 390 pixels, a Chromium regression tabs from the audit table to each
 event's details, verifies the focused control remains visible and opens the
-last event with Enter.
+last event with Enter. Another test resizes the current console section link
+and confirms the keyboard-focused link remains visible in the scrollable menu.
 
 The browser opens a nested Admin screen on a narrow viewport and verifies
 that its current navigation section is fully visible without scrolling the

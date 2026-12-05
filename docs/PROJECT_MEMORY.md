@@ -23,9 +23,9 @@ remaining backlog after every task.
 ## Verified checkpoint and where Claude stopped
 
 - BIO-708 / CN-187 wraps long identifiers in the Admin and tournament audit
-  tables and brings the focused control into view. A dedicated Chromium test
-  tabs through event details at desktop and mobile widths. Manual accessibility
-  acceptance remains open.
+  tables and keeps keyboard-focused controls visible. The console navigation
+  keeps the focused link in view when the current section link changes size.
+  Chromium tests cover both cases. Manual accessibility acceptance remains open.
 - BIO-410 / CN-186 verifies both orders of simultaneous Organizer role removal
   and tournament assignment in PostgreSQL. The blocked request sees the
   committed role or assignment, and reinstating the role leaves prior grants
