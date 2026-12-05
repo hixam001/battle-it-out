@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Response-boundary regressions; all fixtures are test-only URLs."""
 import json
+import logging
 import os
+from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -11,6 +13,7 @@ from django.db import DatabaseError, OperationalError, connections, transaction
 from django.http import Http404, JsonResponse
 from django.test import Client, SimpleTestCase, TestCase, TransactionTestCase, override_settings
 from django.urls import path
+from django.utils.log import log_message
 from psycopg import connect, sql
 from psycopg.conninfo import make_conninfo
 from rest_framework.decorators import api_view, permission_classes
@@ -197,16 +200,38 @@ class HTTPContract(SimpleTestCase):
         self.assertIn('CSRF verification failed', response.json()['error']['message'])
         self.assertNotIn(b'untrusted-fixture', response.content)
 
-    def test_unexpected_errors_are_redacted_500_and_still_reach_django_logs(self):
+    def test_unexpected_errors_are_redacted_in_responses_and_service_logs(self):
         client = Client(raise_request_exception=False)
         for debug in (False, True):
-            for kind in ('bug', 'database'):
-                with self.subTest(debug=debug, kind=kind), override_settings(DEBUG=debug), self.assertLogs('django.request', level='ERROR'):
-                    response = client.get(f'/api/v1/_raised/{kind}/')
+            for kind, exception in (('bug', 'ValueError'), ('database', 'DatabaseError')):
+                stream = StringIO()
+                handler, = logging.getLogger('django').handlers
+                with self.subTest(debug=debug, kind=kind), override_settings(DEBUG=debug), patch.object(handler, 'stream', stream):
+                    response = client.get(f'/api/v1/_raised/{kind}/?key=fixture-query')
                 error = self.assert_error(response, 500, 'INTERNAL_ERROR')
                 self.assertEqual(error['details'], {})
                 self.assertNotIn(b'fixture', response.content)
                 self.assertNotIn(b'Traceback', response.content)
+                self.assertEqual(stream.getvalue().splitlines()[0].split()[2:], [
+                    'ERROR', 'django.request', 'status=500',
+                    f'request_id={error["request_id"]}', f'exception={exception}',
+                ])
+                self.assertNotIn('fixture', stream.getvalue())
+                self.assertNotIn('_raised', stream.getvalue())
+
+    def test_csrf_and_development_access_logs_omit_request_details(self):
+        stream = StringIO()
+        handler, = logging.getLogger('django').handlers
+        client = Client(enforce_csrf_checks=True)
+        with patch.object(handler, 'stream', stream):
+            response = client.post('/api/v1/auth/login/', data='{}', content_type='application/json',
+                                   HTTP_ORIGIN='https://private-fixture.example')
+            log_message(logging.getLogger('django.server'), '"%s" %s %s',
+                        'GET /private-fixture?key=fixture-query HTTP/1.1', '404', '10', status_code=404)
+        self.assert_error(response, 403, 'FORBIDDEN')
+        self.assertIn(f'django.security.csrf status=403 request_id={response["X-Request-ID"]}', stream.getvalue())
+        self.assertIn('django.server status=404', stream.getvalue())
+        self.assertNotIn('fixture', stream.getvalue())
 
     @override_settings(MIDDLEWARE=[
         'backend.webapp.api_errors.APIResponseMiddleware',

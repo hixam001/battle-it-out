@@ -2162,6 +2162,23 @@ list behind CN-154.
 - **Not done:** numeric point, robot and cheese totals. They would need the
   replay file parsed, with the replay's schema pinned to the engine version, and
   would be unavailable once an archive removes the replay. SRD-028 stays PARTIAL.
+
+## CN-177 — Limit private data in service logs (2026-12-05)
+
+- **BIO-206 / BIO-NFR-10:** Django request, security and development server
+  warning/error output contains the logger, severity, time and available status,
+  server request ID and exception type. It omits exception bodies, tracebacks,
+  addresses, request paths and query strings. The app's stderr handler replaces
+  Django's default exception email and development access logging.
+- Email outbox retries and permanent failures keep the exception type for new
+  failures, with the existing fixed diagnostics for missing addresses. The
+  decision favors retaining correlation and failure categories while dropping
+  free text from the framework and provider. Existing records are untouched.
+- Checks: 19 Django HTTP contract tests and 103 notification library tests
+  passed in a disposable, network-isolated Python 3.15.2 sandbox. The scope
+  covers application-owned logs and the notification outbox. BIO-NFR-10 remains
+  PARTIAL pending deployed logging and retention verification, including
+  private worker artifacts and pre-existing delivery records.
 - Checks: 4 new library cases and two new web assertions (277 Django cases, 1
   skipped acceptance) and one new browser assertion (52 Playwright cases);
   846 backend unit cases (50 skipped).
