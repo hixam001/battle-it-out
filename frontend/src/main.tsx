@@ -41,6 +41,7 @@ type Bot = {
   cheese: number;
   dir: number;
 };
+type Trap = { x: number; y: number; team: 1 | 2; kind: 0 | 1 };
 type Board = {
   width: number;
   height: number;
@@ -52,6 +53,7 @@ type Board = {
   dirt: { x: number; y: number }[];
   cheese?: { x: number; y: number }[];
   cheese_mines?: { x: number; y: number }[];
+  traps?: Trap[];
   teams?: {
     team: number;
     cheese_transferred: number;
@@ -166,6 +168,27 @@ function Arena({
             4,
           );
         }
+      }
+      for (const trap of board.traps ?? []) {
+        const x = (trap.x + (trap.team === 1 ? 0.25 : 0.75)) * scale;
+        const y = (height - trap.y - 0.75) * scale;
+        ctx.fillStyle = trap.team === 1 ? "#e7f06b" : "#ff8b7a";
+        ctx.strokeStyle = "#191a2b";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        if (trap.kind === 0) {
+          ctx.moveTo(x, y - 4);
+          ctx.lineTo(x + 4, y + 3);
+          ctx.lineTo(x - 4, y + 3);
+        } else {
+          ctx.moveTo(x, y - 4);
+          ctx.lineTo(x + 4, y);
+          ctx.lineTo(x, y + 4);
+          ctx.lineTo(x - 4, y);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
       }
     } else if (demo) {
       for (let x = 5; x < 19; x++) {
@@ -964,7 +987,7 @@ function Dashboard({ cup, role, unavailable }: { cup?: Cup; role: string; unavai
 }
 const robotKinds: Record<number, string> = { 1: "Rat", 2: "Rat king", 3: "Cat" };
 
-function BoardTileInspector({ board }: { board: Board }) {
+function BoardTileInspector({ board, teamNames }: { board: Board; teamNames: [string, string] }) {
   const [tile, setTile] = useState<{ x: number; y: number } | null>(null);
   const contents: string[] = [];
   if (tile) {
@@ -973,6 +996,9 @@ function BoardTileInspector({ board }: { board: Board }) {
     if (board.dirt.some(atTile)) contents.push("dirt");
     if (board.cheese?.some(atTile)) contents.push("cheese");
     if (board.cheese_mines?.some(atTile)) contents.push("cheese mine");
+    for (const trap of board.traps?.filter(atTile) ?? []) {
+      contents.push(`${trap.kind === 0 ? "rat trap" : "cat trap"} (${teamNames[trap.team - 1]})`);
+    }
     for (const robot of board.robots.filter(atTile)) {
       contents.push(`${robotKinds[robot.kind] ?? "Robot"} ${robot.id}`);
     }
@@ -1019,9 +1045,10 @@ function BoardTextView({ board, match }: { board: Board; match: Match }) {
           </p>
           <p>
             {snapshot.walls.length} wall tiles, {snapshot.dirt.length} dirt tiles,{" "}
-            {snapshot.cheese?.length ?? 0} cheese tiles and {snapshot.cheese_mines?.length ?? 0} cheese mines.
+            {snapshot.cheese?.length ?? 0} cheese tiles, {snapshot.cheese_mines?.length ?? 0} cheese mines and{" "}
+            {snapshot.traps?.length ?? 0} {snapshot.traps?.length === 1 ? "trap" : "traps"}.
           </p>
-          <BoardTileInspector board={snapshot} />
+          <BoardTileInspector board={snapshot} teamNames={[match.a, match.b]} />
           {snapshot.robots.length === 0 ? (
             <p>No robots on the board.</p>
           ) : (
@@ -1179,6 +1206,7 @@ function Live({ cup }: { cup: Cup }) {
               </span>
             </div>
           </div>
+          {board && !!board.traps?.length && <p className="muted">Triangles mark rat traps. Diamonds mark cat traps.</p>}
           {board && <BoardTextView key={match.match_id} board={board} match={match} />}
           <div className="two-col">
             {board?.teams?.map((t) => (

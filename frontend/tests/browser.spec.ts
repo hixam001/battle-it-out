@@ -643,14 +643,17 @@ test("the match room offers a stable board text snapshot by keyboard", async ({ 
   await page.setViewportSize({ width: 390, height: 844 });
   let round = 8;
   let teamA = "";
+  let teamB = "";
   await page.route("**/api/v1/tournaments/cup/live/", async (route) => {
     const response = await route.fetch();
     const data = await response.json();
     teamA = data.items[0].a;
+    teamB = data.items[0].b;
     data.items[0].board = {
       width: 6, height: 9, round, updated_at: Date.now() / 1000, finished: false,
       walls: [{ x: 4, y: 1 }], dirt: [], cheese: [{ x: 5, y: 3 }],
       cheese_mines: [{ x: 5, y: 3 }],
+      traps: round === 8 ? [{ x: 2, y: 4, team: 1, kind: 0 }, { x: 2, y: 4, team: 2, kind: 1 }] : [],
       teams: [{ team: 1, alive_kings: 1, alive_rats: 4, cheese_reserve: 2498, cheese_transferred: 12, cat_damage: 0 }],
       robots: round === 8 ? [
         { id: 17, x: 1, y: 5, team: 1, kind: 2, health: 80, cheese: 9, dir: 1 },
@@ -675,6 +678,7 @@ test("the match room offers a stable board text snapshot by keyboard", async ({ 
   await expect(table.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "42", exact: true }) })
     .getByRole("cell")).toHaveText(["Neutral", "Cat", "(3, 0)", "100", "0"]);
   await expect(page.getByText(/6 columns by 9 rows/)).toBeVisible();
+  await expect(page.getByText("Triangles mark rat traps. Diamonds mark cat traps.")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
   round = 12;
@@ -692,11 +696,16 @@ test("the match room offers a stable board text snapshot by keyboard", async ({ 
   await inspect.press("Enter");
   await expect(contents).toHaveText("Tile (1, 5) contains Rat king 17.");
 
+  await column.fill("2");
+  await row.fill("4");
+  await inspect.press("Enter");
+  await expect(contents).toHaveText(`Tile (2, 4) contains rat trap (${teamA}), cat trap (${teamB}).`);
+
   await update.press("Enter");
   await expect(page.getByText("Snapshot of engine round 12.")).toBeVisible();
   await expect(page.getByText("No robots on the board.")).toBeVisible();
   await expect(table).toHaveCount(0);
-  await expect(contents).toHaveText("Tile (1, 5) contains open ground.");
+  await expect(contents).toHaveText("Tile (2, 4) contains open ground.");
   await column.fill("4");
   await row.fill("1");
   await inspect.press("Enter");

@@ -18,9 +18,13 @@ public final class NetServer {
         BreakDirt remove() { return new BreakDirt().__assign(bb_pos, bb); }
         CheesePickup pickup() { return new CheesePickup().__assign(bb_pos, bb); }
         CheeseSpawn cheeseSpawn() { return new CheeseSpawn().__assign(bb_pos, bb); }
+        PlaceTrap placeTrap() { return new PlaceTrap().__assign(bb_pos, bb); }
+        RemoveTrap removeTrap() { return new RemoveTrap().__assign(bb_pos, bb); }
+        TriggerTrap triggerTrap() { return new TriggerTrap().__assign(bb_pos, bb); }
     }
     private final Path destination;
     private final Map<Integer, int[]> robots = new TreeMap<>();
+    private final List<Map<Integer, Byte>> traps = List.of(new TreeMap<>(), new TreeMap<>());
     private int width, height, round;
     private boolean[] walls = new boolean[0], dirt = new boolean[0], cheese = new boolean[0], cheeseMines = new boolean[0];
     private final int[][] teams = new int[2][4];
@@ -57,7 +61,9 @@ public final class NetServer {
                         if (x >= 0 && x < width && y >= 0 && y < height) cheeseMines[y * width + x] = true;
                     }
                 }
-                robots.clear(); round = 0; finished = false;
+                robots.clear();
+                traps.forEach(Map::clear);
+                round = 0; finished = false;
                 InitialBodyTable bodies = map.initialBodies();
                 for (int i = 0; i < bodies.spawnActionsLength(); i++) spawn(bodies.spawnActions(i));
                 write(true);
@@ -91,6 +97,18 @@ public final class NetServer {
                         } else if (type == Action.CheeseSpawn) {
                             CheeseSpawn action = ((StructCursor) turn.actions(new StructCursor(), j)).cheeseSpawn();
                             if (action.loc() >= 0 && action.loc() < cheese.length) cheese[action.loc()] = action.amount() > 0;
+                        } else if (type == Action.PlaceTrap) {
+                            PlaceTrap action = ((StructCursor) turn.actions(new StructCursor(), j)).placeTrap();
+                            if (action.loc() < width * height && action.team() >= 1 && action.team() <= 2) {
+                                byte kind = action.isRatTrapType() ? TrapType.RAT_TRAP : TrapType.CAT_TRAP;
+                                traps.get(action.team() - 1).put(action.loc(), kind);
+                            }
+                        } else if (type == Action.RemoveTrap) {
+                            RemoveTrap action = ((StructCursor) turn.actions(new StructCursor(), j)).removeTrap();
+                            if (action.team() >= 1 && action.team() <= 2) traps.get(action.team() - 1).remove(action.loc());
+                        } else if (type == Action.TriggerTrap) {
+                            TriggerTrap action = ((StructCursor) turn.actions(new StructCursor(), j)).triggerTrap();
+                            clearTriggeredTraps(action);
                         }
                         // All indicators, labels, profiler data and arbitrary strings are deliberately omitted.
                     }
@@ -104,6 +122,31 @@ public final class NetServer {
             }
         } catch (Exception error) { disabled = true; } // viewer failure must never decide or interrupt a game
     }
+    private void clearTriggeredTraps(TriggerTrap action) {
+        // TriggerTrap names the triggering team. A neutral cat triggers every cat trap
+        // at that location, and a rat triggers only the other team's rat trap.
+        if (action.team() == 0) {
+            for (Map<Integer, Byte> team : traps) team.remove(action.loc(), TrapType.CAT_TRAP);
+        } else if (action.team() == 1 || action.team() == 2) {
+            traps.get(2 - action.team()).remove(action.loc(), TrapType.RAT_TRAP);
+        }
+    }
+
+    private void writeTraps(StringBuilder out) {
+        out.append(",\"traps\":[");
+        boolean comma = false;
+        for (int team = 0; team < traps.size(); team++) {
+            for (Map.Entry<Integer, Byte> entry : traps.get(team).entrySet()) {
+                if (comma) out.append(',');
+                comma = true;
+                int location = entry.getKey();
+                out.append("{\"x\":").append(location % width).append(",\"y\":").append(location / width)
+                    .append(",\"team\":").append(team + 1).append(",\"kind\":").append(entry.getValue()).append('}');
+            }
+        }
+        out.append(']');
+    }
+
     private void cells(StringBuilder out, String key, boolean[] cells) {
         out.append(",\"").append(key).append("\":[");
         boolean comma = false;
@@ -132,6 +175,7 @@ public final class NetServer {
         }
         out.append(']'); cells(out, "walls", walls); cells(out, "dirt", dirt); cells(out, "cheese", cheese);
         cells(out, "cheese_mines", cheeseMines);
+        writeTraps(out);
         out.append(",\"teams\":[");
         for (int i = 0; i < 2; i++) {
             if (i > 0) out.append(',');
