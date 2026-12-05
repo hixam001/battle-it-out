@@ -59,12 +59,25 @@ class ArchiveAPI(TestCase):
         return payload
 
     def test_assigned_organizer_archives_with_verified_purge_and_retained_history(self):
+        worker = self.rt.vault.worker_matches
+        original = worker / self.mid / 'attempt-1' / 'game.bc26'
+        previous = worker / self.mid / 'attempt-2' / 'old-game.bc26'
+        unrelated = worker / 'other-game' / 'attempt-1' / 'other.bc26'
+        for path in (original, previous, unrelated):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(self.source.read_bytes())
+        log = original.with_name('server-20261205-120000.log')
+        log.write_text('private fixture log')
         history = self.rt.flow.store.snapshot()
         browser = self.browser(self.org)
         response = self.post(browser)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {'status': 'archived', 'replays_deleted': True})
         self.assertFalse(self.stored.exists())
+        self.assertFalse(original.exists())
+        self.assertFalse(previous.exists())
+        self.assertTrue(unrelated.exists())
+        self.assertEqual(log.read_text(), 'private fixture log')
         self.assertTrue((self.rt.vault.root / 'other-cup' / 'other-game.bc26').exists())
         self.assertEqual(self.rt.flow.store.snapshot(), history)
         with self.assertRaises(P.Gone):
@@ -78,6 +91,27 @@ class ArchiveAPI(TestCase):
         archive = [item for item in state['audit'] if item['action'] == 'archive']
         self.assertEqual(len(archive), 1)
         self.assertEqual(archive[0]['actor'], str(self.org.pk))
+
+    def test_pending_sweep_removes_a_restored_worker_copy_with_no_vault_folder(self):
+        self.assertTrue(self.post(self.browser(self.admin)).json()['replays_deleted'])
+        path = self.rt.vault.worker_matches / self.mid / 'attempt-1' / 'restored.bc26'
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(self.source.read_bytes())
+        self.assertEqual(P.purge_pending(self.rt.vault), ['cup'])
+        self.assertFalse(path.exists())
+        self.assertEqual(P.purge_pending(self.rt.vault), [])
+
+    def test_worker_folder_in_place_of_a_replay_leaves_the_purge_pending(self):
+        archive = self.browser(self.admin)
+        folder = self.rt.vault.worker_matches / self.mid / 'attempt-1' / 'unexpected.bc26'
+        folder.mkdir(parents=True)
+        response = self.post(archive)
+        self.assertEqual(response.json(), {'status': 'archived', 'replays_deleted': False})
+        self.assertTrue(folder.is_dir())
+        self.assertEqual(P.tournament_state(self.rt.vault, 'cup')['purge']['status'], P.PURGE_FAILED)
+        folder.rmdir()
+        self.assertEqual(P.purge_pending(self.rt.vault), ['cup'])
+        self.assertTrue(self.post(archive).json()['replays_deleted'])
 
     def test_access_requires_current_explicit_assignment_or_admin(self):
         # Match the author but revoke the assignment: the legacy creator fallback cannot grant HTTP access.

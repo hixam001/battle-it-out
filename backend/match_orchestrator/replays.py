@@ -40,9 +40,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import BinaryIO, Callable
 
-from . import orchestrator as O
+from backend.match_runner.match_log_files import open_attempt_directory
+
+from . import bracket as B, orchestrator as O
 from .postgres_store import PostgresRecordStore
-from .store import JsonFileStore
+from .store import JsonFileStore, StoreError
 
 INDEX_SCHEMA = 1
 REPLAY_INDEX_DATABASE = "BIO_REPLAY_INDEX_DSN"
@@ -52,6 +54,7 @@ GZIP_MAGIC = b"\x1f\x8b"
 # Not a product limit: only a ceiling so a broken worker cannot fill the disk. A real cap needs a benchmark.
 SAFETY_MAX_BYTES = 512 * 1024 * 1024
 ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+ATTEMPT_DIR = re.compile(r"attempt-[1-9][0-9]*\Z")
 
 AVAILABLE, UNAVAILABLE, PURGED = "available", "unavailable", "purged"
 OPEN, ARCHIVED = "open", "archived"
@@ -148,10 +151,12 @@ def _check_id(kind: str, value) -> str:
 class Vault:
     """Files under `root/<tournament>/<match>.bc26`, folders 0700, files 0600, plus the index."""
 
-    def __init__(self, root: Path, index: ReplayIndex | PostgresReplayIndex, *, worker_matches: Path | None = None):
+    def __init__(self, root: Path, index: ReplayIndex | PostgresReplayIndex, *, worker_matches: Path | None = None,
+                 match_store=None):
         self.root = Path(root)
         self.index = index
         self.worker_matches = Path(worker_matches) if worker_matches is not None else None
+        self.match_store = match_store
 
     def _dir(self, tournament_id: str) -> Path:
         return self.root / _check_id("tournament", tournament_id)
@@ -518,6 +523,33 @@ def _purge_files(vault: Vault, tournament_id: str) -> tuple[int, int, str | None
     return deleted, swept, ("; ".join(errors)[:O.MAX_TEXT] if errors else None)
 
 
+def _worker_replays(vault: Vault, tournament_id: str, *, remove: bool) -> int:
+    """Sweep replay binaries in the archived tournament's own worker attempts."""
+    if vault.worker_matches is None or vault.match_store is None:
+        return 0
+    matches = B.tournament_records(vault.match_store.snapshot(), tournament_id)["matches"]
+    output = vault.worker_matches
+    prefix = (output.parent.name, output.name)
+    count = 0
+    for match_id in sorted(matches):
+        parts = (*prefix, _check_id("match", match_id))
+        with contextlib.suppress(FileNotFoundError), open_attempt_directory(output.parent.parent, parts) as match_dir:
+            for attempt in os.listdir(match_dir):
+                if not ATTEMPT_DIR.fullmatch(attempt):
+                    continue
+                with (contextlib.suppress(FileNotFoundError),
+                      open_attempt_directory(output.parent.parent, (*parts, attempt)) as attempt_dir):
+                    for name in os.listdir(attempt_dir):
+                        if not name.endswith(f".{REPLAY_FORMAT}"):
+                            continue
+                        if not remove:
+                            return 1
+                        with contextlib.suppress(FileNotFoundError):
+                            os.unlink(name, dir_fd=attempt_dir)
+                            count += 1
+    return count
+
+
 def purge_tournament(vault: Vault, tournament_id: str, *, now: Callable[[], float] = time.time) -> dict:
     """Delete the replay files of an ARCHIVED tournament, verify, and record the outcome. Idempotent and safe to
     repeat: it always sweeps the folder again, so files that came back (a restored backup, a stray copy) go too.
@@ -541,6 +573,11 @@ def _purge_archived_tournament(vault: Vault, tournament_id: str, now: Callable[[
         rec["purge"]["attempts"] += 1
         rec["purge"]["started_at"] = rec["purge"]["started_at"] or _iso(now())
     deleted, swept, error = _purge_files(vault, tournament_id)
+    try:
+        swept += _worker_replays(vault, tournament_id, remove=True)
+    except (OSError, StoreError, Refused) as exc:
+        detail = f"worker replay sweep: {type(exc).__name__}"
+        error = f"{detail}; {error}"[:O.MAX_TEXT] if error else detail
     with vault.index.transaction() as state:
         rec = state["tournaments"][tournament_id]
         t = now()
@@ -595,7 +632,12 @@ def purge_pending(vault: Vault, *, now: Callable[[], float] = time.time) -> list
             try:
                 vault._dir(tid).lstat()
             except FileNotFoundError:
-                continue
+                try:
+                    if not _worker_replays(vault, tid, remove=False):
+                        continue
+                except (OSError, StoreError, Refused):
+                    # The purge records a failure if worker output cannot be inspected.
+                    pass
             except OSError:
                 # The purge records an incident if the folder still cannot be inspected.
                 pass

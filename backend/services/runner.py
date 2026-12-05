@@ -131,7 +131,7 @@ class Runtime:
         self.flow = F.Flow(R.Registry(root / "submissions", root / "registry.json"),
                            match_store(root / "matches.json"), J.JobQueue(root / "queue.json"))
         self.vault = P.Vault(root / "replays", P.ReplayIndex.at(root / "replays.json"),
-                             worker_matches=root / "out" / "matches")
+                             worker_matches=root / "out" / "matches", match_store=self.flow.store)
         self.email_alerts = email_alert_receipts(root)
 
     def alert(self, incident: dict) -> None:

@@ -2241,3 +2241,17 @@ list behind CN-154.
   35 Django log and HTTP cases passed on disposable PostgreSQL 18.7. Tests
   cover the exact cutoff, active and recent logs, repeat maintenance, link
   refusals, preserved replay bytes and current authorization.
+
+## CN-182 — Purge private worker replay copies at archive (2026-12-05)
+
+- **BIO-606 / SRD-070:** The archive response reports success after the purge
+  has swept the shared vault and native replay files in every worker attempt
+  owned by the tournament's official bracket. The sweeper resolves ownership
+  from the match store, checks the worker path at each component and limits
+  removal to `.bc26` files inside match attempt directories. Logs and result
+  history remain available under their existing policies.
+- Maintenance retries a failed sweep and checks for worker copies restored
+  independently of the vault. Archive continues to deny replay downloads
+  while cleanup is pending. Deployed scheduling and backup handling retain
+  their existing ownership.
+- SRD-070 is DONE. Coverage is 36 DONE, 54 PARTIAL and 1 TODO.
