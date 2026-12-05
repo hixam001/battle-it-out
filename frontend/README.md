@@ -48,10 +48,11 @@ The palette and typography are an initial design choice documented in
 styling with system fallbacks; no imagery, sponsor claims, participant counts,
 real event dates or production results are invented.
 
-Live boards show engine-derived robots, walls, dirt, cheese and team score
-counters through numeric snapshots. The engine transport opens no WebSocket
-listener. The view omits arbitrary indicator/label strings and bot messages;
-it is a simplified board, not the full upstream desktop player's overlays.
+Live boards show engine-derived robots, walls, dirt, cheese, mines, traps and
+team score counters through numeric snapshots. Rat traps are triangles and
+cat traps are diamonds. The keyboard tile inspector gives the type and owner.
+The engine transport opens no WebSocket listener and the numeric snapshot
+excludes arbitrary indicator strings and bot messages.
 Membership/assignment is rechecked at every poll. Archive removes access and
 maintenance removes the retained live snapshots.
 

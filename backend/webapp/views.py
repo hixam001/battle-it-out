@@ -226,6 +226,16 @@ def safe_board(path):
                 return None
             result[key] = [{field: row.get(field, 0) for field in fields} for row in values
                            if isinstance(row, dict) and all(type(row.get(field, 0)) is int for field in fields)]
+        traps = data.get('traps', [])
+        if not isinstance(traps, list) or len(traps) > 2 * data['width'] * data['height']:
+            return None
+        trap_fields = ('x', 'y', 'team', 'kind')
+        result['traps'] = [
+            {field: row[field] for field in trap_fields} for row in traps
+            if isinstance(row, dict) and all(type(row.get(field)) is int for field in trap_fields)
+            and 0 <= row['x'] < data['width'] and 0 <= row['y'] < data['height']
+            and row['team'] in (1, 2) and row['kind'] in (0, 1)
+        ]
         teams = []
         for team in result['teams']:
             packed = team['alive_kings']

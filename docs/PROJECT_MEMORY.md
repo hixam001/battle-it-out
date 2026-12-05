@@ -22,6 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-710 / CN-193 adds trap positions and owning teams to private live
+  snapshots and the keyboard tile inspector. The transport follows pinned
+  engine placement, removal and trigger events.
 - BIO-607 / CN-192 adds a paged read-only staff inbox for scoped dispute
   filings and creating Organizer review decisions. The participant inbox
   continues to use linked recipient identities.
@@ -888,8 +891,9 @@ approval and Java configuration remain BIO-804 work.
    scheduled maintenance. CN-189 applies 90 days to worker trial logs,
    measured from their last modification. Private live numeric boards now
    omit arbitrary text, check current scope per poll and are denied/purged after
-   archive. Full viewer overlays/traps/animations and production reconnect/load
-   evidence remain. CN-107 reports live king and cheese reserve values separately.
+   archive. Remaining viewer overlays and animations and production
+   reconnect/load evidence remain. CN-193 shows rat and cat traps on the
+   board and in the text inspector. CN-107 reports live king and cheese reserve values separately.
    CN-108 uses the server clock for stale frame detection. CN-115 shows
    engine-map cheese mines on the canvas and in the text snapshot. CN-117
    drops damaged frames or rows while preserving the scoped match feed.

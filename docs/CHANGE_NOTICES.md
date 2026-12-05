@@ -2395,3 +2395,15 @@ list behind CN-154.
   with one native opt-in skip. The frontend build and focused Chromium
   checks passed. Coverage remains 56 DONE, 34 PARTIAL and 1 TODO. Provider
   integration and staff email behavior are separate from the read-only feed.
+
+## CN-193 — Show traps on the private live board (2026-12-06)
+
+- **BIO-710 / BIO-REQ-20:** The engine transport records current rat and
+  cat traps in private numeric snapshots. Placement, removal and triggering
+  are tracked per owner, including two traps on the same tile. React draws
+  separate shapes and the keyboard tile inspector lists type and team.
+- Both pinned Java transport tests passed with integration enabled. The
+  Python run passed 800 cases with 51 native opt-in skips. The frontend
+  build and four focused Django and four Chromium cases passed. Coverage
+  remains 56 DONE, 34 PARTIAL and 1 TODO. Remaining overlays, animations and
+  production load evidence remain open.

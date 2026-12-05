@@ -194,12 +194,22 @@ class FeatureAPI(TestCase):
            'robots':[{'id':1,'x':1,'y':2,'team':1,'kind':1,'health':9,'cheese':0,'dir':1,'source':'SECRET'}],
            'walls':[],'dirt':[],'indicator':'PRIVATE',
            'cheese_mines':[{'x':3,'y':4,'indicator':'PRIVATE'}],
+           'traps':[
+               {'x':2,'y':3,'team':1,'kind':0,'note':'PRIVATE'},
+               {'x':2,'y':3,'team':2,'kind':1},
+               {'x':20,'y':3,'team':1,'kind':0},
+               {'x':2,'y':3,'team':3,'kind':0},
+               {'x':2,'y':3,'team':1,'kind':True},
+               {'x':2,'y':3,'team':1},
+           ],
            'teams':[{'team':1,'alive_kings':24981,'alive_rats':4,'cheese_transferred':12,'cat_damage':0,
                      'host_note':'PRIVATE'}, {'team':2,'alive_kings':0,'alive_rats':3}]}))
         response=self.client.get(self.url('live/'));self.assertEqual(response.status_code,200,response.data)
         board = response.data['items'][0]['board']
         self.assertEqual(board['round'], 9)
         self.assertEqual(board['cheese_mines'], [{'x': 3, 'y': 4}])
+        self.assertEqual(board['traps'], [{'x': 2, 'y': 3, 'team': 1, 'kind': 0},
+                                          {'x': 2, 'y': 3, 'team': 2, 'kind': 1}])
         self.assertEqual(board['teams'], [
             {'team': 1, 'alive_kings': 1, 'alive_rats': 4, 'cheese_reserve': 2498, 'cheese_transferred': 12, 'cat_damage': 0},
             {'team': 2, 'alive_kings': 0, 'alive_rats': 3, 'cheese_reserve': 0, 'cheese_transferred': 0, 'cat_damage': 0},
@@ -219,6 +229,7 @@ class FeatureAPI(TestCase):
                 response = self.client.get(self.url('live/'))
                 self.assertEqual(response.status_code, 200)
                 self.assertEqual(response.data['items'][0]['board']['cheese_mines'], [])
+                self.assertEqual(response.data['items'][0]['board']['traps'], [])
                 self.assertIs(response.data['items'][0]['board']['delayed'], delayed)
 
     def test_damaged_live_board_preserves_match_metadata(self):

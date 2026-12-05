@@ -3239,3 +3239,19 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   focused Chromium scenarios passed. Coverage is 56 DONE, 34 PARTIAL and
   1 TODO. The complete backlog is in project memory. Next is the private
   live board's numeric trap overlay and keyboard inspection.
+
+### 2026-12-06 — BIO-710 Show traps on the private live board
+
+- Started from `origin/main` at `4e0a1b9` after PR #205 passed all four
+  hosted checks and merged.
+- The trusted Java transport follows trap placement, removal and trigger
+  events from the pinned engine. The numeric API projects bounded
+  coordinates, team and type. The React board uses separate shapes for rat
+  and cat traps and the keyboard inspector names the owning team.
+- Both native transport cases passed, including the real-game comparison
+  and fixture events emitted by the pinned engine writer. The full backend
+  run passed 800 cases with 51 native opt-in skips. All four focused Django
+  and four Chromium cases passed, including console accessibility checks.
+  The frontend build passed. Coverage is 56 DONE, 34 PARTIAL and 1 TODO.
+  The complete backlog is in project memory. Next is PostgreSQL
+  append-only storage for legacy tournament audit history.

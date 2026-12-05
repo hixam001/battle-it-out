@@ -3,15 +3,37 @@ import concurrent.futures
 import json
 import os
 import socket
+import subprocess
 import sys
 import tempfile
 import time
 import unittest
 from pathlib import Path
+from backend.live_view import transport
 from backend.match_runner import launcher as L
 
 @unittest.skipUnless(os.environ.get('BIO_INTEGRATION')=='1','set BIO_INTEGRATION=1 for native live-board transport')
 class LiveEngine(unittest.TestCase):
+    def test_trap_snapshots_follow_pinned_engine_placements_removals_and_triggers(self):
+        source = Path(__file__).with_name('TrapSnapshots.java')
+        classpath = os.pathsep.join(map(str, (transport.prepare(), transport.engine_jar())))
+        with tempfile.TemporaryDirectory() as tmp:
+            result = subprocess.run(
+                ['java', '--class-path', classpath, str(source), str(Path(tmp) / 'board.json')],
+                check=False, capture_output=True, text=True, timeout=30,
+            )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        boards = [json.loads(line) for line in result.stdout.splitlines()]
+        self.assertEqual([board['round'] for board in boards], [0, 1, 2, 3])
+        a_rat = {'x': 2, 'y': 3, 'team': 1, 'kind': 0}
+        a_cat = {'x': 5, 'y': 1, 'team': 1, 'kind': 1}
+        b_rat = {'x': 5, 'y': 2, 'team': 2, 'kind': 0}
+        b_cat = {'x': 2, 'y': 3, 'team': 2, 'kind': 1}
+        self.assertEqual(boards[0]['traps'], [])
+        self.assertCountEqual(boards[1]['traps'], [a_rat, a_cat, b_rat, b_cat])
+        self.assertCountEqual(boards[2]['traps'], [a_rat, a_cat, b_rat])
+        self.assertEqual(boards[3]['traps'], [b_rat])
+
     def test_private_snapshot_changes_during_a_real_game_without_changing_the_engine_result(self):
         lock = L.load_lock()
         family = "%d.%d" % sys.version_info[:2]
@@ -45,7 +67,7 @@ class LiveEngine(unittest.TestCase):
             self.assertTrue(saw_cheese_reserve, 'native round counters include cheese in the king field')
             board=json.loads(path.read_text());self.assertTrue(board['finished']);self.assertEqual(board['round'],result['round'])
             self.assertEqual(set(board), {'width', 'height', 'round', 'updated_at', 'finished', 'robots',
-                                          'walls', 'dirt', 'cheese', 'cheese_mines', 'teams'})
+                                          'walls', 'dirt', 'cheese', 'cheese_mines', 'traps', 'teams'})
             self.assertCountEqual(board['cheese_mines'], [
                 {'x': 10, 'y': 19}, {'x': 19, 'y': 10}, {'x': 16, 'y': 17}, {'x': 13, 'y': 12},
             ])
