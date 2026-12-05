@@ -148,6 +148,8 @@ class Runtime:
 
     def maintenance(self, *, now=time.time) -> dict:
         pending = NS.publish_deadline_notices(self.tournaments, self.registration, self.notifications, now=now)
+        qualifications = NS.publish_qualification_notices(self.tournaments, self.registration,
+                                                         self.notifications, now=now)
         try:
             catalogue = M.load_engine_maps(self.config.engine_jar)
         except M.MapError:
@@ -160,7 +162,8 @@ class Runtime:
                         registration=self.registration, notifications=self.notifications, now=now)
         retention = self._purge_worker_artifacts(now=now())
         return {**{key: len(result[key]) for key in ("opened", "completed", "waiting", "blocked", "excluded")},
-                "deadline_notices_pending": len(pending), **retention}
+                "deadline_notices_pending": len(pending), "qualification_notices_pending": len(qualifications),
+                **retention}
 
     def _purge_worker_artifacts(self, *, now: float) -> dict:
         state = self.flow.store.snapshot()

@@ -939,6 +939,13 @@ the accessibility and keyboard checks. TC-05's draw step is covered here. The
 method gives no way to prove the choice was not repeated before it was stored;
 the record and audit entry are what make it reviewable.
 
+CN-191 checks that the verified members of selected and excluded teams see
+their own draw notice. It interrupts delivery after publishing to one group,
+retries from maintenance with the engine catalogue unavailable, and verifies
+one notice per recipient. It also checks email opt-out, the absence of a
+notice for untied teams, and settling a pending draw after permanent deletion.
+The Chromium draw scenario opens the resulting notice in the participant inbox.
+
 ### Password reset (BIO-508 / CN-172)
 
 HTTP checks cover single use, expiry, forged and foreign tokens, ineligible

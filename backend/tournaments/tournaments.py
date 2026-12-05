@@ -708,7 +708,7 @@ def draw_qualification(reg: Tournaments, actor: R.Actor | None, tournament_id: s
         t = now()
         selected = (rng or random.SystemRandom()).sample(tied, slots)
         draw = {"id": uuid.uuid4().hex, "teams": tied, "slots": slots, "selected": sorted(selected),
-                "drawn_at": _iso(t), "drawn_by": actor.user_id}
+                "drawn_at": _iso(t), "drawn_by": actor.user_id, "notice_pending": True}
         rec["qualification_draw"] = draw
         rec["version"] += 1
         _audit(state, t, actor.user_id, "qualification_draw", tid, draw_id=draw["id"])

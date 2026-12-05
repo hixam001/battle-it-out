@@ -136,6 +136,18 @@ EVENTS: dict[str, dict] = {
         "render": lambda tid, p: (
             f"{p['team']} is excluded from the draw of {tid}",
             f"{p['team']} had no active bot when the submission deadline passed, so it is not in the bracket.")},
+    "qualification_draw_selected": {
+        "params": {},
+        "render": lambda tid, p: (
+            "Your team was selected in the qualification draw",
+            f"Your team received a place in the qualification draw for {tid}. "
+            "The usual bot submission rules apply. See the recorded draw in Bracket & results.")},
+    "qualification_draw_excluded": {
+        "params": {},
+        "render": lambda tid, p: (
+            "Your team missed a place in the qualification draw",
+            f"The qualification draw for {tid} left your team out of the bracket. "
+            "See the recorded draw in Bracket & results.")},
     "match_result": {
         "params": {"team": ("text", 80), "opponent": ("text", 80), "result": ("choice", ("won", "lost")),
                    "round": ("int", 1_000), "match_id": ("text", 128)},

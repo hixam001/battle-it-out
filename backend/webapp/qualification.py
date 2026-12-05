@@ -4,6 +4,7 @@ from django.db import transaction
 from rest_framework.decorators import api_view, parser_classes
 from rest_framework.exceptions import ValidationError
 
+from backend.notifications.sources import publish_qualification_notices
 from backend.registration import registration as G
 from backend.tournaments import tournaments as T
 from . import domain as D
@@ -35,4 +36,5 @@ def qualification_draw(request, tid):
             raise ValidationError(str(exc)) from exc
         except T.Conflict as exc:
             return private(conflict(str(exc)), 409)
+    publish_qualification_notices(runtime.tournaments, runtime.registration, runtime.notifications, tournament_id=tid)
     return private({'draw': draw})

@@ -9,6 +9,7 @@ job, a second timer pass or a crash in between creates nothing twice.
     validation_result   a version's check ended (valid -> accepted, invalid -> rejected)
     round_results       a round's decided matches (match result, qualified, eliminated)
     draw_exclusions     the draw left a team out (no active bot) or a claimed place unfinished (email unverified)
+    publish_qualification_notices   a recorded cutoff draw selected a tied team or left it out of the bracket
 
 Who is told: the *verified* members of the team for team events (a member who only claimed a code has no place
 yet; CN-023 D2); everybody who holds a place for the "not registered" notice, because that is what it is about.
@@ -68,6 +69,42 @@ def publish_deadline_notices(tournaments: T.Tournaments, registration: G.Registr
         except (N.NotificationError, OSError, StoreError):
             failed.append(key)
             logger.warning("Deadline notification event %s is pending", key)
+    return failed
+
+
+# -------------------------------------------------------------------------------------- qualification draw
+
+def publish_qualification_notices(tournaments: T.Tournaments, registration: G.Registration,
+                                  center: N.Notifications, *, tournament_id: str | None = None,
+                                  now: Callable[[], float] = time.time) -> list[str]:
+    """Deliver recorded draws and leave failures pending for the next service pass."""
+    if tournament_id is None:
+        records = tournaments.store.snapshot()["tournaments"]
+        pending = [tid for tid, record in records.items()
+                   if (record.get("qualification_draw") or {}).get("notice_pending")]
+    else:
+        pending = [tournament_id]
+    failed = []
+    for tid in pending:
+        try:
+            with tournaments.store.transaction() as state:
+                record = state["tournaments"].get(tid, {})
+                draw = record.get("qualification_draw") or {}
+                if not draw.get("notice_pending"):
+                    continue
+                if record["status"] != T.DELETED:
+                    members = G.verified_accounts_by_team(registration, tid)
+                    selected = set(draw["selected"])
+                    excluded = set(draw["teams"]) - selected
+                    for outcome, teams in (("selected", selected), ("excluded", excluded)):
+                        recipients = {user for team in teams for user in members.get(team, ())}
+                        if recipients:
+                            event = "qualification_draw_" + outcome
+                            N.notify(center, event, tid, recipients, {}, event_key=f"{event}:{draw['id']}", now=now)
+                del draw["notice_pending"]
+        except (N.NotificationError, OSError, StoreError):
+            failed.append(tid)
+            logger.warning("Qualification draw notices for %s are pending", tid)
     return failed
 
 
