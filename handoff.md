@@ -3132,3 +3132,19 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   27 locally completed Jira scopes and 32 open. The complete backlog is in
   project memory. Next is the concurrent Organizer-role and assignment check
   for TC-07. Provider and target-host verification remain open.
+
+### 2026-12-05 — BIO-410 Verify concurrent role and assignment changes
+
+- Started from `origin/main` at `f0936b6` after PR #198 merged with all three
+  hosted checks green. All 285 Django cases passed locally on that change with
+  native integration enabled.
+- Added the AC-11 race to `tests_roles.py`. Either the first request grants and
+  the role removal revokes that grant, or removal wins and the grant conflicts.
+  The check uses real database locks, two distinct Admin sessions and
+  retained audit. The Organizer needs a new assignment after reinstatement.
+- All 88 focused Django cases passed on disposable PostgreSQL 18.7. BIO-410
+  is complete locally, alongside the earlier all-store restore and worker
+  redelivery evidence. Coverage is 48 DONE, 42 PARTIAL and 1 TODO, with 28
+  locally completed Jira scopes and 31 open. Next is a native tournament pass
+  with both a standalone bot and a curated Python bundle. The independent
+  reviewer and target-host recovery gate remain open.

@@ -232,9 +232,9 @@ table unchanged; and each readable route answers its intended role.
 
 #### TC-07 access-control contract cases --- BIO-406 / BIO-410
 
-**Planned, not executed:** these check the proposed API_CONTRACT §2.1–2.3
-after DEC-11, the role-cardinality policy and CN-026 choices are resolved.
-Documentation checks cannot satisfy the API permission exit gate.
+These are the local API acceptance cases for the account and assignment
+contract. CN-154 adopted one role per account. The suite exercises current
+scope with real PostgreSQL transactions and session-authenticated HTTP.
 
 | Case | Request / setup | Expected result |
 |---|---|---|
@@ -259,18 +259,25 @@ creation retries without a current assignment. The session tests confirm
 hidden responses after revocation and successful retry after an interrupted
 initial assignment write.
 
-CN-157 executes AC-02, AC-04, AC-05, AC-06 (two Admins stepping down at once on
-PostgreSQL), AC-11 and the role part of AC-13, with one role per account; AC-01
-is covered by the route matrix. AC-03 rests on strict request fields, and AC-12
-and AC-14 on the existing registration and submission tests. AC-11's grant race
-is serialised by the account row lock and has no dedicated concurrent test.
+CN-157 covers AC-02, AC-04, AC-05, AC-06 (two Admins stepping down at once),
+sequential role revocation in AC-11 and rollback in AC-13. The route matrix
+covers AC-01. Registration, assignment and role input tests cover AC-03.
+Existing verified registration, role matrix and submission reads cover AC-12
+and AC-14.
 
 CN-140 executes the assignment parts of AC-07, AC-08, AC-09 and AC-13 over the
 Django API: grant, no-op, retry, revoke and reassignment; hidden and forbidden
 requests; cross-tournament, ineligible and deleted targets; and rollback when the
 audit write fails. A PostgreSQL test holds one writer uncommitted while a second
-uses the same revision, and requires a conflict. AC-01 to AC-06, AC-11, AC-12 and
-AC-14, and deletion cleanup in AC-13, remain open with the role APIs.
+uses the same revision, and requires a conflict. CN-158 and CN-185 verify
+assignment cleanup and retained audit after deletion for AC-13.
+
+CN-186 runs AC-11 with two Admin sessions and confirms PostgreSQL blocks the
+second request. A committed grant is revoked by the role change. If the role
+change commits first, the grant conflicts. The reinstated Organizer needs a
+fresh assignment in both cases. CN-134 proves restore across the eight
+PostgreSQL adapters, and CN-135 checks recovery of both leases with a single
+official result after a worker exits.
 
 #### Implemented audit read subset (BIO-610 / CN-042)
 
