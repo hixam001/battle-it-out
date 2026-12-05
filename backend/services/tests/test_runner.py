@@ -186,6 +186,41 @@ class ServiceFixture(Sources):
 
 
 class ServiceFlow(ServiceFixture):
+    def test_maintenance_expires_recorded_trial_logs_at_the_cutoff(self):
+        cutoff = self.clock() - LOG_RETENTION_SECONDS
+        checks = self.dir / "out" / "checks"
+        trial = checks / "ta-v1" / "20261127-100005-1"
+        trial.mkdir(parents=True)
+        expired = ("match-20261127-100005.events.jsonl", "server-20261127-100005.log",
+                   "runner-A-20261127-100005.log", "runner-B-20261127-100005.log")
+        kept = ("runner-A-20261127-100006.log", "trial.bc26", "other.log")
+        for name in (*expired, *kept):
+            path = trial / name
+            path.write_bytes(b"fixture")
+            age = cutoff + 1 if name == kept[0] else cutoff
+            os.utime(path, (age, age))
+        outside = self.dir / "unrelated"
+        external_trial = outside / "20261127-100005-3"
+        external_trial.mkdir(parents=True)
+        outside_log = external_trial / expired[0]
+        outside_log.write_bytes(b"outside fixture")
+        os.utime(outside_log, (cutoff, cutoff))
+        (checks / "tb-v1").symlink_to(outside, target_is_directory=True)
+        (trial.parent / "20261127-100005-2").symlink_to(external_trial, target_is_directory=True)
+        link = trial / "server-20261127-100006.log"
+        link.symlink_to(outside_log)
+
+        with mock.patch('backend.match_runner.match_log_files._remove_log_files', side_effect=PermissionError):
+            report = self.runtime.maintenance(now=self.clock)
+        self.assertEqual((report["expired_trial_logs_removed"], report["trial_log_purge_failures"]), (0, 1))
+        self.assertTrue(all((trial / name).is_file() for name in expired))
+
+        report = self.runtime.maintenance(now=self.clock)
+        self.assertEqual((report["expired_trial_logs_removed"], report["trial_log_purge_failures"]), (4, 0))
+        self.assertEqual({path.name for path in trial.iterdir()}, {*kept, link.name})
+        self.assertEqual(outside_log.read_bytes(), b"outside fixture")
+        self.assertEqual(self.runtime.maintenance(now=self.clock)["expired_trial_logs_removed"], 0)
+
     def test_maintenance_expires_only_finished_match_logs_at_the_cutoff(self):
         cutoff = self.clock() - LOG_RETENTION_SECONDS
         for mid, started, complete in (("expired", cutoff, True), ("recent", cutoff + 1, True),

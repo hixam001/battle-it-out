@@ -3181,3 +3181,18 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   passed without skips. Coverage is 53 DONE, 37 PARTIAL and 1 TODO, with 29
   locally completed Jira scopes and 30 open. Production caps, storage and
   independent security review remain open. Next is worker trial log retention.
+
+### 2026-12-06 — BIO-805 Apply retention to validation trial logs
+
+- Started from `origin/main` at `72bcae9` after PR #201 merged with Python,
+  browser and native engine checks green. On its exact head the local Django
+  suite also passed 285 cases, with the opt-in native case run separately.
+- Reused the private directory and launcher log checks in `match_log_files.py`.
+  Worker maintenance applies the approved 90-day window to validation trial
+  logs using the stored file modification times. It reports separate removal
+  and retry counts under the configured worker output root.
+- The backend unit run passed 800 cases with 50 expected integration skips.
+  All 54 focused match-log and archive HTTP cases passed on disposable
+  PostgreSQL 18.7. The new fixture verifies the cutoff, filesystem boundaries
+  and cleanup retry. Coverage is 53 DONE, 37 PARTIAL and 1 TODO. The complete
+  backlog remains in project memory. Next is the local email-outage drill.

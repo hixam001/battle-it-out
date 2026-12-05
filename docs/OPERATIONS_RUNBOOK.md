@@ -184,7 +184,7 @@ store keeps for audit.
    load engine maps still lets maintenance retry archive cleanup before it
    reports the catalogue error (CN-105).
 
-## Match log retention
+## Match and validation trial log retention
 
 The maintenance pass reports `expired_match_logs_removed` and
 `match_log_purge_failures`. If the latter is nonzero, inspect the private
@@ -192,8 +192,10 @@ worker directory's ownership and permissions before the next pass. Check a
 scoped match-log response for `410 EXPIRED` after the cutoff. Verify that the
 official result and audit history are still available under their own access
 rules. After a restore, the same cutoff applies to retained attempt files in
-the restored directory. Configure service journals and proxy access logs to
-meet the 90-day policy on the approved deployment host.
+the restored directory. Under `out/checks/`, the worker's trial logs use the
+file modification time. Use `expired_trial_logs_removed` and
+`trial_log_purge_failures` to confirm the trial pass. Configure service journals
+and proxy access logs to meet the 90-day policy on the approved deployment host.
 
 ## Backup and restore rehearsal
 

@@ -2341,3 +2341,17 @@ list behind CN-154.
   PostgreSQL 18.7. On the same product code, 108 bundle, registry and flow
   integration cases passed without skips. SRD-004, SRD-005, SRD-056, SRD-058
   and BIO-REQ-14 are DONE. Coverage is 53 DONE, 37 PARTIAL and 1 TODO.
+
+## CN-189 — Expire worker validation trial logs after 90 days (2026-12-06)
+
+- **BIO-805 / BIO-NFR-10:** Service maintenance removes raw and structured
+  launcher logs from worker validation trials once their last modification is
+  90 days old. The scan is confined to regular files with launcher log names
+  inside the configured private trial output tree. It reports separate trial
+  removal and failure counts for the operator.
+- The service test covers the exact cutoff, a newer file, trial artifacts,
+  directory and file links, a failed cleanup followed by retry, and a repeated
+  pass. Python 3.15.2 ran 850 backend cases with 50 expected integration skips.
+  All 54 focused Django match-log and archive cases passed on PostgreSQL 18.7.
+- Coverage remains 53 DONE, 37 PARTIAL and 1 TODO. Target-host service and
+  proxy log retention are separate deployment work.

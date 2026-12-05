@@ -22,6 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-805 / CN-189 applies the approved 90-day window to raw and structured
+  worker trial logs, with separate removal and retry counts in maintenance.
+  Target-host service and proxy log retention remain open.
 - BIO-506 / CN-188 validates a mix of standalone and curated-bundle bots
   through the real HTTP, PostgreSQL and worker tournament. It verifies exact
   active snapshots and result pins, private authorized downloads, denied peer
@@ -863,7 +866,8 @@ approval and Java configuration remain BIO-804 work.
    and new email delivery error records. Proxy/app-server logs, private worker
    artifacts and the approved 90-day service journal retention remain open.
    CN-181 expires recorded match-attempt logs after 90 days in the API and
-   scheduled maintenance. Private live numeric boards now
+   scheduled maintenance. CN-189 applies 90 days to worker trial logs,
+   measured from their last modification. Private live numeric boards now
    omit arbitrary text, check current scope per poll and are denied/purged after
    archive. Full viewer overlays/traps/animations and production reconnect/load
    evidence remain. CN-107 reports live king and cheese reserve values separately.
