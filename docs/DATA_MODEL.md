@@ -127,8 +127,10 @@ locked roster's member/captain role. A grant cannot create a team membership.
 
 CN-126 optionally stores existing tournament records, idempotency keys and
 deadline-notice receipts in PostgreSQL. A locked state row coordinates
-lifecycle writes and preserves the legacy audit history. The separate full
-relational schema remains planned.
+lifecycle writes. CN-194 stores tournament audit events in append-only
+`TournamentAuditEvent` rows in the same transaction. Migration 0016 copies
+existing metadata history in sequence so audit IDs and readers retain their
+behavior. The separate full relational schema remains planned.
 
 ### 2.3 Official roster, invitation, team
 
@@ -682,6 +684,7 @@ See [models](../backend/webapp/models.py) and [web operations](../backend/webapp
 | Dispute | Real tournament/series/team reference, author, title/description, review state, optimistic version and timestamps |
 | DisputeEvent | Append-only comment/review history, protected from update/delete by PostgreSQL trigger |
 | AuditEvent | Permanent feature action metadata, also protected from update/delete; no source/password/provider payload |
+| TournamentAuditEvent | Original tournament library audit entries ordered by sequence and protected from update/delete (CN-194) |
 | Receipt | Unique user/idempotency key, request fingerprint and stable result; current scope checked before replay |
 | LoginAttempt | Expiring hashed account/source limiter counters; no raw passwords, account names or source addresses |
 | Registration `deleted_teams` | Per-tournament team key, time, staff account and reason for an archived team's deletion; removed by restore or tournament purge (CN-145) |

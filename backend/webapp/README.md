@@ -364,11 +364,17 @@ and addresses the [DRF handler's exception-only scope](https://www.django-rest-f
 The `/health/` endpoint checks whether the web process can respond. The
 `/ready/` endpoint uses a separate PostgreSQL connection for one read-only
 catalogue query with connection and statement timeouts. It checks managed
-model table visibility and the active append-only audit and dispute triggers
-on the configured schema search path. Worker and engine checks, production
+model table visibility and the append-only feature, dispute and tournament
+history triggers on the configured schema search path. Worker and engine checks, production
 monitoring, global idempotency/concurrency and
 remaining core routes are still BIO-404 work. Lists are paged with `limit` and
 `offset` (CN-154, CN-163, CN-175).
+
+Migration 0016 copies tournament audit history from the PostgreSQL state
+row into its append-only table. Stop tournament writers during the migration
+and restart them on the matching application version. Rolling back restores
+the audit array in its original order, including entries written after the
+migration.
 
 ## Verification
 

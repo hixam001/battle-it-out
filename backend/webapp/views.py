@@ -38,7 +38,7 @@ from . import attempts
 from . import domain as D
 from . import paging
 from . import results as Results
-from .models import AuditEvent, Dispute, DisputeEvent, Receipt, UserAccess
+from .models import AuditEvent, Dispute, DisputeEvent, Receipt, TournamentAuditEvent, UserAccess
 
 
 def private(body, status=200):
@@ -61,7 +61,7 @@ def readiness(request):
     params.update(connect_timeout=3, options=f'{options} -c statement_timeout=2000', autocommit=True)
     tables = [model._meta.db_table for model in apps.get_models(include_auto_created=True)
               if model._meta.managed and not model._meta.proxy]
-    history_tables = [AuditEvent._meta.db_table, DisputeEvent._meta.db_table]
+    history_tables = [AuditEvent._meta.db_table, DisputeEvent._meta.db_table, TournamentAuditEvent._meta.db_table]
     try:
         with connect(**params) as probe, probe.cursor() as cursor:
             cursor.execute('''

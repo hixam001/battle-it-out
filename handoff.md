@@ -3255,3 +3255,19 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   The frontend build passed. Coverage is 56 DONE, 34 PARTIAL and 1 TODO.
   The complete backlog is in project memory. Next is PostgreSQL
   append-only storage for legacy tournament audit history.
+
+### 2026-12-06 — BIO-407 Preserve tournament audit in append-only PostgreSQL rows
+
+- Started from `origin/main` at `d59016d` after PR #206 passed all four
+  hosted checks and merged.
+- Migration 0016 preserves the exact tournament audit order. The PostgreSQL
+  adapter appends events in the same transaction as lifecycle records, and
+  the readiness check verifies the table's history trigger. This preserves
+  the existing scoped audit API and library snapshot format.
+- All 53 focused Django cases passed, including imports, duplicate requests,
+  rollback, trigger checks and permanent deletion. A disposable 0015 to 0016
+  upgrade, dump/restore and rollback kept all original and new events. The
+  backend suite passed 800 cases with 51 native opt-in skips. The real worker
+  tournament passed against the migrated schema. Coverage is
+  56 DONE, 34 PARTIAL and 1 TODO. The complete backlog is in project memory.
+  Next is append-only storage for the remaining library audit lists.

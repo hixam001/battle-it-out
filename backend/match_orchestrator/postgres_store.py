@@ -26,6 +26,7 @@ class PostgresReadinessTarget:
     dsn: str = field(repr=False)
     record_table: str
     state_table: str | None = None
+    additional_tables: tuple[str, ...] = ()
 
 
 def postgres_targets_ready(targets: list[PostgresReadinessTarget]) -> bool:
@@ -45,7 +46,8 @@ def postgres_targets_ready(targets: list[PostgresReadinessTarget]) -> bool:
                 probe.execute("SET LOCAL statement_timeout = 2000")
                 for target in group:
                     # Resolve tables and read grants without reading private business data.
-                    probe.execute(sql.SQL("SELECT * FROM {} LIMIT 0").format(sql.Identifier(target.record_table)))
+                    for table in (target.record_table, *target.additional_tables):
+                        probe.execute(sql.SQL("SELECT * FROM {} LIMIT 0").format(sql.Identifier(table)))
                     if target.state_table and not probe.execute(sql.SQL(
                         "SELECT EXISTS (SELECT metadata FROM {} WHERE id = 1)"
                     ).format(sql.Identifier(target.state_table))).fetchone()[0]:
@@ -58,7 +60,7 @@ def postgres_targets_ready(targets: list[PostgresReadinessTarget]) -> bool:
 class PostgresRecordStore:
     def __init__(self, dsn: str, state_table: str, record_table: str, sections: tuple[str, ...],
                  validate: Callable[[object], bool], *, optional_sections: tuple[str, ...] = (),
-                 json_columns: bool = False):
+                 json_columns: bool = False, audit_table: str | None = None):
         self._dsn = dsn
         self._state_table = state_table
         self._record_table = record_table
@@ -66,9 +68,11 @@ class PostgresRecordStore:
         self._optional_sections = optional_sections
         self._validate = validate
         self._json_columns = json_columns
+        self._audit_table = audit_table
 
     def readiness_target(self) -> PostgresReadinessTarget:
-        return PostgresReadinessTarget(self._dsn, self._record_table, self._state_table)
+        additional = (self._audit_table,) if self._audit_table else ()
+        return PostgresReadinessTarget(self._dsn, self._record_table, self._state_table, additional)
 
     def _json(self, value):
         from psycopg.types.json import Json, Jsonb
@@ -78,7 +82,8 @@ class PostgresRecordStore:
     def _query(self, statement):
         from psycopg import sql
 
-        return sql.SQL(statement).format(state=sql.Identifier(self._state_table), records=sql.Identifier(self._record_table))
+        tables = {"state": self._state_table, "records": self._record_table, "audit": self._audit_table}
+        return sql.SQL(statement).format(**{name: sql.Identifier(table) for name, table in tables.items() if table})
 
     def _check_state(self, state):
         if not self._validate(state):
@@ -95,6 +100,12 @@ class PostgresRecordStore:
         if not isinstance(metadata, dict):
             raise StoreError("Unrecognized PostgreSQL state layout")
         state = {**metadata, **{section: {} for section in self._sections}}
+        if self._audit_table:
+            if metadata.get("audit") != []:
+                raise StoreError("Migrate PostgreSQL audit history before using this store")
+            state["audit"] = [entry for (entry,) in connection.execute(
+                self._query("SELECT data FROM {audit} ORDER BY sequence")
+            )]
         records = connection.execute(self._query("SELECT section, record_key, data FROM {records}"))
         for section, key, value in records:
             if not isinstance(state.get(section), dict):
@@ -105,10 +116,27 @@ class PostgresRecordStore:
 
     def _metadata(self, state):
         # Keep an empty marker when an optional record section is present.
-        return {key: {} if key in self._optional_sections else value for key, value in state.items()
-                if key not in self._sections}
+        metadata = {key: {} if key in self._optional_sections else value for key, value in state.items()
+                    if key not in self._sections}
+        if self._audit_table:
+            metadata["audit"] = []
+        return metadata
+
+    def _append_audit(self, connection, state, previous):
+        prior = previous["audit"]
+        events = state["audit"]
+        start = len(prior)
+        if events[:start] != prior:
+            raise StoreError("PostgreSQL audit history is append-only")
+        if start < len(events):
+            insert = self._query("INSERT INTO {audit} (sequence, data) VALUES (%s, %s)")
+            with connection.cursor() as cursor:
+                cursor.executemany(insert, ((position, self._json(event))
+                                             for position, event in enumerate(events[start:], start)))
 
     def _save(self, connection, state, previous):
+        if self._audit_table:
+            self._append_audit(connection, state, previous)
         metadata = self._metadata(state)
         previous_metadata = self._metadata(previous)
         if metadata != previous_metadata:
@@ -142,6 +170,8 @@ class PostgresRecordStore:
                 if self._load(connection, for_update=True) != state:
                     raise StoreError("The PostgreSQL store already contains different state")
                 return False
+            if self._audit_table and connection.execute(self._query("SELECT 1 FROM {audit} LIMIT 1")).fetchone():
+                raise StoreError("Restore the PostgreSQL state associated with the existing audit history")
             self._save(connection, state, metadata)
             return True
 
