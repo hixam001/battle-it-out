@@ -2284,3 +2284,20 @@ list behind CN-154.
 - All 64 focused Django HTTP cases passed on PostgreSQL 18.7, alongside the
   frontend build and four Chromium cases for registration, reset, accessibility
   and keyboard navigation. Coverage remains 40 DONE, 50 PARTIAL and 1 TODO.
+
+## CN-185 — Verify tournament lifecycle on PostgreSQL (2026-12-05)
+
+- **BIO-611 / TC-07 and TC-08:** The real HTTP tournament uses the eight
+  PostgreSQL service adapters in one disposable migrated database. The worker
+  and maintenance run as real subprocesses with the pinned Battlecode engine.
+  Participants get deadline and result notices with email off. Results appear
+  to signed-in members and assigned staff before maintenance completes the
+  tournament. The run also checks replay refusal outside scope, archive purge,
+  confirmation and reason requirements, and retained deletion audit.
+- A deterministic tied-round case verifies repeat execution plays no games,
+  the coin flip remains visible through archive, and the audit entry survives
+  permanent deletion with the same ID and fields.
+- All 75 focused Django cases and the native tournament passed on PostgreSQL
+  18.7. SRD-026, SRD-028 and BIO-REQ-07, 08, 10 and 12 are DONE. Coverage is
+  46 DONE, 44 PARTIAL and 1 TODO. Production delivery and recovery are tracked
+  in BIO-607 and BIO-803.

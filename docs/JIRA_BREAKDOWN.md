@@ -10,7 +10,7 @@ PRD §10 and PROJECT_PLAN §6 define the tasks of BIO-EPIC-00 to BIO-EPIC-03 and
 ## How to read this
 
 - **Covers** lists requirement IDs (`SRD-nnn`, `BIO-REQ-nn`, `BIO-NFR-nn`) of `REQUIREMENTS_COVERAGE.md`, and the test cases of `TEST_PLAN.md`. A requirement is closed only when its row in the coverage matrix says so.
-- **State today** records repository evidence. The table has 59 proposed keys, with 26 locally implemented scopes and 33 open items:
+- **State today** records repository evidence. The table has 59 proposed keys, with 27 locally implemented scopes and 32 open items:
   - **Library done**: the rules exist as a tested library with JSON-file stores (`backend/...`, named by its change notice). What remains is the layer around it. It is not accepted by the owner or reviewed independently.
   - **Not started**: no code exists.
   - **Owner first**: an open decision (`DEC-nn`) must be answered before the task can be finished. Nothing is invented here; the default in force is named where one exists.
@@ -82,7 +82,7 @@ These keep their original keys. They are listed because later epics wait for the
 | BIO-608 | Account deletion lifecycle: request queued while the team competes, cancel, execute when inactive, remove from rosters with results unchanged, captain transfer (DEC-07 for no successor) | SRD-065 to SRD-067, BIO-REQ-18; TC-07; FLOW-07 | **Implemented locally (CN-146/155):** request, queue, cancel, captain transfer or captainless team, roster and inbox removal and anonymisation, with screen and processing command | A deployed schedule is BIO-409/BIO-804 work |
 | BIO-609 | Team deletion after archive and Admin-only restore; permanent tournament deletion (Admin only, audit kept) **including the data other libraries hold** (`purge_tournament` of registration, notifications, registry, flow, bracket) | SRD-068, SRD-069, BIO-REQ-18; TC-07; FLOW-08 | **Implemented locally (CN-145/158/159):** archived team deletion and restore, and permanent deletion across every store with retained audit, preview, screen and finishing command | Backup retention is BIO-803 work (CN-150 D5) |
 | BIO-610 | Audit log read endpoint for a tournament and for the Admin | SRD-062, SRD-063; API_CONTRACT §7 | **Implemented (CN-042/058/073):** paginated scoped and global audit APIs and staff console views, including retained deleted-tournament entries in the global Admin feed [PR #50](https://github.com/hixam001/battle-it-out/pull/50) | BIO-407 owns permanent storage and remaining history sources |
-| BIO-611 | Lifecycle test suite for the exit gate: approval flow, extension notices with email off, archive removes replays and keeps results, destructive actions need reason and confirmation | TC-07, TC-08 | Local browser and HTTP coverage includes staff approval, confirmed deadline actions with email off, replay purge and stable results (CN-055/056/066/074). Deletion and production recovery still gate acceptance | BIO-601 to BIO-610 |
+| BIO-611 | Lifecycle test suite for the exit gate: approval flow, extension notices with email off, archive removes replays and keeps results, destructive actions need reason and confirmation | TC-07, TC-08 | **Implemented locally (CN-055/056/066/074/185):** browser lifecycle and real API/worker tournament with eight PostgreSQL adapters verify approval, deadline and result notices with email off, replay removal, stable results, deletion refusals and retained audit | Provider outage and target-host recovery remain in BIO-607 and BIO-803 |
 
 ## BIO-EPIC-07 --- Website and participant UI (P1)
 

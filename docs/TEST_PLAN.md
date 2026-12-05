@@ -766,11 +766,14 @@ BIO_INTEGRATION=1 backend/.venvs/web/bin/python backend/webapp/manage.py test ba
 ```
 
 Needs PostgreSQL, the pinned engine JAR, JDK 21, the primary Python worker
-environment and the sandbox. Leave the PostgreSQL service-store variables unset
-so web and service processes share the temporary state directory. The run waits
-for a real 45-second deadline and takes about 90 seconds. It follows FLOW-02 to
-FLOW-06 and tournament archive and deletion from FLOW-08 over HTTP. Engine smoke
-runs it on backend changes and fails if it is skipped (CN-170).
+environment and the sandbox. The fixture points the API and service subprocesses
+at the same eight adapters in Django's disposable test database. Private files
+go to a temporary directory. It follows FLOW-02 to FLOW-06 and tournament
+archive and deletion from FLOW-08 over HTTP, with a real deadline extension,
+notice preferences, automatic scoped results and destructive-action refusals.
+Engine smoke runs it on backend changes and fails if it is skipped (CN-170/185).
+The deterministic results suite also repeats a tied round, archives it and
+permanently deletes it. The coin flip runs once and its audit entry survives.
 
 ### Archived team deletion (BIO-609 / CN-145)
 

@@ -22,6 +22,11 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-611 / CN-185 runs a full HTTP tournament with the native worker and
+  all eight PostgreSQL service adapters. Results publish before maintenance,
+  deadline and result notices reach the dashboard with email off, and archive
+  and confirmed deletion preserve audit. Coverage is 46 DONE, 44 PARTIAL
+  and 1 TODO.
 - BIO-508 / CN-184 adds an email-only verification-link request for pending
   roster-linked accounts. Password reset and resend have independent request
   limits and keep their existing operator fallbacks. Email provider delivery
@@ -482,7 +487,7 @@ remaining backlog after every task.
   ran 20 times each on 3.13 and 3.15, totaling 120 real matches. Unit mode
   skips integration cases; three engine-dependent tests need the project venv.
   These are Claude's recorded results, not a new four-version run by Codex.
-- Coverage currently records **40 DONE / 50 PARTIAL / 1 TODO / 0 DEFERRED**
+- Coverage currently records **46 DONE / 44 PARTIAL / 1 TODO / 0 DEFERRED**
   across **91** requirements. DONE denotes the documented library/tool scope,
   not owner acceptance or an independent security review. Counts and row-level
   gaps live in [REQUIREMENTS_COVERAGE.md](REQUIREMENTS_COVERAGE.md).
@@ -685,9 +690,9 @@ in temporary directories; existing user replays were preserved.
 
 This list reconciles Claude's `project-unimplemented-backlog.md` after CN-025
 with current code and the coverage matrix. The local Jira table has 59 keys,
-including 26 implemented scopes and 33 open items. CN-138 completes the
-local BIO-604, BIO-613 and BIO-707 scopes. Production runtime approval and Java
-configuration remain BIO-804 work.
+including 27 implemented scopes and 32 open items. CN-185 completes local
+BIO-611 acceptance. Production runtime approval and Java configuration
+remain BIO-804 work.
 
 1. **Backend foundation (epic 04):** full schema/migrations and replacement
    of legacy JSON stores; global idempotency/concurrency, remaining core routes and dependency readiness/production health monitoring;
@@ -757,7 +762,8 @@ configuration remain BIO-804 work.
 3. **Execution gates:** realistic target-hardware limits benchmark (DEC-04),
    independent sandbox/security review, the SR-07 policy choice (retry or charge
    the engine-named team after a bad parameter, CN-153), engine seed control or accepted TC-04 waiver,
-   and complete TC-05 (the qualification draw is built, CN-173). The round-start route and
+   and target-host acceptance of TC-05. The local native worker path, scoped
+   result publication and durable coin-flip audit pass (CN-185). The round-start route and
    configured worker re-verify pinned map pools (CN-080). The shared catalogue reader
    reports damage as a failed preflight check (CN-104). Custom-map safety,
    suitability and production persistence remain.
@@ -797,7 +803,10 @@ configuration remain BIO-804 work.
    includes attempt and alert details and dead jobs (CN-068), plus queue and
    delivery counts (CN-099). CN-138 adds confirmed recovery for official
    paused matches and eligible dead jobs, with the reason in Admin audit.
-   Target-host operation remains open. CN-034 delivers
+   CN-185 verifies the full local lifecycle with all eight PostgreSQL
+   service adapters, including a deadline extension with email off, publication
+   before maintenance, archive and confirmed deletion. Target-host operation
+   remains open. CN-034 delivers
    current-scope bracket and game result reads, including archived history. CN-035 adds confirmed archive for current
    Admins and assigned Organizers. CN-054 adds bracket, game details and
    recorded tie resolution in the console. CN-081 shows the stored main and
