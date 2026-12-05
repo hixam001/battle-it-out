@@ -19,6 +19,7 @@ from pathlib import Path
 from unittest import mock
 
 from backend.match_orchestrator import bracket as B, maps as M, orchestrator as O, replays as P
+from backend.match_orchestrator.store import JsonFileStore
 from backend.match_orchestrator.tests.test_maps import REAL_JARS, make_jar, FILES, ENGINE
 from backend.match_orchestrator.tests.test_tiebreak import won
 from backend.notifications import notifications as N
@@ -118,11 +119,11 @@ class ConfigAndCommands(unittest.TestCase):
                     valid_artifact = catalogue == "installed"
                     code = S.main(["--config", str(self.path), "check-worker"])
                     self.assertEqual(code, 0 if valid_artifact else 2)
-                    self.assertEqual(json.loads(output.getvalue()), {
-                        "ready": valid_artifact,
-                        "checks": {"python_runtime": True, "engine_artifact": valid_artifact,
-                                   "engine_catalogue": catalogue in ("installed", "different"), "sandbox": True},
-                    })
+                    checks = {"python_runtime": True, "engine_artifact": valid_artifact,
+                              "engine_catalogue": catalogue in ("installed", "different"), "sandbox": True}
+                    if os.environ.get(J.QUEUE_DATABASE):
+                        checks["postgres_stores"] = True
+                    self.assertEqual(json.loads(output.getvalue()), {"ready": valid_artifact, "checks": checks})
         self.assertFalse((self.root / "data").exists())
 
     def test_unconfigured_email_command_leaves_outbox_pending(self):
@@ -263,6 +264,8 @@ class ServiceFlow(ServiceFixture):
         self.assertEqual(self.flow.store.snapshot(), history)
 
     def test_maintenance_collects_an_unindexed_replay_after_restore(self):
+        if not isinstance(self.flow.store, JsonFileStore):
+            self.skipTest("restore of legacy JSON snapshots")
         self.register(("ta", "tb"))
         self.upload("ta"), self.upload("tb")
         self.check()
@@ -360,7 +363,7 @@ class ServiceFlow(ServiceFixture):
         self.runtime.emails(now=self.clock)
         self.assertEqual(self.runtime.status()["unalerted_failed_emails"], 1)
         self.assertEqual(self.runtime.alerts(now=self.clock)["email_alert_failures"], 1)
-        self.assertEqual(self.runtime.email_alerts.snapshot()["delivered"], {})
+        self.assertEqual(self.runtime.email_alerts.delivered(), set())
         received = []
         restarted = S.Runtime(self.config, {"alert": received.append})
         self.assertEqual(restarted.alerts(now=self.clock)["delivered"], 1)

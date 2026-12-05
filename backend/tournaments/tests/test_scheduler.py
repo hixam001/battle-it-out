@@ -253,7 +253,7 @@ class Finishing(SchedBase):
         self.start()
         F.start_round(self.flow, "t1", 1, "org-1", now=self.clock)
         self.play("t1")
-        vault = P.Vault(self.dir / "vault", P.ReplayIndex(self.dir / "replays.json"))
+        vault = P.Vault(self.dir / "vault", P.ReplayIndex.at(self.dir / "replays.json"))
         out = self.tick(vault=vault)
         self.assertIn("t1", out["housekeeping"]["replays"])
         self.assertEqual(out["housekeeping"]["archived_skipped"], [])

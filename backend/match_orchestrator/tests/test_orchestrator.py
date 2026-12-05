@@ -18,6 +18,7 @@ from pathlib import Path
 from unittest import mock
 
 from backend.match_orchestrator import orchestrator as O
+from backend.match_orchestrator.match_store import match_store
 from backend.match_orchestrator.store import JsonFileStore, StoreError
 
 NORMAL_A = {"outcome": "completed", "classification": "normal", "ok": True, "winner": "A", "round": 120,
@@ -41,7 +42,8 @@ class Base(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
-        self.store = JsonFileStore(Path(self._tmp.name) / "state.json")
+        self.root = Path(self._tmp.name)
+        self.store = match_store(self.root / "state.json")
         self.clock = Clock()
         self.alerts = []
         self.sleeps = []
@@ -372,8 +374,8 @@ class DuplicateDelivery(Base):
 
     def test_the_launcher_runner_asks_before_playing(self):
         played = []
-        run = O.launcher_run_fn(Path("scaffold"), Path("python"), Path("bots"), self.store.path.parent / "out",
-                                lock_path=self.store.path.parent / "host.lock")
+        run = O.launcher_run_fn(Path("scaffold"), Path("python"), Path("bots"), self.root / "out",
+                                lock_path=self.root / "host.lock")
         context = O.AttemptContext("m1", 1, "t" * 32, "team-a", "team-b", "DefaultSmall", "sub-a", "sub-b", None)
         with mock.patch.object(O.L, "run_match", lambda *a, **kw: played.append(a) or NORMAL_A):
             refused = run(dataclasses.replace(context, start=lambda: False))
@@ -394,6 +396,8 @@ class DuplicateDelivery(Base):
 
 class Store(Base):
     def test_a_damaged_file_is_an_error_not_an_empty_store(self):
+        if not isinstance(self.store, JsonFileStore):
+            self.skipTest("corruption of the legacy JSON file")
         self.create()
         self.store.path.write_text("{ not json")
         with self.assertRaises(StoreError):
@@ -405,21 +409,21 @@ class Store(Base):
 
     def test_an_exception_inside_a_transaction_writes_nothing(self):
         self.create()
-        before = self.store.path.read_bytes()
+        before = self.store.snapshot()
         with self.assertRaises(RuntimeError):
             with self.store.transaction() as state:
                 state["matches"]["m1"]["status"] = "completed"
                 raise RuntimeError("boom")
-        self.assertEqual(self.store.path.read_bytes(), before)
+        self.assertEqual(self.store.snapshot(), before)
         self.assertEqual(self.match()["status"], "scheduled")
 
     def test_state_survives_a_new_store_object(self):
         self.create()
         self.run_job([PLATFORM, NORMAL_A])
-        again = JsonFileStore(self.store.path)
+        again = match_store(self.root / "state.json")
         self.assertEqual(len(O.get_match(again, "m1")["attempts"]), 2)
         self.assertEqual(O.get_match(again, "m1")["status"], "completed")
-        self.assertEqual([f.name for f in self.store.path.parent.iterdir() if f.suffix == ".tmp"], [])
+        self.assertEqual([f.name for f in self.root.iterdir() if f.suffix == ".tmp"], [])
 
 
 class HostLock(unittest.TestCase):
@@ -446,7 +450,7 @@ class RealMatches(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         self.root = Path(self._tmp.name)
-        self.store = JsonFileStore(self.root / "state.json")
+        self.store = match_store(self.root / "state.json")
         self.tests_bots = Path(L.__file__).resolve().parent / "tests" / "bots"
         # one folder per submission version, as the orchestrator expects
         self.bots = self.root / "bots"

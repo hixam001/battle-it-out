@@ -97,7 +97,8 @@ class Enqueue(Base):
         c = self.take()
         self.assertNotIn(c.token, json.dumps(J.list_jobs(self.q)))
         self.assertNotIn(c.token, json.dumps(self.job(c.job_id)))
-        self.assertIn(c.token, self.q.store.path.read_text())     # but it is stored, to be checked on the way back
+        stored = self.q.store.snapshot()["jobs"][c.job_id]
+        self.assertEqual(stored["claim"]["token"], c.token)
 
 
 class Claim(Base):
@@ -298,6 +299,8 @@ class Operate(Base):
         self.assertEqual(J.stats(self.q), {"queued": 1, "running": 0, "done": 0, "dead": 1, "open_incidents": 1})
 
     def test_a_damaged_queue_file_is_not_an_empty_queue(self):
+        if not isinstance(self.q.store, J.QueueStore):
+            self.skipTest("corruption of the legacy JSON file")
         self.check()
         self.q.store.path.write_text("{ not json")
         with self.assertRaises(StoreError):

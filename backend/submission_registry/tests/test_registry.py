@@ -231,6 +231,8 @@ class Upload(Base):
         self.assertEqual((errs, sorted(out)), ([], list(range(1, 9))))
 
     def test_a_damaged_state_file_is_never_treated_as_empty(self):
+        if not isinstance(self.reg.store, R.RegistryStore):
+            self.skipTest("corruption of the legacy JSON file")
         self.up()
         (self.dir / "registry.json").write_text("{not json")
         with self.assertRaises(StoreError):

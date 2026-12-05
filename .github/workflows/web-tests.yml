@@ -84,6 +84,8 @@ jobs:
           "$python" "$manage" check
           "$python" "$manage" makemigrations --check --dry-run
           "$python" "$manage" test "${test_modules[@]}" --noinput
+      - name: Run service library suites against PostgreSQL
+        run: backend/.venvs/web/bin/python backend/webapp/manage.py test backend.webapp.postgres_library_suite --noinput
       - name: Run Playwright on disposable local services
         run: |
           python=backend/.venvs/web/bin/python

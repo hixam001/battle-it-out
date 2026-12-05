@@ -402,9 +402,9 @@ class ServiceWiring(unittest.TestCase):
                 SV.main(["--data-dir", str(self.dir), *argv, "run", "--once"])
             self.assertEqual(fake.call_args.kwargs["notify"], want)
 
-    def test_the_hook_writes_to_notifications_json_for_the_roster_in_the_data_dir(self):
+    def test_the_hook_writes_to_the_configured_notification_store_for_the_roster(self):
         from backend.work_queue import service as SV
-        from backend.match_orchestrator.store import JsonFileStore
+        from backend.match_orchestrator.match_store import match_store
         clock = Clock(DEADLINE - 100_000)
         treg = T.Tournaments.at(self.dir / "tournaments.json")
         T.create(treg, TS.ORG, "t1", "Cup", "", DEADLINE - 50_000, DEADLINE, idempotency_key="k", now=clock)
@@ -421,7 +421,7 @@ class ServiceWiring(unittest.TestCase):
                  deadline_at=DEADLINE, now=clock)
         claim = R.claim_check(reg, "ta-v1", now=clock)
         R.record_verdict(reg, claim, verdict(BOT), now=clock)
-        on_decided, on_round = SV.notification_hooks(self.dir, reg, JsonFileStore(self.dir / "matches.json"))
+        on_decided, on_round = SV.notification_hooks(self.dir, reg, match_store(self.dir / "matches.json"))
         on_decided("ta-v1")
         feed = N.list_notifications(N.Notifications.at(self.dir / "notifications.json"),
                                     R.Actor("user-ta", "participant"))["items"]

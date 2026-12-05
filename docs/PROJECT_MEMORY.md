@@ -22,10 +22,16 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-403 / CN-178 adds a repeatable PostgreSQL run of the service libraries,
+  with all eight adapters and fresh migrated state for each case. The ordinary
+  file-backed suite still runs the legacy corruption and file-restore cases.
+  On PostgreSQL 18.7 and Python 3.15.2, 603 library cases and 28 separate
+  storage and recovery cases passed. The native integration option is documented.
 - BIO-206 / CN-177 limits Django request, CSRF and development server output
   to service metadata and records new email delivery exceptions by type. Raw
   worker artifacts, historical delivery records and deployed log configuration
-  still need restricted access and retention verification.
+  still need restricted access and retention verification. PR #189 merged into
+  `main` at `b4e5cb4` after the Python matrix, web/browser and engine smoke checks.
 - BIO-306 / CN-176 adds `decided_by` to each game of a series read: a fixed
   code mapped from the engine's six exact reason lines, `null` for anything
   else. The engine console has no numeric scores; those live only in the replay.
@@ -63,7 +69,7 @@ remaining backlog after every task.
 - BIO-403 verification on `889c9da`: registration, deletion, team lifecycle and
   the other features of this run also pass with all eight PostgreSQL stores (41
   browser cases, the acceptance tournament and 59 per-test web cases). No defect
-  was found. Library-suite parity on PostgreSQL remains open.
+  was found. The subsequent library-suite run is tracked in CN-178.
 - **Checkpoint 2026-12-02 (third):** PRs #180–#185 (CN-168 to CN-174) merged
   into `main` at `fa0b33d`, with no open PRs. On that tree, with integration on:
   274 Django tests and 842 backend unit cases on Python 3.15.2 with no skips,
@@ -658,7 +664,8 @@ configuration remain BIO-804 work.
    CN-132 brings the eight migrated stores together with PostgreSQL match,
    bracket and series state. CN-137 uses repeatable-read transactions
    for snapshots of the configured PostgreSQL record stores. Production
-   cutover and full relational normalization remain open.
+   cutover and full relational normalization remain open. CN-178 exercises the
+   existing library contracts with all eight PostgreSQL adapters in web CI.
    CN-026's full administration
    proposal remains open. CN-141 adds public roster registration and token
    verification with an optional sender hook, and CN-172 password reset;
@@ -856,9 +863,10 @@ On 2026-12-01 the owner approved every recommended decision (CN-154). What it
 asked to build is built: captainless deletion (DEC-07), permanent tournament
 deletion (CN-150 D1–D4), CN-026 role administration with one role per account,
 a replay text review and automated WCAG 2.2 AA checks. Manual accessibility
-review remains. Local work not waiting on the owner: numeric engine totals (SRD-028, only
-in the replay; CN-176 added the decision reason) and library suites on PostgreSQL
-stores (BIO-403). CN-177 completed the focused source review of service logging.
+review remains. Local work not waiting on the owner includes numeric engine counts
+(SRD-028, from the engine's final round; CN-176 added the decision reason).
+CN-177 completed the focused source review of service logging. CN-178 adds
+library suites on PostgreSQL stores (BIO-403).
 List paging was finished in CN-175. CN-168 closes house bots. CN-169 takes the
 remaining decisions on the assistant's recommendation, now built: the
 qualification draw (CN-173), the source code link (CN-171) and password reset

@@ -2162,6 +2162,9 @@ list behind CN-154.
 - **Not done:** numeric point, robot and cheese totals. They would need the
   replay file parsed, with the replay's schema pinned to the engine version, and
   would be unavailable once an archive removes the replay. SRD-028 stays PARTIAL.
+- Checks: 4 new library cases and two new web assertions (277 Django cases, 1
+  skipped acceptance) and one new browser assertion (52 Playwright cases);
+  846 backend unit cases (50 skipped).
 
 ## CN-177 — Limit private data in service logs (2026-12-05)
 
@@ -2179,6 +2182,18 @@ list behind CN-154.
   covers application-owned logs and the notification outbox. BIO-NFR-10 remains
   PARTIAL pending deployed logging and retention verification, including
   private worker artifacts and pre-existing delivery records.
-- Checks: 4 new library cases and two new web assertions (277 Django cases, 1
-  skipped acceptance) and one new browser assertion (52 Playwright cases);
-  846 backend unit cases (50 skipped).
+
+## CN-178 — Run service library suites on PostgreSQL (2026-12-05)
+
+- **BIO-403:** Web CI runs the existing service library suites against all eight
+  PostgreSQL adapters. The test runner uses Django's disposable migrated database
+  and seeds fresh state through the import commands for every case. Fixture
+  constructors use the service's configured factories. Legacy JSON damage and
+  file-restore tests stay in the regular file-backed run.
+- The first PostgreSQL run exposed a test reading the receipt file directly.
+  It now uses the shared `delivered()` interface. The subsequent PostgreSQL
+  18.7 run on Python 3.15.2 passed 603 cases out of 628, with 16 engine or
+  integration cases and nine legacy-file cases skipped. The 28 additional
+  adapter tests for concurrent writes, interrupted operations and recovery passed.
+- Production cutover and further schema normalization remain open. Requirement
+  counts stay at 35 DONE, 55 PARTIAL and 1 TODO.

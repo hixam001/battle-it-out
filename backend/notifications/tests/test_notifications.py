@@ -518,13 +518,13 @@ class DeliveryTests(Base):
         self.assertEqual(self.feed(user("ghost"))["items"][0]["email_status"], "no_address")
 
     def test_unusable_address_ends_without_calling_the_provider(self):
-        self.notify(users=["u1"])
-        for bad in ("not an email", "a@b", "x\r\nBcc: evil@x.com@y.com", ""):
-            self.setUp()
-            self.notify(users=["u1"])
-            N.deliver_emails(self.c, self.provider, lambda u, b=bad: b, now=self.clock)
-            self.assertEqual(self.provider.calls, 0, bad)
-            self.assertEqual(self.feed()["items"][0]["email_status"], "no_address", bad)
+        for i, bad in enumerate(("not an email", "a@b", "x\r\nBcc: evil@x.com@y.com", "")):
+            with self.subTest(address=bad):
+                recipient = f"u{i}"
+                self.notify(users=[recipient])
+                N.deliver_emails(self.c, self.provider, lambda u, b=bad: b, now=self.clock)
+                self.assertEqual(self.provider.calls, 0)
+                self.assertEqual(self.feed(user(recipient))["items"][0]["email_status"], "no_address")
 
     def test_address_lookup_failure_is_retried(self):
         self.notify(users=["u1"])
@@ -715,6 +715,8 @@ class PurgeTests(Base):
 
 class StoreTests(Base):
     def test_damaged_file_is_refused_not_emptied(self):
+        if not isinstance(self.c.store, N.NotificationStore):
+            self.skipTest("corruption of the legacy JSON file")
         self.notify()
         (self.dir / "notifications.json").write_text("{not json")
         with self.assertRaises(StoreError):
@@ -724,6 +726,8 @@ class StoreTests(Base):
         self.assertEqual((self.dir / "notifications.json").read_text(), "{not json")
 
     def test_unknown_layout_is_refused(self):
+        if not isinstance(self.c.store, N.NotificationStore):
+            self.skipTest("unknown legacy JSON file layout")
         (self.dir / "notifications.json").write_text(json.dumps({"schema": 1, "notifications": []}))
         with self.assertRaises(StoreError):
             self.feed()
