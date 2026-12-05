@@ -216,6 +216,7 @@ Canonical paths use a trailing slash, except the CSV export.
 | GET/POST | `/tournaments/{id}/disputes/` | Team-private dispute list/create tied to a real match |
 | GET/POST | `/tournaments/{id}/disputes/{uuid}/` | Team/staff comments and review transitions with optimistic revision |
 | GET | `/tournaments/{id}/dispute-notices/` | Up to three recent filings for staff or own-team review updates for participants |
+| GET | `/staff/notifications/` | Paged read-only dispute filings and Organizer approval decisions under current staff scope |
 | GET | `/admin/operations/` | Admin-only counts, safe incident metadata, dead jobs, recent feature audit events and unfinished account deletion requests |
 | POST | `/admin/operations/matches/{id}/resume/` | Admin confirms a paused game incident and queues its round for another attempt |
 | POST | `/admin/operations/jobs/{id}/revive/` | Admin confirms a dead job incident and returns the same job to the queue |

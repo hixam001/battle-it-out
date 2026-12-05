@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { api, listAll, setCsrfToken } from "./api";
-import { AccountSettings, DisputeNotices, Inbox, TournamentNotices } from "./notifications";
+import { AccountSettings, DisputeNotices, Inbox, StaffNotices, TournamentNotices } from "./notifications";
 import { Submissions, Team } from "./participant";
 import { BracketResults, MatchResult, Replay } from "./results";
 import { Approvals } from "./approvals";
@@ -401,6 +401,7 @@ function Landing({ open, sourceUrl }: { open: () => void; sourceUrl: string | nu
 const consoleLinks = [
   { page: "dashboard", href: "/dashboard", label: "Dashboard", icon: "⌂" },
   { page: "notifications", href: "/notifications", label: "Notifications", icon: "◈" },
+  { page: "staff-notifications", href: "/staff/notifications", label: "Staff notices", icon: "◈" },
   { page: "account-settings", href: "/account/settings", label: "Account settings", icon: "⚙" },
   { page: "live", href: "/#console", label: "Match room", icon: "◉" },
   { page: "bracket", href: "/bracket", label: "Bracket & results", icon: "▦" },
@@ -712,11 +713,12 @@ function Console({ user, route, navigate, logout, sourceUrl }: {
   }, [activeSection, loading, role]);
   const staffSettingsPath = adminManagement ? adminTournamentSettings : organizerTournamentPath;
   const staffTournament = (organizerPage || adminManagement) ? cups.find((record) => record.id === id) : undefined;
-  const showTournament = !organizerPage && !adminManagement && !["notifications", "account-settings", "operations", "approvals",
+  const showTournament = !organizerPage && !adminManagement && !["notifications", "staff-notifications", "account-settings", "operations", "approvals",
     "audit", "accounts", "match", "replay", "match-logs"].includes(page);
   const canOpen = (target: ConsolePage) => {
     if (target.startsWith("admin-") || ["operations", "accounts", "approvals", "audit", "deadlines", "invitations"].includes(target)) return user.admin;
     if (target === "announce") return user.admin || role === "organizer" || loading;
+    if (target === "staff-notifications") return user.admin || role === "organizer" || loading;
     if (target.startsWith("organizer")) {
       return role === "organizer" || (loading && !user.admin);
     }
@@ -738,7 +740,7 @@ function Console({ user, route, navigate, logout, sourceUrl }: {
         {/* The narrow-screen menu scrolls sideways; a browser may leave a partly visible link where it is. */}
         <nav aria-label="Console" ref={consoleNav} onFocus={(event) =>
           event.target.scrollIntoView({ block: "nearest", inline: "nearest" })}>
-          {consoleLinks.filter((link) => canOpen(link.page) && (!loading || !["notifications", "account-settings", "team", "organizer", "announce"].includes(link.page))).map((link) => (
+          {consoleLinks.filter((link) => canOpen(link.page) && (!loading || !["notifications", "staff-notifications", "account-settings", "team", "organizer", "announce"].includes(link.page))).map((link) => (
             <a key={link.page} href={link.href}
               aria-current={page === link.page ? "page" : activeSection === link.page ? "location" : undefined}
               onClick={(event) => {
@@ -803,12 +805,15 @@ function Console({ user, route, navigate, logout, sourceUrl }: {
               : page === "announce" ? "Tournament staff access is required to post announcements."
               : page === "team" ? "My team is available to participant accounts."
               : page === "account-settings" ? "Account settings are available to linked participant accounts."
+              : page === "staff-notifications" ? "Tournament staff access is required to view staff notices."
               : "Notifications are available to linked participant accounts."}</p>
             <a href="/dashboard">Open Dashboard</a>
           </section>
         ) : page === "notifications" ? (
           loading ? <p role="status">Checking notification access…</p> :
             <Inbox tournaments={new Map(cups.map((item) => [item.id, item.name]))} />
+        ) : page === "staff-notifications" ? (
+          loading ? <p role="status">Checking staff access…</p> : <StaffNotices />
         ) : page === "account-settings" ? (
           loading ? <p role="status">Checking account access…</p> : <AccountSettings />
         ) : page === "operations" ? (

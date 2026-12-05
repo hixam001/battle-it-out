@@ -3225,3 +3225,17 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   native opt-in skip. The frontend build and focused Chromium scenario passed.
   Coverage is 56 DONE, 34 PARTIAL and 1 TODO. The complete backlog is in
   project memory. Next is a scoped staff inbox for existing staff notices.
+
+### 2026-12-06 — BIO-607 Add scoped staff notices inbox
+
+- Started from `origin/main` at `78cfa2c` after PR #204 passed all four
+  hosted checks and merged.
+- `staff_notifications.py` reads committed dispute filings and creating
+  Organizer decisions within current role and assignment scope. The
+  React console links to the existing dispute and tournament views.
+  The read-only feed uses the existing sources for staff notices.
+- All 54 focused Django cases passed. The full PostgreSQL web suite
+  passed 290 cases with one native opt-in skip. The frontend build and
+  focused Chromium scenarios passed. Coverage is 56 DONE, 34 PARTIAL and
+  1 TODO. The complete backlog is in project memory. Next is the private
+  live board's numeric trap overlay and keyboard inspection.

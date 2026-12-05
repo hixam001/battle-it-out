@@ -907,8 +907,12 @@ textarea {
   background: #f8f7fe;
   border-inline-start-color: #6553a0;
 }
+.notice-item h2,
 .notice-item h3 {
   margin: 0.35rem 0;
+}
+.notice-item h2 {
+  font-size: 1.05rem;
 }
 .notice-item p {
   margin: 0.35rem 0 0;

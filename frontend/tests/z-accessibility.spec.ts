@@ -218,6 +218,7 @@ const ROUTES: Record<string, string[]> = {
     "/matches/{match}/logs",
   ],
   organizer: [
+    "/staff/notifications",
     "/organizer", "/organizer/tournaments/new", "/organizer/tournaments/organizer-draft",
     "/organizer/tournaments/roster-fixture/roster", "/organizer/tournaments/round-fixture/rounds",
     "/organizer/tournaments/tie-fixture/rounds", "/organizer/tournaments/tie-open-fixture/rounds",
@@ -225,6 +226,7 @@ const ROUTES: Record<string, string[]> = {
     "/announcements/new",
   ],
   admin: [
+    "/staff/notifications",
     "/admin", "/admin/accounts", "/admin/approvals", "/admin/audit", "/admin/manage-tournaments", "/admin/manage-tournaments/new",
     "/admin/manage-tournaments/roster-fixture/settings", "/admin/manage-tournaments/roster-fixture/roster",
     "/admin/manage-tournaments/roster-fixture/teams", "/admin/manage-tournaments/roster-fixture/audit",
