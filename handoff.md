@@ -3066,3 +3066,20 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   legal terms and engine permission, branding and launch approvals. The pinned
   engine supplies final robot and cheese reserve counts. Raw points require
   upstream engine support.
+
+### 2026-12-05 — BIO-606 Purge worker replay copies at archive
+
+- Started from `origin/main` at `5af4de1`. The archive previously swept the
+  shared replay vault and left native replays in the worker attempts.
+- Updated `replays.py` and the configured service vault to resolve the
+  tournament's official matches and remove worker replay copies. The archive
+  receipt waits for both sweeps. Maintenance handles worker-only restored
+  copies and records cleanup failures for retry.
+- The Python 3.15.2 backend run found 849 cases with 50 expected opt-in skips.
+  The HTTP regressions exercise archive, failure recovery, replay access and
+  retained match logs on disposable PostgreSQL. The native tournament check
+  verifies the original worker replay bytes are gone before maintenance runs.
+- SRD-070 is DONE. Coverage is 36 DONE, 54 PARTIAL and 1 TODO. The full
+  backlog remains in project memory. Next local completion work includes the
+  registration deadline acceptance and verification-link resend. Deployed
+  scheduling and backup policies still depend on the target environment.

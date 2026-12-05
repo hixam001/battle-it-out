@@ -17,11 +17,11 @@ It does **not** provide: users, roles, tournaments, brackets, byes, house bots, 
 
 | Status | Count | Meaning |
 |---|---|---|
-| DONE | 35 | built and tested here (library or tool level), nothing material missing |
-| PARTIAL | 55 | built in part; the gap column says what is still ours to develop |
+| DONE | 36 | built and tested here (library or tool level), nothing material missing |
+| PARTIAL | 54 | built in part; the gap column says what is still ours to develop |
 | TODO | 1 | not built; no code exists |
 | DEFERRED | 0 | No whole requirement remains deferred; owner activated BIO-REQ-19–23 (CN-028) |
-| **Total** | **91** | 89 requirements are not wholly provided by Battlecode, so they are ours; 57 of the 91 still need development work |
+| **Total** | **91** | 54 partial and one TODO requirement remain open |
 
 Reading this honestly: the execution libraries and configured service processes exist. CN-028 adds a Django/PostgreSQL feature API, session/scope adapter and React landing/feature console. Many core endpoints, the legacy-store migration, deletion lifecycle, full website/replay flows and production deployment remain open. The five former P2 features are active partial implementations, not five completed launch features. 'DONE' does not mean accepted by the owner or reviewed independently.
 
@@ -86,7 +86,7 @@ Battlecode column: `Provides` we reuse it; `Partly` it does something related th
 | SRD-067 | Captaincy transfers on captain deletion | None | **DONE** | Captaincy passes to the lowest-numbered verified member; with none the team is left captainless or inactive (CN-146/155) | No deployed schedule for executing deletions |
 | SRD-068 | Team deletion after archive; Admin-only restore | None | **DONE** | Archived-only soft delete and Admin restore in the roster library, API and staff screen, with confirmation, reason and audit (CN-145) | Bot file retention at team deletion is `[DECIDE]`; files are retained |
 | SRD-069 | Permanent tournament deletion, Admin only, audit kept | None | **DONE** | Admin preview, confirmed deletion API and screen with retained audit, source and file removal and a finishing command (CN-158/159) | Backup retention (CN-150 D5) is open; check output written before CN-158 is not removed |
-| SRD-070 | Archive deletes replays, keeps results and history | None (engine only writes the replay file) | **PARTIAL** | Serialized purge and staff receipts (CN-012/027/035/066); browser `410` and unchanged results (CN-074); restored-file cleanup and continued maintenance across concurrent archive (CN-079/082/084). Concurrent collectors preserve the first committed replay and its metadata (CN-129). PostgreSQL indexing preserves archive and purge state, including when an archived artifact is restored (CN-131) | Production schedule, worker-output retention, vault backups and target-host restore drill |
+| SRD-070 | Archive deletes replays, keeps results and history | None (engine only writes the replay file) | **DONE** | Scoped archive and serialized purge cover the shared vault and private worker copies, including restored copies (CN-012/035/079/084/129/131/182). Results, brackets, standings and match logs survive. HTTP and native tournament checks verify the result and replay access | Deployed scheduling and backup policies remain tracked under BIO-606 and BIO-803 |
 | BIO-REQ-01 | Audit the Battlecode repository and scaffold | None | **DONE** | Docs, handoff, scaffold findings | - |
 | BIO-REQ-02 | Reproducible scaffold compatible with the Python target | Partly | **PARTIAL** | See SRD-002, SRD-003 | See SRD-002 |
 | BIO-REQ-03 | Execute a single-file Python bot with the engine | Provides (official runner) | **DONE** | Launcher over `runner_entry.py` | - |

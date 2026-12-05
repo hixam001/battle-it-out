@@ -629,9 +629,11 @@ state or exhausted audit capacity returns `409` before vault changes.
 The archive transition is recorded once. `200` with `replays_deleted:false`
 means archive succeeded and the on-disk purge needs retry. The archive blocks
 vault access in either case. Maintenance retries interrupted/failed purges;
-another confirmed request verifies the folder again without duplicating the
-archive event. This response describes the shared replay vault. Worker output,
-backups and production storage follow their retention workflows.
+another confirmed request verifies the purge again without duplicating the
+archive event. The purge covers the shared vault and native replay files in
+the private worker directories of the tournament's official match attempts
+(CN-182). Maintenance also sweeps worker copies restored from backup. Match
+logs and backups follow their own retention policies.
 
 ### GET `/tournaments/{id}/deletion-preview/`
 

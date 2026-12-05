@@ -22,6 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-606 / CN-182 completes SRD-070. Archive deletes copies in the shared
+  vault and configured worker match-attempt directories. Maintenance catches
+  worker-only restored copies. Coverage is 36 DONE, 54 PARTIAL and 1 TODO.
 - **Checkpoint 2026-12-05:** Verified Claude's last PR #188 was merged, then
   merged PRs #189–#193 to `main`. The application checkpoint is `3186fb9`.
   The retention PR passed the four-version unit matrix, 279 Django tests
@@ -853,7 +856,8 @@ configuration remain BIO-804 work.
    source, replay and attempt log access after restoring.
    CN-084 covers continued maintenance through a concurrent archive. CN-105
    verifies archive purge while the map catalogue is unavailable.
-   Production retention of worker-side artifacts, raw native
+   CN-182 includes official worker replay copies in archive and restoration
+   sweeps. Production retention of other worker-side artifacts, raw native
    indicator text review and browser playback remain open.
 8. **Website and launch:** remaining account screens,
    incident controls, browser replay playback and remaining

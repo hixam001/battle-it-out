@@ -215,8 +215,11 @@ class TournamentAcceptance(TestCase):
         self.assertEqual(analytics['totals']['platform_failures'], 0)
 
         # FLOW-08: archive removes replays and keeps the results.
+        worker_replays = list((self.data / 'out' / 'matches').glob('*/*/*.bc26'))
+        self.assertTrue(worker_replays)
         archived = organizer.post(root + 'archive/', {'confirm': True})
         self.assertEqual(archived, {'status': 'archived', 'replays_deleted': True})
+        self.assertTrue(all(not path.exists() for path in worker_replays))
         self.service('maintenance')
         player.get(f'matches/{match_id}/replay/', 410)
         player.get(root + 'live/', 410)
