@@ -136,6 +136,12 @@ test("sign-in, registration and verification states pass the automated checks", 
   await page.goto("/verify-email");
   await expect(page.getByRole("heading", { name: "Open your link." })).toBeVisible();
   await scan(page, "verification without a link");
+  await page.getByRole("link", { name: "request a new verification link" }).click();
+  await scan(page, "verification resend request");
+  await page.getByLabel("Official email").fill(email);
+  await page.getByRole("button", { name: "Request a verification link" }).click();
+  await expect(page.getByRole("heading", { name: "Ask your Organizer." })).toBeFocused();
+  await scan(page, "verification resend requested");
   await page.goto("/verify-email#token=not-a-token");
   await scan(page, "verification");
   await password.fill("accessible-signup-passphrase");
@@ -290,7 +296,7 @@ test("every console route can be walked with the keyboard", async ({ page }) => 
   const bracket = await (await page.request.get("/api/v1/tournaments/cup/bracket/")).json();
   const match = bracket.bracket.rounds[0].matches[0].series.games[0].match_id;
   const pages: [string, string][] = [["", "/"], ["", "/login"], ["", "/register"], ["", "/verify-email#token=fixture"],
-    ["", "/reset-password"], ["", "/reset-password#token=fixture"],
+    ["", "/reset-password"], ["", "/reset-password#token=fixture"], ["", "/resend-verification"],
     ...Object.entries(ROUTES).flatMap(([user, paths]) => paths.map((path): [string, string] => [user, path]))];
   for (const [width, height] of [[390, 844], [1280, 720]]) {
     await page.setViewportSize({ width, height });

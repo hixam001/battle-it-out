@@ -16,7 +16,7 @@ import { StaffTeams } from "./staff-teams";
 import { Operations } from "./operations";
 import { OrganizerAssignments } from "./organizer-assignments";
 import { MatchLogs } from "./match-logs";
-import { Register, ResetPassword, VerifyEmail } from "./account";
+import { Register, ResendVerification, ResetPassword, VerifyEmail } from "./account";
 import { Mark } from "./mark";
 import { AccountRoles } from "./account-roles";
 import "./style.css";
@@ -517,6 +517,7 @@ function App() {
   const publicPath = address.split("#")[0].replace(/\/$/, "");
   if (publicPath === "/register") return <Register />;
   if (publicPath === "/verify-email") return <VerifyEmail key={address} />;
+  if (publicPath === "/resend-verification") return <ResendVerification key={address} />;
   if (publicPath === "/reset-password") return <ResetPassword key={address} />;
   if (!route)
     return (
@@ -641,8 +642,8 @@ function Login({ done, back }: { done: (u: User) => void; back: () => void }) {
         </form>
         <p>
           Have an invitation code? <a href="/register">Register</a>.{" "}
-          <a href="/reset-password">Forgot your password?</a> For other account
-          help, contact your tournament Organizer.
+          <a href="/reset-password">Forgot your password?</a>{" "}
+          <a href="/resend-verification">Need a verification link?</a>
         </p>
       </div>
     </main>

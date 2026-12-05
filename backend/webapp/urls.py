@@ -26,6 +26,7 @@ urlpatterns = [
     path('api/v1/auth/logout/', V.logout_view),
     path('api/v1/auth/register/', accounts.register),
     path('api/v1/auth/verify-email/', accounts.verify_email),
+    path('api/v1/auth/verify-email/resend/', accounts.resend_verification),
     path('api/v1/auth/password-reset/', recovery.request_reset),
     path('api/v1/auth/password-reset/confirm/', recovery.confirm_reset),
     path('api/v1/me/', V.profile),

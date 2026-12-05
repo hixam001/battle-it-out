@@ -6,17 +6,19 @@ from datetime import UTC, datetime
 from unittest import mock
 
 from django.contrib.auth import get_user_model
+from django.core import signing
 from django.core.management import CommandError, call_command
 from django.test import Client, TestCase, override_settings
 
 from backend.registration import registration as G
 from backend.tournaments import tournaments as T
-from . import accounts, delivery
+from . import accounts, attempts, delivery
 from . import tests as fixtures
 from .models import AccountVerification, AuditEvent, Identity
 
 REGISTER = '/api/v1/auth/register/'
 VERIFY = '/api/v1/auth/verify-email/'
+RESEND = '/api/v1/auth/verify-email/resend/'
 EMAIL = 'new@uni.edu'
 PASSWORD = 'chosen-fixture-passphrase'
 SENT = []
@@ -84,6 +86,69 @@ class RegistrationHelpers(TestCase):
 
 @override_settings(BIO_VERIFICATION_SENDER=__name__ + '.record_sender')
 class RegistrationAPI(RegistrationHelpers):
+    def test_resend_recovers_an_expired_link_and_keeps_the_registration_password(self):
+        self.assertEqual(self.register().status_code, 201)
+        user = self.users().get()
+        timestamp = signing.b62_encode(int(datetime.now(UTC).timestamp()) - accounts.TOKEN_MAX_AGE - 60)
+        with mock.patch.object(signing.TimestampSigner, 'timestamp', return_value=timestamp):
+            expired = accounts.verification_token(user)
+        failure = self.verify(expired)
+        self.assertEqual((failure.status_code, failure.json()['error']['code']), (410, 'VERIFICATION_EXPIRED'))
+        SENT.clear()
+
+        requested = self.post(RESEND, {'email': EMAIL.upper()})
+        unrelated = self.post(RESEND, {'email': 'no-claim@uni.edu'})
+        self.assertEqual(requested.status_code, 202)
+        self.assertEqual(unrelated.status_code, 202)
+        self.assertEqual(requested.json(), unrelated.json())
+        self.assertEqual(requested.json(), {'status': 'requested', 'delivery': 'queued'})
+        message, = SENT
+        self.assertEqual((message['email'], message['expires_in']), (EMAIL, accounts.TOKEN_MAX_AGE))
+        self.assertEqual(self.verify(message['token'], password='wrong').status_code, 400)
+        self.assertFalse(self.users().get().is_active)
+        self.assertEqual(self.verify(message['token']).status_code, 200)
+        self.assertEqual(self.login()[1].status_code, 200)
+
+        verified = self.post(RESEND, {'email': EMAIL})
+        self.assertEqual(verified.json(), requested.json())
+        self.assertEqual(len(SENT), 1)
+
+    def test_resend_has_its_own_limits_and_requires_csrf(self):
+        self.assertEqual(self.register().status_code, 201)
+        self.assertEqual(self.post(RESEND, {'email': EMAIL}, csrf=False).status_code, 403)
+        self.assertEqual(self.post(RESEND, {'email': 'invalid'}).status_code, 400)
+        SENT.clear()
+        for _ in range(attempts.LINK_PER_ADDRESS):
+            self.assertEqual(self.post(RESEND, {'email': EMAIL}).status_code, 202)
+        self.assertEqual(self.post(RESEND, {'email': EMAIL.upper()}).status_code, 429)
+        for index in range(attempts.LINK_PER_SOURCE - attempts.LINK_PER_ADDRESS):
+            self.assertEqual(self.post(RESEND, {'email': f'no-claim{index}@uni.edu'}).status_code, 202)
+        self.assertEqual(self.post(RESEND, {'email': 'another-source-limit@uni.edu'}).status_code, 429)
+        self.assertEqual(len(SENT), attempts.LINK_PER_ADDRESS)
+        self.assertEqual(self.post('/api/v1/auth/password-reset/', {'email': EMAIL}).status_code, 202)
+
+    def test_resend_needs_a_pending_roster_link_and_keeps_provider_failures_private(self):
+        self.assertEqual(self.register().status_code, 201)
+        user = self.users().get()
+        identity = Identity.objects.get(user=user)
+        with override_settings(BIO_VERIFICATION_SENDER=''):
+            for email in (EMAIL, 'no-claim@uni.edu'):
+                response = self.post(RESEND, {'email': email})
+                self.assertEqual((response.status_code, response.json()),
+                                 (202, {'status': 'requested', 'delivery': 'unavailable'}))
+        with override_settings(BIO_VERIFICATION_SENDER=__name__ + '.broken_sender'):
+            with self.assertLogs(delivery.__name__, level='WARNING') as logged:
+                response = self.post(RESEND, {'email': EMAIL})
+            self.assertEqual((response.status_code, response.json()),
+                             (202, {'status': 'requested', 'delivery': 'queued'}))
+            self.assertNotIn(EMAIL, str(logged.output))
+
+        identity.roster_user_id = None
+        identity.save(update_fields=['roster_user_id'])
+        SENT.clear()
+        self.assertEqual(self.post(RESEND, {'email': EMAIL}).status_code, 202)
+        self.assertEqual(SENT, [])
+
     def test_public_registration_across_expiry_extension_and_final_cutoff(self):
         admin = Client(enforce_csrf_checks=True)
         admin.force_login(self.admin)

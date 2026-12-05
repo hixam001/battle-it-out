@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-"""The PostgreSQL attempt limiter of sign-in, registration and password reset. Only digests are stored."""
+"""PostgreSQL limits for sign-in, registration and account email requests. Only digests are stored."""
 import hashlib
 from datetime import timedelta
 
@@ -10,6 +10,8 @@ from .models import LoginAttempt
 
 WINDOW = timedelta(minutes=15)
 LIMIT = 10
+LINK_PER_ADDRESS = 3
+LINK_PER_SOURCE = 10
 
 
 def digest(value):
@@ -42,6 +44,18 @@ def limited(items):
 
 def failed(items):
     LoginAttempt.objects.bulk_create([LoginAttempt(key=key) for key in items])
+
+
+def record_link_request(request, email, purpose):
+    """Check and count a link request inside the caller's transaction, before account lookup."""
+    source = digest(purpose + '-source\0' + request.META.get('REMOTE_ADDR', ''))
+    address = digest(purpose + '-address\0' + email)
+    items = sorted((source, address))
+    lock(items)
+    if count(source) >= LINK_PER_SOURCE or count(address) >= LINK_PER_ADDRESS:
+        return False
+    failed(items)
+    return True
 
 
 def forget(account):

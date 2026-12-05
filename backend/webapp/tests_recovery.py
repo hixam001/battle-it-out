@@ -135,13 +135,13 @@ class PasswordReset(base.RegistrationHelpers):
 
     def test_requests_are_limited_per_address_and_source_without_touching_sign_in(self):
         self.active()
-        for _ in range(recovery.PER_ADDRESS):
+        for _ in range(attempts.LINK_PER_ADDRESS):
             self.assertEqual(self.ask().status_code, 202)
         self.assertEqual(self.ask().status_code, 429)
-        for number in range(recovery.PER_SOURCE - recovery.PER_ADDRESS):
+        for number in range(attempts.LINK_PER_SOURCE - attempts.LINK_PER_ADDRESS):
             self.assertEqual(self.ask(email=f'other{number}@uni.edu').status_code, 202)
         self.assertEqual(self.ask(email='last@uni.edu').status_code, 429)
-        self.assertEqual(len(RESETS), recovery.PER_ADDRESS)
+        self.assertEqual(len(RESETS), attempts.LINK_PER_ADDRESS)
         self.assertEqual(self.login()[1].status_code, 200)
 
     def test_a_reset_lifts_the_sign_in_lock_of_that_account(self):

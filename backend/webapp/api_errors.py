@@ -51,9 +51,10 @@ def error_body(status, body, request_id):
             message = error['message'][:1000]
         if isinstance(error.get('details'), dict):
             details = error['details']
-        # 422 is otherwise a rejected bot; registration names its own refusal.
         if status == 422 and error.get('code') == 'ROSTER_MISMATCH':
             code = 'ROSTER_MISMATCH'
+        if status == 410 and error.get('code') == 'VERIFICATION_EXPIRED':
+            code = 'VERIFICATION_EXPIRED'
     if message.startswith('CSRF Failed:'):
         message = 'CSRF verification failed. Refresh the page and try again.'
         details = {}

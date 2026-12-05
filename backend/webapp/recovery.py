@@ -22,14 +22,10 @@ from django.views.decorators.http import require_http_methods
 from backend.registration import registration as G
 from . import accounts, attempts
 from . import domain as D
-from .delivery import hand_over
 from .models import AccountVerification, AuditEvent, Identity
 
 TOKEN_MAX_AGE = 60 * 60
 TOKEN_SALT = 'bio.reset-password'
-# Requests in one limiter window.
-PER_ADDRESS = 3
-PER_SOURCE = 10
 INVALID = 'This reset link is not valid.'
 
 
@@ -54,35 +50,12 @@ def reset_token(user):
     return signing.dumps({'u': user.pk, 'p': accounts.password_stamp(user)}, salt=TOKEN_SALT)
 
 
-@sensitive_variables()
 @csrf_protect
 @require_http_methods(['POST'])
 def request_reset(request):
-    body, error = accounts.body_of(request, {'email': G.MAX_EMAIL})
-    if error:
-        return error
-    try:
-        email = G.normalize_email(body['email'])
-    except G.Invalid:
-        return accounts.refusal(400, 'Enter a valid email address.')
-    source = attempts.digest('reset-source\0' + request.META.get('REMOTE_ADDR', ''))
-    address = attempts.digest('reset-address\0' + email)
-    keys = sorted((source, address))
-    try:
-        with transaction.atomic():
-            attempts.lock(keys)
-            # Counted before anybody looks for an account, so the limit says nothing about one.
-            if attempts.count(source) >= PER_SOURCE or attempts.count(address) >= PER_ADDRESS:
-                return accounts.refusal(429, 'Too many attempts. Try again later.')
-            attempts.failed(keys)
-            user = account_for(email)
-            message = (user.email, reset_token(user)) if user else None
-    except accounts.UNAVAILABLE:
-        return accounts.refusal(503, 'Password reset is temporarily unavailable.')
-    sender = settings.BIO_PASSWORD_RESET_SENDER
-    if message and sender:  # a failed handoff is logged and answered like any other request
-        hand_over(sender, email=message[0], token=message[1], expires_in=TOKEN_MAX_AGE)
-    return JsonResponse({'status': 'requested', 'delivery': 'queued' if sender else 'unavailable'}, status=202)
+    return accounts.request_account_link(request, purpose='reset', account_for=account_for,
+                                         token_for=reset_token, sender=settings.BIO_PASSWORD_RESET_SENDER,
+                                         expires_in=TOKEN_MAX_AGE, unavailable='Password reset is temporarily unavailable.')
 
 
 @sensitive_variables()

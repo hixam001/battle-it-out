@@ -924,6 +924,15 @@ pending claim, closed registration, delivery failure and the operator command.
 The browser resets a password with an operator link and signs in. The screens are
 in the accessibility and keyboard checks. No real email was sent.
 
+### Verification link resend (BIO-508 / CN-184)
+
+HTTP cases cover an expired link, resend and verification with the original
+password, equivalent public receipts for eligible and other addresses, CSRF,
+both request limits, a missing roster link and a failed sender. The browser
+requests a new link from the pending registration screen and completes the
+original claim with the operator fallback. The request and receipt are in the
+accessibility suite.
+
 ### Source code link (BIO-701 / CN-171)
 
 HTTP checks cover accepted and refused addresses and the session field. The

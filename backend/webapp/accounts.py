@@ -33,7 +33,7 @@ from . import domain as D
 from .delivery import hand_over
 from .models import AccountVerification, Identity
 
-# Interim: no owner decision on the link lifetime or on resending. Registering again sends a fresh link.
+# The verification link lifetime is an interim default.
 TOKEN_MAX_AGE = 48 * 60 * 60
 TOKEN_SALT = 'bio.verify-email'
 MAX_FIELD = 256
@@ -87,6 +87,46 @@ def deliver(email, token):
     if not settings.BIO_VERIFICATION_SENDER:
         return 'unavailable'
     return hand_over(settings.BIO_VERIFICATION_SENDER, email=email, token=token, expires_in=TOKEN_MAX_AGE)
+
+
+def pending_account_for(email):
+    pending = AccountVerification.objects.filter(
+        verified_at=None, user__email__iexact=email, user__is_active=False,
+        user__is_staff=False, user__is_superuser=False, user__identity__role='participant',
+        user__identity__roster_user_id__isnull=False,
+    ).exclude(user__identity__roster_user_id='').select_related('user')
+    found = list(pending[:2])
+    return found[0].user if len(found) == 1 else None
+
+
+@sensitive_variables()
+def request_account_link(request, *, purpose, account_for, token_for, sender, expires_in, unavailable):
+    body, error = body_of(request, {'email': G.MAX_EMAIL})
+    if error:
+        return error
+    try:
+        email = G.normalize_email(body['email'])
+    except G.Invalid:
+        return refusal(400, 'Enter a valid email address.')
+    try:
+        with transaction.atomic():
+            if not attempts.record_link_request(request, email, purpose):
+                return refusal(429, 'Too many attempts. Try again later.')
+            user = account_for(email) if sender else None
+            message = (user.email, token_for(user)) if user else None
+    except UNAVAILABLE:
+        return refusal(503, unavailable)
+    if message:
+        hand_over(sender, email=message[0], token=message[1], expires_in=expires_in)
+    return JsonResponse({'status': 'requested', 'delivery': 'queued' if sender else 'unavailable'}, status=202)
+
+
+@csrf_protect
+@require_http_methods(['POST'])
+def resend_verification(request):
+    return request_account_link(request, purpose='verify', account_for=pending_account_for,
+                                token_for=verification_token, sender=settings.BIO_VERIFICATION_SENDER,
+                                expires_in=TOKEN_MAX_AGE, unavailable='Verification is temporarily unavailable.')
 
 
 @sensitive_variables()
@@ -211,7 +251,7 @@ def verify_email(request):
     try:
         data = signing.loads(body['token'], salt=TOKEN_SALT, max_age=TOKEN_MAX_AGE)
     except signing.SignatureExpired:
-        return refusal(410, 'This verification link has expired. Register again to receive a new one.')
+        return refusal(410, 'This verification link has expired. Request a new one.', code='VERIFICATION_EXPIRED')
     except signing.BadSignature:
         return refusal(400, 'This verification link is not valid.')
     try:
