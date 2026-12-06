@@ -17,7 +17,7 @@ dependency lock for psycopg, and the Gradle wrapper for the distribution
 digest. [Ubuntu release images](https://cloud-images.ubuntu.com/releases/resolute/release-20261129/), [Ubuntu archive snapshots](https://snapshot.ubuntu.com/)
 
 The output is a standalone `worker.qcow2` with its SHA-256, source commit and
-build console log. A failed build retains the console log for inspection.
+build console log. Guest provisioning failures retain the console log.
 Verify the digest before booting. Create a writable overlay for each
 rehearsal to keep the base image intact.
 
