@@ -331,6 +331,13 @@ CN-114 verifies a disposable PostgreSQL custom dump and file archive before
 restoring and comparing both. Incomplete manifests, changed bytes and
 unreadable archives with a matching digest fail preflight.
 
+CN-209 checks the 30-day boundary, dry run, incomplete captures, links,
+and expiry retry after an interrupted deletion. A PostgreSQL 18.7
+rehearsal expires an old copy, verifies and restores both retained
+artifacts, checks all eight storage targets and verifies that the restored
+incident audit rejects mutation. The protected newer account deletion
+record is reapplied to the restored database.
+
 CN-121 verifies existing email-alert handoffs after import, new receipts
 from a separate service process and concurrent import of the same record.
 A malformed receipt aborts its batch. A process that exits before commit

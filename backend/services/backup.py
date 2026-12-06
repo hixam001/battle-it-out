@@ -11,6 +11,7 @@ from pathlib import Path
 
 DATABASE_DUMP = "web.pgdump"
 SERVICE_ARCHIVE = "service-state.tar"
+MANIFEST = "SHA256SUMS"
 BACKUP_FILES = (DATABASE_DUMP, SERVICE_ARCHIVE)
 
 
@@ -20,7 +21,7 @@ class BackupError(Exception):
 
 def expected_digests(directory: Path) -> dict[str, str]:
     try:
-        with (directory / "SHA256SUMS").open("rb") as manifest:
+        with (directory / MANIFEST).open("rb") as manifest:
             content = manifest.read(1024)
         lines = content.decode("ascii").splitlines()
     except (OSError, UnicodeError) as exc:

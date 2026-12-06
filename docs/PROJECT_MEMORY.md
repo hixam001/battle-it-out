@@ -22,6 +22,10 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-803 / CN-209 applies the approved 30-day expiry to complete local
+  backups and resumes interrupted purges. The disposable restore retained
+  eight PostgreSQL stores and the incident audit guard and reapplied an
+  account deletion. BIO-803 is implemented locally.
 - BIO-710 / CN-208 animates single-tile robot moves between consecutive
   live engine rounds. Reduced motion, missing rounds and delayed boards
   show exact positions immediately. BIO-710 is implemented locally.
@@ -768,12 +772,12 @@ in temporary directories; existing user replays were preserved.
 
 This list reconciles Claude's `project-unimplemented-backlog.md` after CN-025
 with current code and the coverage matrix. The local Jira table has 59 keys,
-including 35 implemented scopes and 24 open items. CN-185, CN-186, CN-188,
-CN-198, CN-199, CN-200, CN-201, CN-205 and CN-208 complete local BIO-611,
-BIO-410, BIO-506, BIO-407, BIO-702, BIO-705, BIO-805, BIO-708 and BIO-710
-acceptance. The
-approved runtime is CPython 3.15.2 on Linux x86_64 (CN-154). CN-203 supplies a local VM build
-and engine provisioning. Target runtime deployment remains BIO-804 work.
+including 36 implemented scopes and 23 open items. CN-185, CN-186, CN-188,
+CN-198, CN-199, CN-200, CN-201, CN-205, CN-208 and CN-209 complete local
+BIO-611, BIO-410, BIO-506, BIO-407, BIO-702, BIO-705, BIO-805, BIO-708,
+BIO-710 and BIO-803 acceptance. The approved runtime is CPython 3.15.2 on
+Linux x86_64 (CN-154). CN-203 supplies a local VM build and engine
+provisioning. Target runtime deployment remains BIO-804 work.
 
 1. **Backend foundation (epic 04):** full schema/migrations and replacement
    of legacy JSON stores; global idempotency/concurrency, remaining core routes and dependency readiness/production health monitoring;
@@ -884,8 +888,10 @@ and engine provisioning. Target runtime deployment remains BIO-804 work.
    installs/custom runtimes remain unapproved.
 5. **Tournament operations and deletion:** remaining management screens;
    raw engine point display depends on engine support; a deployed account deletion schedule; staff
-   account deletion; and backup retention after permanent tournament deletion
-   (built in CN-158/159). Archived team delete/restore (CN-145), participant
+   account deletion; and target-host backup rotation after permanent
+   tournament deletion (built in CN-158/159). CN-209 supplies local backup
+   rotation and reapplication of account deletions. Archived team
+   delete/restore (CN-145), participant
    account deletion including captains without a successor (CN-146/155)
    exist. Feature match disputes now support private comments/staff
    review/version/idempotency and immutable history; appeals/reopening/outcome
@@ -971,8 +977,10 @@ and engine provisioning. Target runtime deployment remains BIO-804 work.
    scoped navigation from existing result notices to the recorded game.
    CN-131 migrates replay metadata and archive/purge markers.
    CN-129 verifies two staged copies cannot replace the first committed
-   replay. CN-079 covers stale archived files in a disposable restore. Target-host
-   backup retention and recovery objectives remain open.
+   replay. CN-079 covers stale archived files in a disposable restore.
+   CN-209 expires backups at 30 days and rehearses post-restore deletion
+   using an append-only audit record. Scheduling on the target host and
+   measuring the approved recovery objectives remain open.
    CN-102 verifies log access and pinned source parity at a restored root.
    CN-106 verifies restored replay collection from saved worker output.
    CN-114 verifies both staging backup artifacts before restoration. CN-125
@@ -1038,8 +1046,9 @@ the application side of the approved 90-day retention for match-attempt logs.
 List paging was finished in CN-175. CN-168 closes house bots. CN-169 takes the
 remaining decisions on the assistant's recommendation, now built: the
 qualification draw (CN-173), the source code link (CN-171), password reset
-with verification of pending claims (CN-172) and verification resend (CN-184). Still
-waiting on the owner: hosting, email and storage providers, the benchmark, an
+with verification of pending claims (CN-172), verification resend (CN-184)
+and local backup retention (CN-209). Still waiting on the owner: hosting,
+email and storage providers, the benchmark, an
 outside reviewer, the legal items, branding and launch approvals.
 
 The owner will handle the Supabase migration and email integration later.
