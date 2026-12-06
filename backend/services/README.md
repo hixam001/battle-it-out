@@ -283,6 +283,10 @@ configuration and interpreter paths; provision the existing launcher dependencie
 (JDK 21+, bubblewrap, user namespaces, project venvs, Gradle caches and engine)
 for that account first. The four instances are `battle-it-out@worker`,
 `battle-it-out@maintenance`, `battle-it-out@emails`, and `battle-it-out@alerts`.
+Install the [journal retention drop-in](journald@battle-it-out.conf.d/50-retention.conf)
+with the units and follow the [retention procedure](../../docs/OPERATIONS_RUNBOOK.md#match-validation-trial-and-service-log-retention).
+Use `journalctl --namespace=battle-it-out -u battle-it-out@worker` to read
+worker service output.
 `KillMode=mixed` signals only the main process at first; `TimeoutStopSec=infinity`
 lets a round drain without systemd killing its bot runners. Forced termination
 requires operator judgment. Runtime supervision/restart on an actual target

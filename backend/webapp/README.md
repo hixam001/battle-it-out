@@ -143,8 +143,9 @@ It prints counts of executed, queued, skipped and failed requests. A captain
 with no successor leaves the team without one (CN-155). It exits non-zero if a
 request failed; the next run repeats it safely. No schedule is installed.
 Reviewable systemd [service](battle-it-out-account-deletions.service) and
-[timer](battle-it-out-account-deletions.timer) templates are provided. After a
-restore, `reapply_account_deletion USER_ID --reason …` queues a deletion the
+[timer](battle-it-out-account-deletions.timer) templates are provided. The
+service uses the [project journal retention settings](../../docs/OPERATIONS_RUNBOOK.md#match-validation-trial-and-service-log-retention).
+After a restore, `reapply_account_deletion USER_ID --reason …` queues a deletion the
 snapshot had lost (CN-149).
 
 ## Permanent tournament deletion (BIO-609 / CN-158)

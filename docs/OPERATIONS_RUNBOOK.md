@@ -53,7 +53,7 @@ release, service account and config path before adopting them on a managed host.
    the service config before acting.
 5. Where the systemd template is installed, use the actual instance name in
    `systemctl status battle-it-out@worker` and
-   `journalctl -u battle-it-out@worker --since "-30 minutes"`. Substitute
+   `journalctl --namespace=battle-it-out -u battle-it-out@worker --since "-30 minutes"`. Substitute
    `maintenance`, `emails` or `alerts` for the relevant service. An approved
    restart sends a graceful stop. The worker may take the remainder of a round
    to drain, and an interrupted attempt can keep its lease. Check the owned
@@ -184,7 +184,7 @@ store keeps for audit.
    load engine maps still lets maintenance retry archive cleanup before it
    reports the catalogue error (CN-105).
 
-## Match and validation trial log retention
+## Match, validation trial and service log retention
 
 The maintenance pass reports `expired_match_logs_removed` and
 `match_log_purge_failures`. If the latter is nonzero, inspect the private
@@ -194,8 +194,23 @@ official result and audit history are still available under their own access
 rules. After a restore, the same cutoff applies to retained attempt files in
 the restored directory. Under `out/checks/`, the worker's trial logs use the
 file modification time. Use `expired_trial_logs_removed` and
-`trial_log_purge_failures` to confirm the trial pass. Configure service journals
-and proxy access logs to meet the 90-day policy on the approved deployment host.
+`trial_log_purge_failures` to confirm the trial pass.
+
+For an approved systemd deployment, install
+[`50-retention.conf`](../backend/services/journald@battle-it-out.conf.d/50-retention.conf)
+at `/etc/systemd/journald@battle-it-out.conf.d/50-retention.conf` before
+starting the service templates. The four service instances and the
+account deletion service send stdout and stderr to the `battle-it-out`
+journal namespace. The drop-in uses persistent storage, rotates files after
+one day and sets a 90-day retention limit. Journald expires archived files
+and can remove them earlier under its disk limits. [journald.conf reference](https://www.freedesktop.org/software/systemd/man/latest/journald.conf.html)
+
+Use `systemd-analyze cat-config systemd/journald@battle-it-out.conf` to check
+the effective configuration. After startup, confirm each used unit appears
+with `journalctl --namespace=battle-it-out -u UNIT`. On an existing
+installation, check the default journal for pre-migration records. Apply
+the approved policy to proxy and separately hosted web process logs as part
+of deployment. Check permanent audit records separately in the console.
 
 ## Backup and restore rehearsal
 

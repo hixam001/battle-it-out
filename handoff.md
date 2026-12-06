@@ -3356,3 +3356,19 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   BIO-705 is locally implemented. Coverage is 57 DONE, 33 PARTIAL and
   1 TODO. The complete backlog is in project memory. Next is the
   90-day service journal retention template.
+
+### 2026-12-06 — BIO-805 Apply the service journal retention policy
+
+- Started from `origin/main` at `568b02c` after PR #213 passed all four
+  hosted checks and merged.
+- The worker, maintenance, email, alert and account-deletion templates use a
+  dedicated persistent journal via a new drop-in. It sets a 90-day
+  retention limit and one-day file rotation. The runbook and service
+  guides cover inspection, installation and existing host logs.
+- Systemd verified temporary copies of all five units and located the
+  drop-in. Its vacuum removed a 100-day archived journal file and kept a
+  10-day file in a temporary directory. All 27 service cases passed with
+  native integration enabled. BIO-805 is locally implemented. Coverage is
+  57 DONE, 33 PARTIAL and 1 TODO. Target-host adoption and provider drills
+  remain open. The complete backlog is in project memory. Next is local
+  pinned worker packaging feasibility under BIO-804.
