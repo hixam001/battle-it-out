@@ -995,8 +995,9 @@ file returns `503` and records a staff incident. Errors use the shared JSON
 envelope even when the client requests `application/octet-stream`.
 
 The archive boundary blocks new downloads. A download admitted before the
-archive boundary may already be in progress. Object storage and browser
-playback remain follow-up work.
+archive boundary may already be in progress. The browser player uses this
+download and rechecks replay status while open (CN-200). Production object
+storage remains follow-up work.
 
 ### GET `/matches/{match_id}/replay-status/`
 

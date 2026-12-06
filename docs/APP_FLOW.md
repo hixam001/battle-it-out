@@ -220,10 +220,10 @@ one result/advancement.
 2.  System checks tournament registration/access.
 3.  Participant sees match result, bracket progression, scores, and
     tie-resolution details.
-4.  If replay exists and tournament is not archived, participant may
-    view/download it.
-5.  After archive, replay link is unavailable; historical result
-    remains.
+4.  While the replay is available, participant can open the browser player,
+    seek to a round or download the native file.
+5.  Archive closes the player and removes the download. Historical results
+    remain available.
 
 **Success state:** participant sees authorized tournament history and
 replay only while retained.

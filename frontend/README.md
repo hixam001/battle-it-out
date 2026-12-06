@@ -85,9 +85,12 @@ Refresh submissions picks up new verdicts and any deadline change. The former
 
 Bracket & results shows recorded rounds, byes, game wins and progression.
 Match detail shows the game order, pinned bot versions, tie-break maps and
-the recorded coin flip when it decided a series. The replay page offers a
-native download while retained and explains archive or unavailable states.
-Playback uses the Battlecode client.
+the recorded coin flip when it decided a series. The replay page offers
+private browser playback and the native download while retained. The player
+reads numeric boards from supported single-match Battlecode 1.2.6 files and
+limits compressed and decompressed playback inputs to 64 MiB. It rechecks
+scope while open. The native download remains available when a file cannot
+be played in the browser.
 **Structured match log** shows the latest verified attempt and opens an
 earlier numbered attempt on request. The API supplies event fields and team
 output according to the current viewer's role.

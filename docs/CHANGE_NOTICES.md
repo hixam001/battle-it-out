@@ -2475,3 +2475,16 @@ list behind CN-154.
   invalidation of the old verification link and dashboard access. The
   frontend build passed. BIO-702 is implemented locally. Coverage remains
   57 DONE, 33 PARTIAL and 1 TODO. Real email delivery remains BIO-405 work.
+
+## CN-200 — Play a native replay in the private web console (2026-12-06)
+
+- **BIO-705 / FLOW-06:** The browser decodes numeric boards from a completed
+  Battlecode 1.2.6 replay. The player supports play, pause, step, exact round
+  selection and keyboard-readable board snapshots. The existing scoped
+  download stays available. The player stops when scope changes or the
+  tournament is archived.
+- All 73 focused Django cases, both native transport tests and the focused
+  Chromium scenarios passed. A real 1,310-round replay matched the final
+  engine robot positions and team counters after forward and backward seek.
+  The build passed. BIO-705 is implemented locally. Coverage remains
+  57 DONE, 33 PARTIAL and 1 TODO.

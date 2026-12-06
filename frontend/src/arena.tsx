@@ -1,0 +1,269 @@
+import { useEffect, useRef, useState } from "react";
+
+export type Bot = {
+  id: number;
+  x: number;
+  y: number;
+  team: number;
+  kind: number;
+  health: number;
+  cheese: number;
+  dir: number;
+};
+export type Trap = { x: number; y: number; team: 1 | 2; kind: 0 | 1 };
+export type Board = {
+  width: number;
+  height: number;
+  round: number;
+  delayed: boolean;
+  finished: boolean;
+  robots: Bot[];
+  walls: { x: number; y: number }[];
+  dirt: { x: number; y: number }[];
+  cheese?: { x: number; y: number }[];
+  cheese_mines?: { x: number; y: number }[];
+  traps?: Trap[];
+  teams?: {
+    team: number;
+    cheese_transferred: number;
+    cheese_reserve: number;
+    cat_damage: number;
+    alive_kings: number;
+    alive_rats: number;
+  }[];
+};
+
+export function Arena({
+  board,
+  demo = false,
+}: {
+  board?: Board | null;
+  demo?: boolean;
+}) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const element = canvas.current;
+    if (!element) return;
+    const ctx = element.getContext("2d");
+    if (!ctx) return;
+    const width = board?.width || 24,
+      height = board?.height || 18;
+    const scale = 24;
+    element.width = width * scale;
+    element.height = height * scale;
+    ctx.fillStyle = "#191a2b";
+    ctx.fillRect(0, 0, element.width, element.height);
+    ctx.strokeStyle = "#27283a";
+    ctx.lineWidth = 1;
+    for (let x = 0; x <= width; x++) {
+      ctx.beginPath();
+      ctx.moveTo(x * scale, 0);
+      ctx.lineTo(x * scale, element.height);
+      ctx.stroke();
+    }
+    for (let y = 0; y <= height; y++) {
+      ctx.beginPath();
+      ctx.moveTo(0, y * scale);
+      ctx.lineTo(element.width, y * scale);
+      ctx.stroke();
+    }
+    const cell = (x: number, y: number, color: string) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(
+        x * scale + 2,
+        (height - 1 - y) * scale + 2,
+        scale - 4,
+        scale - 4,
+      );
+    };
+    if (board) {
+      for (const c of board.walls) cell(c.x, c.y, "#52536b");
+      for (const c of board.dirt) cell(c.x, c.y, "#696050");
+      for (const c of board.cheese || []) cell(c.x, c.y, "#e8ba55");
+      ctx.strokeStyle = "#a3e3e1";
+      ctx.lineWidth = 2;
+      for (const mine of board.cheese_mines ?? []) {
+        ctx.strokeRect(mine.x * scale + 2, (height - 1 - mine.y) * scale + 2, scale - 4, scale - 4);
+      }
+      for (const r of board.robots) {
+        ctx.fillStyle =
+          r.team === 1 ? "#e7f06b" : r.team === 2 ? "#ff8b7a" : "#a6a8c5";
+        ctx.beginPath();
+        ctx.arc(
+          (r.x + 0.5) * scale,
+          (height - r.y - 0.5) * scale,
+          r.kind === 2 ? 10 : 7,
+          0,
+          Math.PI * 2,
+        );
+        ctx.fill();
+        if (r.kind === 2) {
+          ctx.fillStyle = "#191a2b";
+          ctx.fillRect(
+            (r.x + 0.5) * scale - 2,
+            (height - r.y - 0.5) * scale - 2,
+            4,
+            4,
+          );
+        }
+      }
+      for (const trap of board.traps ?? []) {
+        const x = (trap.x + (trap.team === 1 ? 0.25 : 0.75)) * scale;
+        const y = (height - trap.y - 0.75) * scale;
+        ctx.fillStyle = trap.team === 1 ? "#e7f06b" : "#ff8b7a";
+        ctx.strokeStyle = "#191a2b";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        if (trap.kind === 0) {
+          ctx.moveTo(x, y - 4);
+          ctx.lineTo(x + 4, y + 3);
+          ctx.lineTo(x - 4, y + 3);
+        } else {
+          ctx.moveTo(x, y - 4);
+          ctx.lineTo(x + 4, y);
+          ctx.lineTo(x, y + 4);
+          ctx.lineTo(x - 4, y);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+    } else if (demo) {
+      for (let x = 5; x < 19; x++) {
+        if (x < 10 || x > 13) cell(x, 8, "#515268");
+      }
+      for (const [x, y, color] of [
+        [3, 3, "#e7f06b"],
+        [4, 5, "#e7f06b"],
+        [7, 6, "#e7f06b"],
+        [9, 4, "#e7f06b"],
+        [19, 14, "#ff8b7a"],
+        [17, 12, "#ff8b7a"],
+        [14, 13, "#ff8b7a"],
+        [13, 10, "#ff8b7a"],
+      ] as const) {
+        cell(x, y, color);
+      }
+      ctx.strokeStyle = "#e7f06b80";
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(4 * scale, 4 * scale);
+      ctx.lineTo(10 * scale, 4 * scale);
+      ctx.lineTo(10 * scale, 9 * scale);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }, [board, demo]);
+  return (
+    <canvas
+      ref={canvas}
+      className="arena"
+      role="img"
+      aria-label={
+        demo
+          ? "Illustrated example strategy arena, not a live match"
+          : `Match board at round ${board?.round || 0}; ${board?.robots.length || 0} robots. Team A is yellow, team B is coral.`
+      }
+    />
+  );
+}
+
+const robotKinds: Record<number, string> = { 1: "Rat", 2: "Rat king", 3: "Cat" };
+
+function BoardTileInspector({ board, teamNames }: { board: Board; teamNames: [string, string] }) {
+  const [tile, setTile] = useState<{ x: number; y: number } | null>(null);
+  const contents: string[] = [];
+  if (tile) {
+    const atTile = (cell: { x: number; y: number }) => cell.x === tile.x && cell.y === tile.y;
+    if (board.walls.some(atTile)) contents.push("wall");
+    if (board.dirt.some(atTile)) contents.push("dirt");
+    if (board.cheese?.some(atTile)) contents.push("cheese");
+    if (board.cheese_mines?.some(atTile)) contents.push("cheese mine");
+    for (const trap of board.traps?.filter(atTile) ?? []) {
+      contents.push(`${trap.kind === 0 ? "rat trap" : "cat trap"} (${teamNames[trap.team - 1]})`);
+    }
+    for (const robot of board.robots.filter(atTile)) {
+      contents.push(`${robotKinds[robot.kind] ?? "Robot"} ${robot.id}`);
+    }
+  }
+  return (
+    <form onSubmit={(event) => {
+      event.preventDefault();
+      const fields = new FormData(event.currentTarget);
+      setTile({ x: Number(fields.get("x")), y: Number(fields.get("y")) });
+    }}>
+      <div className="two-col">
+        <label>Column (x)
+          <input type="number" name="x" min={0} max={board.width - 1} defaultValue={0} required />
+        </label>
+        <label>Row (y)
+          <input type="number" name="y" min={0} max={board.height - 1} defaultValue={0} required />
+        </label>
+      </div>
+      <button className="small-button" type="submit">Inspect tile</button>
+      <p role="status" aria-label="Tile contents">
+        {tile && `Tile (${tile.x}, ${tile.y}) contains ${contents.length ? contents.join(", ") : "open ground"}.`}
+      </p>
+    </form>
+  );
+}
+
+export function BoardTextView({ board, teamNames }: { board: Board; teamNames: [string, string] }) {
+  const [snapshot, setSnapshot] = useState<Board | null>(null);
+  return (
+    <details
+      className="panel validation-details live-board-text"
+      onToggle={(event) => setSnapshot(event.currentTarget.open ? board : null)}
+    >
+      <summary>Read board as text</summary>
+      {snapshot && (
+        <>
+          <p role="status">Snapshot of engine round {snapshot.round}.</p>
+          <button className="small-button" onClick={() => setSnapshot(board)}>
+            Update snapshot
+          </button>
+          <p>
+            {snapshot.width} columns by {snapshot.height} rows. Coordinates start
+            at (0, 0) in the lower-left corner.
+          </p>
+          <p>
+            {snapshot.walls.length} wall tiles, {snapshot.dirt.length} dirt tiles,{" "}
+            {snapshot.cheese?.length ?? 0} cheese tiles, {snapshot.cheese_mines?.length ?? 0} cheese mines and{" "}
+            {snapshot.traps?.length ?? 0} {snapshot.traps?.length === 1 ? "trap" : "traps"}.
+          </p>
+          <BoardTileInspector board={snapshot} teamNames={teamNames} />
+          {snapshot.robots.length === 0 ? (
+            <p>No robots on the board.</p>
+          ) : (
+            <div className="table-wrap" role="region" aria-label="Robot position table" tabIndex={0}>
+              <table aria-label="Robots on the board">
+                <thead>
+                  <tr>
+                    <th scope="col">ID</th>
+                    <th scope="col">Team</th>
+                    <th scope="col">Robot</th>
+                    <th scope="col">Position (x, y)</th>
+                    <th scope="col">Health</th>
+                    <th scope="col">Cheese</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {snapshot.robots.map((robot) => (
+                    <tr key={robot.id}>
+                      <th scope="row">{robot.id}</th>
+                      <td>{robot.team === 1 ? teamNames[0] : robot.team === 2 ? teamNames[1] : "Neutral"}</td>
+                      <td>{robotKinds[robot.kind] ?? "Unknown"}</td>
+                      <td>({robot.x}, {robot.y})</td>
+                      <td>{robot.health}</td>
+                      <td>{robot.cheese}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
+      )}
+    </details>
+  );
+}

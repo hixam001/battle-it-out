@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
+import base64
 import concurrent.futures
+import gzip
 import json
 import os
 import socket
@@ -17,12 +19,15 @@ class LiveEngine(unittest.TestCase):
     def test_trap_snapshots_follow_pinned_engine_placements_removals_and_triggers(self):
         source = Path(__file__).with_name('TrapSnapshots.java')
         classpath = os.pathsep.join(map(str, (transport.prepare(), transport.engine_jar())))
+        fixture = Path(__file__).resolve().parents[3] / 'frontend/tests/fixtures/native-replay.b64'
         with tempfile.TemporaryDirectory() as tmp:
+            replay = Path(tmp) / 'native.bc26'
             result = subprocess.run(
-                ['java', '--class-path', classpath, str(source), str(Path(tmp) / 'board.json')],
+                ['java', '--class-path', classpath, str(source), str(Path(tmp) / 'board.json'), str(replay)],
                 check=False, capture_output=True, text=True, timeout=30,
             )
-        self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(gzip.decompress(replay.read_bytes()), gzip.decompress(base64.b64decode(fixture.read_text())))
         boards = [json.loads(line) for line in result.stdout.splitlines()]
         self.assertEqual([board['round'] for board in boards], [0, 1, 2, 3])
         a_rat = {'x': 2, 'y': 3, 'team': 1, 'kind': 0}
