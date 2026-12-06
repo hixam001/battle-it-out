@@ -3286,3 +3286,17 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   and verified the escaped JSON values. Coverage is 56 DONE, 34 PARTIAL
   and 1 TODO. The complete backlog is in project memory. Next is explicit
   append-only storage for official series history.
+
+### 2026-12-06 — BIO-407 Preserve official series history after purge
+
+- Started from `origin/main` at `c02ec66` after PR #208 passed all three
+  hosted checks and merged.
+- Migration 0018 protects series history in its original sequence. Each
+  event is written in the same transaction as the series update, and
+  the match adapter restores the existing record format for its callers.
+  Permanent purge keeps the journal and prevents reuse of recorded series IDs.
+- All 91 focused Django cases passed. The disposable migration rehearsal
+  preserved separate series histories, retained a newly written entry
+  through rollback and refused a rollback after a series was purged.
+  Coverage is 56 DONE, 34 PARTIAL and 1 TODO. The complete backlog is in
+  project memory. Next is append-only match, queue and replay incident history.

@@ -280,14 +280,18 @@ stored as hashes. The separate relational roster schema remains planned.
 
 The optional CN-130 submission registry stores version metadata, team
 state and immutable tournament pins as PostgreSQL records. Its state row
-serializes updates and retains upload receipts with escaped separators,
-audit and incidents. Existing private source folders remain authoritative
+serializes updates and retains incidents and upload receipts with escaped
+separators. Submission audit goes to append-only rows (CN-195).
+Existing private source folders remain authoritative
 for bytes and are verified against the recorded hashes.
 
 The optional CN-132 match store holds matches, brackets, tie-break series
 and map pools in PostgreSQL. The state row serializes claims and result
 writes and preserves incident history. Empty installations and snapshots
 from before an optional record type existed keep their original layout.
+Series history uses append-only rows keyed by series ID and event position
+(CN-196). The adapter reconstructs the series record for existing callers
+and keeps historical rows after operational series data is purged.
 
 The optional CN-131 replay index stores match artifact records and
 tournament archive and purge state under a shared PostgreSQL transaction.
@@ -688,6 +692,7 @@ See [models](../backend/webapp/models.py) and [web operations](../backend/webapp
 | AuditEvent | Permanent feature action metadata, also protected from update/delete; no source/password/provider payload |
 | TournamentAuditEvent | Original tournament library audit entries ordered by sequence and protected from update/delete (CN-194) |
 | RegistrationAuditEvent, SubmissionAuditEvent, NotificationAuditEvent | Roster, submission and notification audit entries ordered in their original sequence and protected from update/delete (CN-195) |
+| SeriesAuditEvent | Ordered series history that remains after its operational record is removed (CN-196) |
 | Receipt | Unique user/idempotency key, request fingerprint and stable result; current scope checked before replay |
 | LoginAttempt | Expiring hashed account/source limiter counters; no raw passwords, account names or source addresses |
 | Registration `deleted_teams` | Per-tournament team key, time, staff account and reason for an archived team's deletion; removed by restore or tournament purge (CN-145) |

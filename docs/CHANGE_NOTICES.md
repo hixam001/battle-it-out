@@ -2431,3 +2431,15 @@ list behind CN-154.
   and reverse migration preserved legacy escaped JSON and all events,
   including those added after upgrade. Coverage stays at 56 DONE,
   34 PARTIAL and 1 TODO. Series and incident history remain open.
+
+## CN-196 — Preserve official series history after purge (2026-12-06)
+
+- **BIO-407 / SRD-062 / BIO-NFR-06:** Migration 0018 keeps ordered series
+  events in protected PostgreSQL rows. The match adapter appends events in
+  the series transaction. Current scope and audit IDs use the
+  existing projections.
+- All 91 focused Django cases passed. A disposable upgrade, append and
+  rollback preserved original and new events. Rollback after operational
+  purge was refused with both historical rows intact. Coverage stays at
+  56 DONE, 34 PARTIAL and 1 TODO. Incident history and target-host recovery
+  remain open.

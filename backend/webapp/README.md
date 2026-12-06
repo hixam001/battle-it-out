@@ -376,6 +376,11 @@ affected writers during the migrations and restart them on the matching
 application version. Rolling back restores each audit array in its original
 order, including entries written after migration.
 
+Migration 0018 separates series history from operational records. Stop the
+processes using the match store during the migration and restart them on the
+matching version. Once a series has been purged, migration 0018 refuses a
+rollback that would discard its retained history.
+
 ## Verification
 
 The **Web and browser tests** workflow runs the Django suite, system check

@@ -11,12 +11,13 @@ from unittest import mock
 
 from django.core.management import call_command
 from django.core.management.base import CommandError
-from django.db import connection
+from django.db import DatabaseError, connection
 from django.test import TransactionTestCase
 from psycopg.conninfo import make_conninfo
 
 from backend.match_orchestrator import bracket as B, maps as M, match_store as S, orchestrator as O, tiebreak as T
-from backend.match_orchestrator.store import JsonFileStore, empty_state
+from backend.match_orchestrator.store import JsonFileStore, StoreError, empty_state
+from .models import MatchOrchestrationRecord, SeriesAuditEvent
 
 
 RESULT = {'outcome': 'completed', 'ok': True, 'classification': 'normal', 'winner': 'A',
@@ -56,6 +57,8 @@ class PostgreSQLMatchStore(TransactionTestCase):
             self.assertIn(expected, output.getvalue())
         store = S.match_store(self.path)
         self.assertEqual(store.snapshot(), legacy.snapshot())
+        self.assertIsNone(MatchOrchestrationRecord.objects.get(section='series', record_key='series').data['history'])
+        self.assertEqual(SeriesAuditEvent.objects.get(series_id='series', sequence=0).data, series['history'][0])
         dsn = make_conninfo(os.environ[S.MATCH_DATABASE], options='-c lock_timeout=2000')
         with mock.patch.dict(os.environ, {S.MATCH_DATABASE: dsn}):
             reader = S.match_store(self.path)
@@ -75,6 +78,38 @@ class PostgreSQLMatchStore(TransactionTestCase):
         with self.assertRaises(CommandError):
             call_command('import_match_store', self.path)
         self.assertEqual(self.path.read_bytes(), before)
+
+    def test_official_series_history_remains_after_purge_and_rejects_rewrites(self):
+        call_command('import_match_store', '--empty', stdout=io.StringIO())
+        store = S.match_store(self.path)
+        teams = [{'team': team, 'submission': team + '-v1'} for team in ('alpha', 'beta')]
+        maps = {'play': ['Arena'], 'tiebreak_normal': ['TieA'], 'tiebreak_final': ['TieA', 'TieB', 'TieC']}
+        B.create_bracket(store, 'cup', teams, maps, now=lambda: 1000)
+        with store.transaction() as state:
+            state['brackets']['cup']['tournament_id'] = 'cup'
+        B.start_round(store, 'cup', 1, 'organizer', now=lambda: 1001)
+        B.run_round(store, 'cup', 1, lambda attempt: RESULT)
+        sid, = store.snapshot()['series']
+        saved = T.get_series(store, sid)
+        events = SeriesAuditEvent.objects.filter(series_id=sid).order_by('sequence')
+        self.assertEqual(list(events.values_list('data', flat=True)), saved['history'])
+        self.assertEqual(saved['history'][-1]['event'], 'completed')
+        with self.assertRaisesMessage(DatabaseError, 'history is append-only'):
+            events.filter(sequence=0).update(data={'event': 'changed'})
+        with self.assertRaisesMessage(DatabaseError, 'history is append-only'):
+            events.filter(sequence=0).delete()
+        with self.assertRaisesMessage(StoreError, 'series history is append-only'):
+            with store.transaction() as state:
+                state['series'][sid]['history'].clear()
+        self.assertEqual(T.get_series(store, sid), saved)
+
+        self.assertEqual(B.purge_tournament(store, 'cup'), {'brackets': 1, 'series': 1, 'matches': 1})
+        self.assertEqual(list(events.values_list('data', flat=True)), saved['history'])
+        self.assertEqual(S.match_store(self.path).snapshot()['series'], {})
+        with self.assertRaisesMessage(StoreError, 'series ID with retained history'):
+            with store.transaction() as state:
+                state['series'][sid] = saved
+        self.assertEqual(store.snapshot()['series'], {})
 
     def test_two_connection_claims_keep_one_current_attempt(self):
         call_command('import_match_store', '--empty', stdout=io.StringIO())
