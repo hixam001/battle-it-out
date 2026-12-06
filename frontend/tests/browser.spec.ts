@@ -667,6 +667,64 @@ test("live polling waits for each response and clears the board on denied access
   await expect(board).toBeVisible();
 });
 
+test("live board animates adjacent motion and respects reduced motion", async ({ page, useSession }) => {
+  await useSession(page, "captain-a");
+  await page.addInitScript(() => {
+    const positions: number[] = [];
+    const arc = CanvasRenderingContext2D.prototype.arc;
+    CanvasRenderingContext2D.prototype.arc = function (x, y, radius, ...angles) {
+      if (radius === 7 && this.canvas.classList.contains("arena")) positions.push(x);
+      arc.call(this, x, y, radius, ...angles);
+    };
+    Object.defineProperty(window, "fixtureRobotDraws", { value: positions });
+  });
+  const robotDraws = () => page.evaluate(() => Array.from(
+    (window as unknown as { fixtureRobotDraws: number[] }).fixtureRobotDraws));
+  const startedAt = Date.now();
+  await page.clock.install({ time: startedAt });
+  await page.clock.pauseAt(startedAt + 60_000);
+  let round = 8;
+  await page.route("**/api/v1/tournaments/cup/live/", async (route) => {
+    const response = await route.fetch();
+    const data = await response.json();
+    data.items[0].board = {
+      width: 6, height: 6, round, updated_at: Date.now() / 1000, finished: false, delayed: false,
+      walls: [], dirt: [], robots: [
+        { id: 7, team: 1, kind: 1, x: round - 7, y: 2, health: 50, cheese: 0, dir: 5 },
+      ],
+    };
+    await route.fulfill({ response, json: data });
+  });
+  await page.goto("/#console");
+  await page.getByLabel("Tournament", { exact: true }).selectOption("cup");
+  await page.clock.runFor(20);
+  await expect(page.getByRole("img", { name: /^Match board at round 8/ })).toBeVisible();
+  await expect.poll(robotDraws).toContain(36);
+
+  const firstDraws = (await robotDraws()).length;
+  round = 9;
+  await page.clock.runFor(1100);
+  await expect(page.getByRole("img", { name: /^Match board at round 9/ })).toBeVisible();
+  await page.clock.runFor(180);
+  const animated = (await robotDraws()).slice(firstDraws);
+  expect(animated.some((x) => x > 36 && x < 60)).toBe(true);
+  expect(animated.at(-1)).toBe(60);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const secondDraws = (await robotDraws()).length;
+  round = 10;
+  await page.clock.runFor(1100);
+  await expect(page.getByRole("img", { name: /^Match board at round 10/ })).toBeVisible();
+  await expect.poll(async () => (await robotDraws()).slice(secondDraws)).toEqual([84]);
+
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const thirdDraws = (await robotDraws()).length;
+  round = 12;
+  await page.clock.runFor(1100);
+  await expect(page.getByRole("img", { name: /^Match board at round 12/ })).toBeVisible();
+  await expect.poll(async () => (await robotDraws()).slice(thirdDraws)).toEqual([132]);
+});
+
 test("the match room rechecks access after returning to a hidden tab", async ({ page, useSession }) => {
   await useSession(page, "captain-a");
   await page.addInitScript(() => {

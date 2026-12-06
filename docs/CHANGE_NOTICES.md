@@ -2580,3 +2580,14 @@ list behind CN-154.
   the center value. Both focused Chromium cases, both native transport
   cases and the frontend build passed. Coverage remains 57 DONE,
   33 PARTIAL and 1 TODO.
+
+## CN-208 — Animate single-tile moves on the live board (2026-12-06)
+
+- **BIO-710 / BIO-REQ-20:** The private live canvas draws intermediate
+  positions for a robot moving one tile between consecutive rounds.
+  Reduced motion and gaps between frames show each position immediately.
+  The keyboard-readable snapshot and replays use exact engine frames.
+- The frontend build passed. The Chromium motion regression covers an
+  intermediate position, reduced motion and a gap between engine rounds.
+  BIO-710 is implemented locally. Production reconnect and load testing
+  remain open. Coverage remains 57 DONE, 33 PARTIAL and 1 TODO.
