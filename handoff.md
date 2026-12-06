@@ -3435,3 +3435,16 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   1 TODO. Formal accessibility acceptance remains open. The complete
   backlog is in project memory. Next is private live-view recovery
   acceptance under BIO-710.
+
+### 2026-12-06 — BIO-710 Recheck private live access after a hidden tab
+
+- Started from `origin/main` at `1ac3ffd` after PR #218 passed all four
+  hosted checks and merged.
+- The match room cancels its active request and drops the current board,
+  match links and text snapshot as soon as the browser hides the tab.
+  Returning starts a fresh scoped poll and shows a status while it loads.
+- Three focused Chromium cases and the frontend build passed. The new
+  regression reproduced the retained board before the fix and now
+  verifies cancellation, denied access on return and authorized recovery.
+  Coverage remains 57 DONE, 33 PARTIAL and 1 TODO. The complete backlog
+  is in project memory. Next is board facing indicators under BIO-710.

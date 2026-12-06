@@ -822,47 +822,63 @@ function Dashboard({ cup, role, unavailable }: { cup?: Cup; role: string; unavai
   );
 }
 function Live({ cup }: { cup: Cup }) {
-  const [matches, setMatches] = useState<Match[]>([]),
+  const [matches, setMatches] = useState<Match[] | null>(null),
     [chosen, setChosen] = useState(""),
     [error, setError] = useState("");
   useEffect(() => {
-    let stopped = false;
     let request: AbortController | undefined;
     let timer: number | undefined;
     const poll = async () => {
-      request = new AbortController();
-      const { signal } = request;
-      timer = window.setTimeout(() => request?.abort(), 10_000);
+      if (document.hidden) return;
+      const controller = new AbortController();
+      request = controller;
+      const { signal } = controller;
+      const timeout = window.setTimeout(() => controller.abort(), 10_000);
       try {
         const { items } = await api<{ items: Match[] }>(`/tournaments/${encodeURIComponent(cup.id)}/live/`, { signal });
-        if (stopped) return;
+        if (request !== controller) return;
         setMatches(items);
         setError("");
         const next = items.find((match) => match.status === "running") ?? items[0];
         setChosen((old) => items.some((match) => match.series_id === old) ? old : next?.series_id ?? "");
       } catch (error) {
-        if (stopped) return;
+        if (request !== controller) return;
         setMatches([]);
         setError(signal.aborted ? "Live updates timed out. Retrying." : (error as Error).message);
       } finally {
-        window.clearTimeout(timer);
-        if (!stopped) timer = window.setTimeout(poll, 1000);
+        window.clearTimeout(timeout);
+        if (request === controller) {
+          request = undefined;
+          timer = window.setTimeout(poll, 1000);
+        }
       }
     };
-    timer = window.setTimeout(poll, 0);
-    return () => {
-      stopped = true;
+    const cancelPolling = () => {
       window.clearTimeout(timer);
-      request?.abort();
+      const pending = request;
+      request = undefined;
+      pending?.abort();
+    };
+    const visibilityChanged = () => {
+      cancelPolling();
+      setMatches(null);
+      setError("");
+      if (!document.hidden) timer = window.setTimeout(poll, 0);
+    };
+    document.addEventListener("visibilitychange", visibilityChanged);
+    visibilityChanged();
+    return () => {
+      document.removeEventListener("visibilitychange", visibilityChanged);
+      cancelPolling();
     };
   }, [cup.id]);
-  const match = matches.find((m) => m.series_id === chosen);
+  const match = matches?.find((m) => m.series_id === chosen);
   const board = match?.board;
   return (
     <>
       <div className="panel-toolbar">
         <p>Private boards for your tournament. Updates about every second.</p>
-        {matches.length > 0 && (
+        {matches && matches.length > 0 && (
           <select
             aria-label="Match"
             value={chosen}
@@ -880,6 +896,8 @@ function Live({ cup }: { cup: Cup }) {
         <p className="error" role="alert">
           {error}
         </p>
+      ) : matches === null ? (
+        <p role="status">Checking live match access…</p>
       ) : !match ? (
         <div className="empty">
           <h2>Waiting for the opening move.</h2>

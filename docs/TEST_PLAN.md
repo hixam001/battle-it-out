@@ -1076,6 +1076,14 @@ native game also checks all four mine coordinates from the pinned map.
 CN-117 exercises invalid frame metadata and non-integer rows and checks that
 the scoped match response remains readable.
 
+### Live access after returning to the tab (BIO-710 / CN-206)
+
+The browser loads a private board and opens its text snapshot. With the
+next poll held open, it hides the document and verifies that the poll was
+cancelled and both views cleared. On return, a denied request leaves
+the match list and board hidden. A later authorized poll shows the new
+frame.
+
 ### Local deadline entry (BIO-708 / CN-103)
 
 Chromium uses `America/New_York` to submit a skipped spring clock time on
