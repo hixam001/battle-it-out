@@ -3510,6 +3510,8 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   a lost acknowledgement, revoked scope and email opt-out. The native
   tournament with all eight PostgreSQL adapters verified the participant
   inbox notice after Organizer review.
+- The browser checks the generic dispute notice and verifies inbox
+  pagination and unread counts from the current fixture feed.
 - BIO-612 is implemented locally. Coverage remains 57 DONE, 33 PARTIAL
   and 1 TODO. Production email delivery remains open. The complete backlog
   is in project memory. Next is abrupt native worker interruption and

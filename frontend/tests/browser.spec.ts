@@ -176,6 +176,12 @@ test("participant signs in, sees recorded analytics and opens a match dispute", 
   await page.getByRole("button", { name: /Browser fixture review/ }).click();
   await expect(page.getByText("Checking the recorded game.")).toBeVisible();
 
+  await page.getByRole("link", { name: "Notifications", exact: true }).click();
+  const notice = page.getByRole("region", { name: "Inbox" }).getByRole("listitem")
+    .filter({ hasText: "A match dispute was updated" });
+  await expect(notice.getByRole("heading", { name: "A match dispute was updated" })).toBeVisible();
+  await expect(notice.getByText("Checking the recorded game.")).toHaveCount(0);
+
   await page
     .getByRole("link", { name: "Bot submissions", exact: true })
     .click();
@@ -290,7 +296,11 @@ test("participant sees tournament notices and manages a private inbox on mobile"
   await page.setViewportSize({ width: 390, height: 844 });
   const inbox = page.getByRole("region", { name: "Inbox" });
   await expect(inbox.getByRole("heading", { name: "Historical fixture notice" })).toBeVisible();
-  await expect(inbox.getByText("23 unread")).toBeVisible();
+  const initialFeed = await page.request.get("/api/v1/notifications/?limit=1");
+  expect(initialFeed.ok()).toBe(true);
+  const { total, unread: initialUnread } = await initialFeed.json();
+  expect(total).toBeGreaterThan(20);
+  await expect(inbox.getByText(`${initialUnread} unread`, { exact: true })).toBeVisible();
   const prefs = page.getByRole("checkbox", { name: "Email notifications" });
   await expect(prefs).toBeChecked();
   await prefs.focus();
@@ -305,7 +315,7 @@ test("participant sees tournament notices and manages a private inbox on mobile"
   await older.focus();
   await page.keyboard.press("Enter");
   const pages = inbox.getByRole("navigation", { name: "Notification pages" });
-  await expect(pages.getByRole("status")).toHaveText("21–23 of 23");
+  await expect(pages.getByRole("status")).toHaveText(`21–${total} of ${total}`);
   await expect(inbox.getByRole("heading", { name: "Fixture notice 01" })).toBeVisible();
   await expect(older).toBeFocused();
   await expect(older).toBeDisabled();
@@ -313,14 +323,14 @@ test("participant sees tournament notices and manages a private inbox on mobile"
   await page.keyboard.press("Shift+Tab");
   await expect(newer).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(pages.getByRole("status")).toHaveText("1–20 of 23");
+  await expect(pages.getByRole("status")).toHaveText(`1–20 of ${total}`);
   await expect(newer).toBeFocused();
   await expect(newer).toBeDisabled();
   await expect(newer).toBeInViewport();
   const refresh = inbox.getByRole("button", { name: "Refresh", exact: true });
   await refresh.focus();
   await page.keyboard.press("Enter");
-  await expect(pages.getByRole("status")).toHaveText("1–20 of 23");
+  await expect(pages.getByRole("status")).toHaveText(`1–20 of ${total}`);
   await expect(refresh).toBeFocused();
   const row = inbox.getByRole("listitem").filter({ hasText: "Fixture notice 22" });
   await row.getByRole("button", { name: "Mark read", exact: true }).click();
@@ -333,12 +343,12 @@ test("participant sees tournament notices and manages a private inbox on mobile"
   await unread.focus();
   await page.keyboard.press("Enter");
   await expect(unread).toHaveAttribute("aria-pressed", "true");
-  await expect(inbox.getByText("22 unread")).toBeVisible();
+  await expect(inbox.getByText(`${initialUnread - 1} unread`, { exact: true })).toBeVisible();
   await expect(row).toHaveCount(0);
 
   await inbox.getByRole("button", { name: "All", exact: true }).click();
   await row.getByRole("button", { name: "Mark unread", exact: true }).click();
-  await expect(inbox.getByText("23 unread")).toBeVisible();
+  await expect(inbox.getByText(`${initialUnread} unread`, { exact: true })).toBeVisible();
   await prefs.click();
   await expect(page.getByText("Email notifications enabled.")).toBeVisible();
   await expect(prefs).toBeChecked();
