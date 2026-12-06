@@ -22,6 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-710 / CN-207 uses the pinned Battlecode facing values to draw a tick
+  inside each directed robot and name its direction in the keyboard-readable
+  board and tile inspector. Both private live and replay views use it.
 - BIO-710 / CN-206 clears the current private board, text snapshot and
   match list when the tab is hidden. It cancels the active poll, pauses
   polling and rechecks scope immediately on return.
@@ -948,7 +951,8 @@ and engine provisioning. Target runtime deployment remains BIO-804 work.
    omit arbitrary text, check current scope per poll and are denied/purged after
    archive. Remaining viewer overlays and animations and production
    reconnect/load evidence remain. CN-193 shows rat and cat traps on the
-   board and in the text inspector. CN-107 reports live king and cheese reserve values separately.
+   board and in the text inspector. CN-207 adds robot facing to both live
+   and recorded boards. CN-107 reports live king and cheese reserve values separately.
    CN-108 uses the server clock for stale frame detection. CN-115 shows
    engine-map cheese mines on the canvas and in the text snapshot. CN-117
    drops damaged frames or rows while preserving the scoped match feed.

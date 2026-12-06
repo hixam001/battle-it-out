@@ -33,6 +33,23 @@ export type Board = {
   }[];
 };
 
+// Replay and live frames use FlatHelpers.getOrdinalFromDirection in Battlecode 1.2.6.
+const robotFacings = [
+  null,
+  { label: "West", dx: -1, dy: 0 },
+  { label: "Southwest", dx: -1, dy: -1 },
+  { label: "South", dx: 0, dy: -1 },
+  { label: "Southeast", dx: 1, dy: -1 },
+  { label: "East", dx: 1, dy: 0 },
+  { label: "Northeast", dx: 1, dy: 1 },
+  { label: "North", dx: 0, dy: 1 },
+  { label: "Northwest", dx: -1, dy: 1 },
+] as const;
+
+function facingLabel(direction: number) {
+  return robotFacings[direction]?.label ?? (direction === 0 ? "No facing" : "Unknown direction");
+}
+
 export function Arena({
   board,
   demo = false,
@@ -85,26 +102,26 @@ export function Arena({
       for (const mine of board.cheese_mines ?? []) {
         ctx.strokeRect(mine.x * scale + 2, (height - 1 - mine.y) * scale + 2, scale - 4, scale - 4);
       }
-      for (const r of board.robots) {
+      for (const robot of board.robots) {
+        const x = (robot.x + 0.5) * scale;
+        const y = (height - robot.y - 0.5) * scale;
+        const king = robot.kind === 2;
+        const radius = king ? 10 : 7;
         ctx.fillStyle =
-          r.team === 1 ? "#e7f06b" : r.team === 2 ? "#ff8b7a" : "#a6a8c5";
+          robot.team === 1 ? "#e7f06b" : robot.team === 2 ? "#ff8b7a" : "#a6a8c5";
         ctx.beginPath();
-        ctx.arc(
-          (r.x + 0.5) * scale,
-          (height - r.y - 0.5) * scale,
-          r.kind === 2 ? 10 : 7,
-          0,
-          Math.PI * 2,
-        );
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
         ctx.fill();
-        if (r.kind === 2) {
-          ctx.fillStyle = "#191a2b";
-          ctx.fillRect(
-            (r.x + 0.5) * scale - 2,
-            (height - r.y - 0.5) * scale - 2,
-            4,
-            4,
-          );
+
+        ctx.fillStyle = "#191a2b";
+        if (king) ctx.fillRect(x - 2, y - 2, 4, 4);
+        const facing = robotFacings[robot.dir];
+        if (facing) {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(Math.atan2(-facing.dy, facing.dx));
+          ctx.fillRect(radius - 6, -1, 4, 2);
+          ctx.restore();
         }
       }
       for (const trap of board.traps ?? []) {
@@ -183,7 +200,7 @@ function BoardTileInspector({ board, teamNames }: { board: Board; teamNames: [st
       contents.push(`${trap.kind === 0 ? "rat trap" : "cat trap"} (${teamNames[trap.team - 1]})`);
     }
     for (const robot of board.robots.filter(atTile)) {
-      contents.push(`${robotKinds[robot.kind] ?? "Robot"} ${robot.id}`);
+      contents.push(`${robotKinds[robot.kind] ?? "Robot"} ${robot.id} (${facingLabel(robot.dir)})`);
     }
   }
   return (
@@ -243,6 +260,7 @@ export function BoardTextView({ board, teamNames }: { board: Board; teamNames: [
                     <th scope="col">Team</th>
                     <th scope="col">Robot</th>
                     <th scope="col">Position (x, y)</th>
+                    <th scope="col">Facing</th>
                     <th scope="col">Health</th>
                     <th scope="col">Cheese</th>
                   </tr>
@@ -254,6 +272,7 @@ export function BoardTextView({ board, teamNames }: { board: Board; teamNames: [
                       <td>{robot.team === 1 ? teamNames[0] : robot.team === 2 ? teamNames[1] : "Neutral"}</td>
                       <td>{robotKinds[robot.kind] ?? "Unknown"}</td>
                       <td>({robot.x}, {robot.y})</td>
+                      <td>{facingLabel(robot.dir)}</td>
                       <td>{robot.health}</td>
                       <td>{robot.cheese}</td>
                     </tr>

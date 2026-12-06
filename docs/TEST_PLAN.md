@@ -1076,6 +1076,11 @@ native game also checks all four mine coordinates from the pinned map.
 CN-117 exercises invalid frame metadata and non-integer rows and checks that
 the scoped match response remains readable.
 
+CN-207 checks the facing column and tile text for a north-facing robot and
+the neutral facing value. Chromium reads two canvas pixels on opposite sides
+of the robot to verify the tick points north. The replay scenario exercises the
+shared board and keyboard inspector with the native recording.
+
 ### Live access after returning to the tab (BIO-710 / CN-206)
 
 The browser loads a private board and opens its text snapshot. With the
