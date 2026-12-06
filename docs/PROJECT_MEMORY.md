@@ -22,6 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-708 / CN-204 keeps keyboard focus on participant and staff inbox
+  controls when changing pages, refreshing the participant inbox or saving
+  the email preference. The participant inbox announces the loaded range.
 - BIO-804 / CN-203 builds a standalone local Ubuntu worker VM with pinned
   OS packages, CPython, psycopg and Gradle. The verified Java engine is
   provisioned separately in the guest cache. Target deployment remains open.
@@ -978,7 +981,8 @@ and engine provisioning. Target runtime deployment remains BIO-804 work.
    CN-119 fixes automated contrast, target size and incident table focus.
    CN-148 adds automated checks of the account, team and assignment screens.
    CN-187 verifies keyboard access to audit event details with long identifiers.
-   Manual accessibility checks remain open.
+   CN-204 keeps inbox paging, refresh and preference controls in the keyboard
+   sequence while updating. Manual accessibility checks remain open.
    Branding,
    usability, formal accessibility/nonvisual play-by-play and full FLOW-01–08
    acceptance remain; production capacity/outage/concurrency/multi-host tests,

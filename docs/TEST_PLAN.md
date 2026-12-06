@@ -982,6 +982,15 @@ at 390 and 1280 pixels. It requires an outline or shadow on each stop, a visible
 part of the stop that nothing covers, and progress past each stop. A new console
 route is walked once it is in the route list.
 
+### Inbox keyboard transitions (BIO-708 / CN-204)
+
+The participant browser walk saves the email preference with Space, moves
+between pages with Enter and checks focus on both boundary buttons. It
+refreshes with Enter and checks the loaded range in a status region. The
+Organizer walk pages the staff inbox to an empty page and back after an
+actual approval. Both walks check that the invoked paging control retains
+focus and remains in the viewport as the list changes height.
+
 ### Text spacing (BIO-708 / CN-165)
 
 Each automated screen check repeats with line height 1.5, letter spacing 0.12em,

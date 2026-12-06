@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ApiError, api } from "./api";
 import { AccountDeletion } from "./account-deletion";
 import { matchPath } from "./results";
@@ -40,6 +40,17 @@ const noticeDate = new Intl.DateTimeFormat(undefined, {
 
 function denied(error: unknown) {
   return error instanceof ApiError && [401, 403].includes(error.status);
+}
+
+function usePaginationFocus(loading: boolean) {
+  const pagination = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const focused = document.activeElement;
+    if (focused instanceof HTMLElement && pagination.current?.contains(focused) && focused.matches(":focus-visible")) {
+      focused.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+  }, [loading]);
+  return pagination;
 }
 
 function NoticeItem({ notice, tournament, action }: {
@@ -116,8 +127,8 @@ function EmailPreference({ onDenied }: { onDenied: () => void }) {
       <p>Dashboard notifications are always on.</p>
       {preferences ? (
         <label className="notice-choice">
-          <input type="checkbox" checked={preferences.email_enabled} disabled={busy}
-            onChange={(e) => void save(e.target.checked)} />
+          <input type="checkbox" checked={preferences.email_enabled} aria-disabled={busy}
+            onChange={(e) => { if (!busy) void save(e.target.checked); }} />
           Email notifications
         </label>
       ) : error ? (
@@ -139,9 +150,10 @@ function InboxFeed({ tournaments, onDenied }: {
   const [revision, setRevision] = useState(0);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<{ message: string; loadFailed?: boolean } | null>(null);
   const [status, setStatus] = useState("");
   const unreadFilter = useRef<HTMLButtonElement>(null);
+  const pagination = usePaginationFocus(loading);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -158,7 +170,7 @@ function InboxFeed({ tournaments, onDenied }: {
     }).catch((error: Error) => {
       if (controller.signal.aborted) return;
       if (denied(error)) onDenied();
-      else setError(error.message);
+      else setError({ message: error.message, loadFailed: true });
       setLoading(false);
     });
     return () => controller.abort();
@@ -166,14 +178,13 @@ function InboxFeed({ tournaments, onDenied }: {
 
   const refresh = (nextOffset: number) => {
     setLoading(true);
-    setError("");
-    setFeed(null);
+    setError(null);
     setOffset(nextOffset);
     setRevision(revision + 1);
   };
   const toggle = async (notice: Notice) => {
     setSaving(true);
-    setError("");
+    setError(null);
     setStatus("");
     try {
       const updated = await api<Notice>(`/notifications/${encodeURIComponent(notice.id)}/`, {
@@ -193,12 +204,13 @@ function InboxFeed({ tournaments, onDenied }: {
       }
     } catch (error) {
       if (denied(error)) onDenied();
-      else setError((error as Error).message);
+      else setError({ message: (error as Error).message });
     } finally {
       setSaving(false);
     }
   };
   const busy = loading || saving;
+  const visibleFeed = loading || error?.loadFailed ? null : feed;
   const filter = (onlyUnread: boolean) => {
     if (busy || onlyUnread === unreadOnly) return;
     setUnreadOnly(onlyUnread);
@@ -211,7 +223,7 @@ function InboxFeed({ tournaments, onDenied }: {
       <div className="notice-toolbar">
         <div>
           <h2 id="inbox-heading">Inbox</h2>
-          {feed && <p>{feed.unread} unread</p>}
+          {visibleFeed && <p>{visibleFeed.unread} unread</p>}
         </div>
         <div className="notice-actions" role="group" aria-label="Show notifications">
           <button className="notice-control" aria-pressed={!unreadOnly} aria-disabled={busy}
@@ -219,24 +231,26 @@ function InboxFeed({ tournaments, onDenied }: {
           <button className="notice-control" aria-pressed={unreadOnly} ref={unreadFilter}
             aria-disabled={busy} onClick={() => filter(true)}>Unread</button>
         </div>
-        <button className="notice-control" disabled={busy} onClick={() => { setStatus(""); refresh(0); }}>Refresh</button>
+        <button className="notice-control" aria-disabled={busy}
+          onClick={() => { if (!busy) { setStatus(""); refresh(0); } }}>Refresh</button>
       </div>
       <div role="status">{loading ? "Loading notifications…" : status}</div>
-      {error && <p className="error" role="alert">{error}</p>}
-      {feed && (feed.items.length ? (
+      {error && <p className="error" role="alert">{error.message}</p>}
+      {visibleFeed && (visibleFeed.items.length ? (
         <ul className="notice-list">
-          {feed.items.map((notice) => (
+          {visibleFeed.items.map((notice) => (
             <NoticeItem key={notice.id} notice={notice} tournament={tournaments.get(notice.tournament_id)}
               action={{ busy, toggle: () => void toggle(notice) }} />
           ))}
         </ul>
       ) : <p>{unreadOnly ? "No unread notifications." : "No notifications yet."}</p>)}
       {feed && feed.total > pageSize && (
-        <nav className="notice-actions notice-pagination" aria-label="Notification pages">
-          <button className="notice-control" disabled={!offset || busy} onClick={() => refresh(offset - pageSize)}>Previous</button>
-          <p>{offset + 1}–{offset + feed.items.length} of {feed.total}</p>
-          <button className="notice-control" disabled={offset + pageSize >= feed.total || busy}
-            onClick={() => refresh(offset + pageSize)}>Next</button>
+        <nav className="notice-actions notice-pagination" aria-label="Notification pages" ref={pagination}>
+          <button className="notice-control" aria-disabled={!offset || busy}
+            onClick={() => { if (offset && !busy) refresh(offset - pageSize); }}>Previous</button>
+          <p role="status">{visibleFeed && `${offset + 1}–${offset + visibleFeed.items.length} of ${visibleFeed.total}`}</p>
+          <button className="notice-control" aria-disabled={offset + pageSize >= feed.total || busy}
+            onClick={() => { if (offset + pageSize < feed.total && !busy) refresh(offset + pageSize); }}>Next</button>
         </nav>
       )}
     </section>
@@ -266,6 +280,7 @@ export function StaffNotices() {
   const [result, setResult] = useState<{ offset: number; feed?: StaffFeed; error?: string }>();
   const loading = result?.offset !== offset;
   const feed = loading ? undefined : result?.feed;
+  const pagination = usePaginationFocus(loading);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -280,6 +295,7 @@ export function StaffNotices() {
   }, [offset]);
 
   const following = feed?.next_offset;
+  const hadPreviousPage = (result?.offset ?? 0) > 0;
   return (
     <>
       <div className="workspace-heading"><h1>Staff notices</h1></div>
@@ -309,8 +325,8 @@ export function StaffNotices() {
             })}
           </ul>
         )}
-        {(offset > 0 || result?.feed?.next_offset != null) && (
-          <nav className="notice-actions notice-pagination" aria-label="Staff notice pages">
+        {(offset > 0 || (loading && hadPreviousPage) || result?.feed?.next_offset != null) && (
+          <nav className="notice-actions notice-pagination" aria-label="Staff notice pages" ref={pagination}>
             <button className="notice-control" aria-disabled={loading || offset === 0}
               onClick={() => { if (!loading && offset > 0) setOffset(offset - pageSize); }}>Previous</button>
             <button className="notice-control" aria-disabled={following == null}

@@ -293,15 +293,35 @@ test("participant sees tournament notices and manages a private inbox on mobile"
   await expect(inbox.getByText("23 unread")).toBeVisible();
   const prefs = page.getByRole("checkbox", { name: "Email notifications" });
   await expect(prefs).toBeChecked();
-  await prefs.click();
+  await prefs.focus();
+  await page.keyboard.press("Space");
   await expect(page.getByText("Email notifications disabled.")).toBeVisible();
   await expect(prefs).not.toBeChecked();
+  await expect(prefs).toBeFocused();
   await expect(page.getByText("Dashboard notifications are always on.")).toBeVisible();
 
-  await inbox.getByRole("button", { name: "Next", exact: true }).click();
-  await expect(inbox.getByText("21–23 of 23")).toBeVisible();
+  const newer = inbox.getByRole("button", { name: "Previous", exact: true });
+  const older = inbox.getByRole("button", { name: "Next", exact: true });
+  await older.focus();
+  await page.keyboard.press("Enter");
+  const pages = inbox.getByRole("navigation", { name: "Notification pages" });
+  await expect(pages.getByRole("status")).toHaveText("21–23 of 23");
   await expect(inbox.getByRole("heading", { name: "Fixture notice 01" })).toBeVisible();
-  await inbox.getByRole("button", { name: "Previous", exact: true }).click();
+  await expect(older).toBeFocused();
+  await expect(older).toBeDisabled();
+  await expect(older).toBeInViewport();
+  await page.keyboard.press("Shift+Tab");
+  await expect(newer).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(pages.getByRole("status")).toHaveText("1–20 of 23");
+  await expect(newer).toBeFocused();
+  await expect(newer).toBeDisabled();
+  await expect(newer).toBeInViewport();
+  const refresh = inbox.getByRole("button", { name: "Refresh", exact: true });
+  await refresh.focus();
+  await page.keyboard.press("Enter");
+  await expect(pages.getByRole("status")).toHaveText("1–20 of 23");
+  await expect(refresh).toBeFocused();
   const row = inbox.getByRole("listitem").filter({ hasText: "Fixture notice 22" });
   await row.getByRole("button", { name: "Mark read", exact: true }).click();
   await expect(row.getByRole("button", { name: "Mark unread", exact: true })).toBeVisible();
@@ -1022,6 +1042,13 @@ test("Organizer creates, revises and opens an approved tournament", async ({ pag
   await expect(reviews.nth(0).getByText("Approved", { exact: true })).toBeVisible();
   await expect(reviews.nth(1).getByText("Update the fixture description.")).toBeVisible();
   await expect(reviews.nth(0).getByRole("link")).toHaveAttribute("href", `/organizer/tournaments/${id}`);
+  await page.route("**/api/v1/staff/notifications/?*", async (route) => {
+    const response = await route.fetch();
+    const query = new URL(route.request().url()).searchParams;
+    const feed = await response.json();
+    // The first page has real decisions. Simulate a following page without seeding twenty more.
+    await route.fulfill({ response, json: query.get("offset") === "0" ? { ...feed, next_offset: 20 } : feed });
+  });
   await page.getByRole("link", { name: "Staff notices" }).click();
   const inbox = page.getByRole("region", { name: "Staff notices inbox" });
   const inboxReviews = inbox.getByRole("listitem").filter({ hasText: "Organizer browser fixture" });
@@ -1030,6 +1057,22 @@ test("Organizer creates, revises and opens an approved tournament", async ({ pag
   await expect(inboxReviews.nth(1).getByText("Update the fixture description.")).toBeVisible();
   await expect(inboxReviews.nth(0).getByRole("link")).toHaveAttribute("href", `/organizer/tournaments/${id}`);
   await page.setViewportSize({ width: 390, height: 844 });
+  const pages = inbox.getByRole("navigation", { name: "Staff notice pages" });
+  const next = pages.getByRole("button", { name: "Next", exact: true });
+  const previous = pages.getByRole("button", { name: "Previous", exact: true });
+  await next.focus();
+  await page.keyboard.press("Enter");
+  await expect(inbox.getByText("No staff notices.")).toBeVisible();
+  await expect(next).toBeFocused();
+  await expect(next).toBeDisabled();
+  await expect(next).toBeInViewport();
+  await page.keyboard.press("Shift+Tab");
+  await expect(previous).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(inboxReviews).toHaveCount(2);
+  await expect(previous).toBeFocused();
+  await expect(previous).toBeDisabled();
+  await expect(previous).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 

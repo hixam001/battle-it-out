@@ -2531,3 +2531,16 @@ list behind CN-154.
   All 27 service cases passed inside the overlay with the native engine.
   Coverage remains 57 DONE, 33 PARTIAL and 1 TODO. Target-host adoption,
   deployment and independent review remain open.
+
+## CN-204 — Keep keyboard focus while inbox controls update (2026-12-06)
+
+- **BIO-708 / BIO-NFR-12:** The participant inbox keeps its paging and
+  refresh controls through a request. Its status region announces the
+  new page range. The email preference and staff inbox paging also
+  retain keyboard focus through their updates. The focused paging control
+  scrolls into view when the list changes height.
+- The 57-case Chromium suite passed with the focus retention changes.
+  The final focused cases also verify that the paging controls stay in
+  the viewport and that Enter refreshes the participant inbox. The
+  frontend build passed. Coverage remains 57 DONE, 33 PARTIAL and
+  1 TODO. Manual accessibility review remains open.
