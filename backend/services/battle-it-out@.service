@@ -11,6 +11,9 @@ ExecStart=/opt/battle-it-out/backend/.venvs/py3.15/bin/python -m backend.service
 Restart=on-failure
 RestartSec=5
 UMask=0077
+LogNamespace=battle-it-out
+StandardOutput=journal
+StandardError=journal
 # Signal the worker first so its match subprocesses can finish normally.
 KillMode=mixed
 # A round may contain many sequential matches. Allow it to drain without a forced bot loss.

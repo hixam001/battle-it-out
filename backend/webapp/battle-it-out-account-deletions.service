@@ -12,3 +12,6 @@ WorkingDirectory=/opt/battle-it-out
 EnvironmentFile=/etc/battle-it-out/web.env
 ExecStart=/opt/battle-it-out/backend/.venvs/web/bin/python backend/webapp/manage.py process_account_deletions
 UMask=0077
+LogNamespace=battle-it-out
+StandardOutput=journal
+StandardError=journal

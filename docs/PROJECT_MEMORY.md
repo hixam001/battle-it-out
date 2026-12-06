@@ -22,6 +22,10 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-805 / CN-201 adds the persistent 90-day journal for the reviewable
+  systemd units and documents the operator checks. The local systemd
+  verification and disposable journal vacuum exercise passed. BIO-805 is
+  implemented locally. Target-host adoption and proxy log policy remain open.
 - BIO-705 / CN-200 plays private native replays in the browser and supports
   play, pause, exact round seeking and the text snapshot. The view closes
   when replay status reports archive or lost scope.
@@ -741,9 +745,9 @@ in temporary directories; existing user replays were preserved.
 
 This list reconciles Claude's `project-unimplemented-backlog.md` after CN-025
 with current code and the coverage matrix. The local Jira table has 59 keys,
-including 32 implemented scopes and 27 open items. CN-185, CN-186, CN-188,
-CN-198, CN-199 and CN-200 complete local BIO-611, BIO-410, BIO-506, BIO-407,
-BIO-702 and BIO-705 acceptance. Production runtime
+including 33 implemented scopes and 26 open items. CN-185, CN-186, CN-188,
+CN-198, CN-199, CN-200 and CN-201 complete local BIO-611, BIO-410, BIO-506,
+BIO-407, BIO-702, BIO-705 and BIO-805 acceptance. Production runtime
 approval and Java configuration remain BIO-804 work.
 
 1. **Backend foundation (epic 04):** full schema/migrations and replacement
@@ -915,8 +919,10 @@ approval and Java configuration remain BIO-804 work.
    short-lived URLs, deployed purge schedule,
    backups/restore, the indicator-text disclosure option (reviewed, CN-156), durable log retention and
    complete end-to-end privacy verification. CN-177 hardens Django service logs
-   and new email delivery error records. Proxy/app-server logs, private worker
-   artifacts and the approved 90-day service journal retention remain open.
+   and new email delivery error records. CN-201 adds 90-day retention to the
+   reviewable systemd units in a dedicated journal. Target-host adoption,
+   proxy and separately hosted web process logs, and standalone worker
+   artifacts remain open.
    CN-181 expires recorded match-attempt logs after 90 days in the API and
    scheduled maintenance. CN-189 applies 90 days to worker trial logs,
    measured from their last modification. Private live numeric boards now

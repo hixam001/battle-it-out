@@ -2488,3 +2488,16 @@ list behind CN-154.
   engine robot positions and team counters after forward and backward seek.
   The build passed. BIO-705 is implemented locally. Coverage remains
   57 DONE, 33 PARTIAL and 1 TODO.
+
+## CN-201 — Apply the approved service journal retention (2026-12-06)
+
+- **BIO-805 / BIO-NFR-10:** The reviewable systemd service templates send
+  output to a dedicated persistent journal. The drop-in rotates daily and
+  applies the 90-day retention window from CN-169. The runbook covers
+  installing and checking this configuration.
+- All 27 service integration cases passed with the native engine enabled.
+  Systemd verified temporary copies of all five units and read the correct
+  drop-in. Vacuuming a disposable journal removed a 100-day file and kept a
+  10-day file. BIO-805 is implemented locally. Coverage remains 57 DONE,
+  33 PARTIAL and 1 TODO. Target-host adoption, proxy logs and provider
+  drills remain open.
