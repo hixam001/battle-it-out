@@ -693,7 +693,7 @@ See [models](../backend/webapp/models.py) and [web operations](../backend/webapp
 | TournamentAuditEvent | Original tournament library audit entries ordered by sequence and protected from update/delete (CN-194) |
 | RegistrationAuditEvent, SubmissionAuditEvent, NotificationAuditEvent | Roster, submission and notification audit entries ordered in their original sequence and protected from update/delete (CN-195) |
 | SeriesAuditEvent | Ordered series history that remains after its operational record is removed (CN-196) |
-| IncidentAuditEvent | Protected opening and resolution events from the match, queue and replay stores. Only scoped audit fields are copied (CN-197) |
+| IncidentAuditEvent | Protected match, queue and replay openings and resolutions, and submission-file damage events. Only scoped audit fields are copied (CN-197/198) |
 | Receipt | Unique user/idempotency key, request fingerprint and stable result; current scope checked before replay |
 | LoginAttempt | Expiring hashed account/source limiter counters; no raw passwords, account names or source addresses |
 | Registration `deleted_teams` | Per-tournament team key, time, staff account and reason for an archived team's deletion; removed by restore or tournament purge (CN-145) |

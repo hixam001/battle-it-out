@@ -22,6 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-407 / CN-198 protects submission-file damage incidents, retaining
+  original scope when known and keeping private diagnostics in operational
+  storage. BIO-407 is implemented locally and SRD-062 is DONE.
 - BIO-407 / CN-197 records match, queue and replay incident openings and
   resolutions in append-only PostgreSQL rows. Admin audit reads the retained
   events with current scope and existing IDs.
@@ -529,7 +532,7 @@ remaining backlog after every task.
   ran 20 times each on 3.13 and 3.15, totaling 120 real matches. Unit mode
   skips integration cases; three engine-dependent tests need the project venv.
   These are Claude's recorded results, not a new four-version run by Codex.
-- Coverage currently records **56 DONE / 34 PARTIAL / 1 TODO / 0 DEFERRED**
+- Coverage currently records **57 DONE / 33 PARTIAL / 1 TODO / 0 DEFERRED**
   across **91** requirements. DONE denotes the documented library/tool scope,
   not owner acceptance or an independent security review. Counts and row-level
   gaps live in [REQUIREMENTS_COVERAGE.md](REQUIREMENTS_COVERAGE.md).
@@ -732,8 +735,8 @@ in temporary directories; existing user replays were preserved.
 
 This list reconciles Claude's `project-unimplemented-backlog.md` after CN-025
 with current code and the coverage matrix. The local Jira table has 59 keys,
-including 29 implemented scopes and 30 open items. CN-185, CN-186 and CN-188
-complete local BIO-611, BIO-410 and BIO-506 acceptance. Production runtime
+including 30 implemented scopes and 29 open items. CN-185, CN-186, CN-188 and
+CN-198 complete local BIO-611, BIO-410, BIO-506 and BIO-407 acceptance. Production runtime
 approval and Java configuration remain BIO-804 work.
 
 1. **Backend foundation (epic 04):** full schema/migrations and replacement
@@ -774,10 +777,11 @@ approval and Java configuration remain BIO-804 work.
    notification history. CN-196 keeps committed series history in protected
    rows after operational purge. CN-197 protects match, queue and replay
    incident actions and keeps their private diagnostics in operational state.
-   Submission file incidents and target-host recovery remain open.
+   CN-198 protects submission-file incidents as well. Target-host recovery
+   and production rollout remain open.
    CN-048 and CN-050 add official series history and
-   Admin-only match, queue and replay incidents to the existing feeds. Retention
-   after full purge and recovery evidence remain open.
+   Admin-only match, queue and replay incidents to the existing feeds.
+   Local purge retention is verified and target-host recovery evidence remains open.
    CN-085 streams scope-checked source and ZIP attachments. Private object
    storage URLs and retention remain pending.
 2. **Service operation:** deploy/supervise the CN-027/028 worker, maintenance,

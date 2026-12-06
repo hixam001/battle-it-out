@@ -33,7 +33,8 @@ DETAIL_TOKENS = {
     'notifications': ('event_type', 'announcement_id'),
     'web': ('status', 'team_id', 'submission_id', 'user_id', 'dispute_id', 'assignment_id'),
     'series': ('series_id', 'stage', 'coin_flip_id', 'result_type', 'winner_side', 'winner_team'),
-    'incident': ('incident_id', 'incident_type', 'incident_source', 'match_id', 'job_id', 'job_kind'),
+    'incident': ('incident_id', 'incident_type', 'incident_source', 'match_id', 'job_id', 'job_kind',
+                 'submission_id', 'team_id'),
 }
 DETAIL_NUMBERS = {
     'registration': ('created', 'updated', 'rejected', 'count'),
@@ -158,7 +159,9 @@ def _incident_rows(incidents, source, resolve_tournament, tid):
         if tid is not None and event_tid != tid:
             continue
         incident_id = incident['id']
-        detail = {key: incident.get(key) for key in ('incident_type', 'match_id', 'job_id', 'job_kind', 'attempt_count')}
+        detail = {key: incident.get(key) for key in (
+            'incident_type', 'match_id', 'job_id', 'job_kind', 'attempt_count', 'submission_id', 'team_id',
+        )}
         detail.update(incident_id=incident_id, incident_source=source)
         yield _item('incident', f'{incident_id}-0', parse_datetime(incident['created_at']), event_tid,
                     'incident_opened', None, detail)
@@ -218,6 +221,11 @@ def record_backed_rows(rt, who, tid):
         return rec.get('tournament_id'), {'team_id': rec.get('team_id')}
 
     yield from _legacy_rows(submissions['audit'], 'submissions', who, tid, submission_reference)
+    if who.role == 'admin':
+        store = rt.flow.registry.store
+        incidents = (store.audit_incidents() if isinstance(store, R.PostgresRegistryStore)
+                     else R.submission_file_incidents(submissions))
+        yield from _incident_rows(incidents, 'submission', lambda incident: incident.get('tournament_id'), tid)
     yield from _match_rows(rt, who, tid, submissions)
     if who.role != 'participant':
         notices = rt.notifications.store.snapshot()
