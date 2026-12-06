@@ -3271,3 +3271,18 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   tournament passed against the migrated schema. Coverage is
   56 DONE, 34 PARTIAL and 1 TODO. The complete backlog is in project memory.
   Next is append-only storage for the remaining library audit lists.
+
+### 2026-12-06 — BIO-407 Protect registration, submission and notification audit
+
+- Started from `origin/main` at `e833731` after PR #207 passed all three
+  hosted checks and merged.
+- Migration 0017 moves the three audit lists into append-only PostgreSQL
+  tables in their original order. The adapters preserve their existing
+  snapshot shape and append audit entries in the same transaction as their
+  state changes. Legacy JSON keeps escaped separators intact.
+- All 44 focused Django cases, 605 PostgreSQL library cases and the real
+  worker tournament passed. The library run had 25 opt-in skips. A
+  disposable 0016 to 0017 upgrade and rollback kept old and new events
+  and verified the escaped JSON values. Coverage is 56 DONE, 34 PARTIAL
+  and 1 TODO. The complete backlog is in project memory. Next is explicit
+  append-only storage for official series history.

@@ -29,4 +29,5 @@ class PostgresNotificationStore(PostgresRecordStore):
     def __init__(self, dsn: str):
         super().__init__(
             dsn, "webapp_notificationstate", "webapp_notificationstorerecord", RECORD_SECTIONS, _state_ok,
+            audit_table="webapp_notificationauditevent",
         )

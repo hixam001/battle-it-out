@@ -53,7 +53,13 @@ class NotificationState(models.Model):
                 condition=Q(metadata__has_key='schema', metadata__schema=NOTIFICATION_SCHEMA),
                 name='notification_state_schema',
             ),
+            models.CheckConstraint(condition=Q(metadata__audit=[]), name='notification_audit_has_empty_marker'),
         ]
+
+
+class NotificationAuditEvent(models.Model):
+    sequence = models.PositiveBigIntegerField(primary_key=True)
+    data = models.JSONField()
 
 
 class NotificationStoreRecord(models.Model):
@@ -238,6 +244,11 @@ class RegistrationState(models.Model):
         ]
 
 
+class RegistrationAuditEvent(models.Model):
+    sequence = models.PositiveBigIntegerField(primary_key=True)
+    data = LegacyJsonField()
+
+
 class RegistrationStoreRecord(models.Model):
     state = models.ForeignKey(RegistrationState, on_delete=models.PROTECT, db_index=False)
     section = models.CharField(max_length=11)
@@ -260,6 +271,11 @@ class SubmissionRegistryState(models.Model):
         constraints = [
             models.CheckConstraint(condition=Q(id=1), name='single_submission_registry_state'),
         ]
+
+
+class SubmissionAuditEvent(models.Model):
+    sequence = models.PositiveBigIntegerField(primary_key=True)
+    data = LegacyJsonField()
 
 
 class SubmissionRegistryStoreRecord(models.Model):

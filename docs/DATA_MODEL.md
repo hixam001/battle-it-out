@@ -187,8 +187,9 @@ behavior. The separate full relational schema remains planned.
   ---------------------------------------------------------------------------------
 
 The optional CN-127 adapter stores one private roster record per tournament
-and preserves shared claim-attempt and audit history under a locked state
-row. The payload uses PostgreSQL `json` to preserve the escaped separator
+and preserves shared claim-attempt history under a locked state row.
+Registration audit goes to append-only rows in the same transaction (CN-195).
+The payload uses PostgreSQL `json` to preserve the escaped separator
 in existing scoped import receipt keys. Invitation codes continue to be
 stored as hashes. The separate relational roster schema remains planned.
 
@@ -305,7 +306,8 @@ version while domain mutations serialize on the state row.
 The CN-122 PostgreSQL migration stores the existing notification, inbox,
 preference and delivery records under unique collection keys. The store locks
 its state row while applying a domain transaction. That row keeps the schema
-version, legacy audit and announcement receipts. Separate relational models
+version and announcement receipts. Notification audit goes to append-only
+rows in the same transaction (CN-195). Separate relational models
 for the product entities below are future schema work.
 
   ----------------------------------------------------------------------------
@@ -685,6 +687,7 @@ See [models](../backend/webapp/models.py) and [web operations](../backend/webapp
 | DisputeEvent | Append-only comment/review history, protected from update/delete by PostgreSQL trigger |
 | AuditEvent | Permanent feature action metadata, also protected from update/delete; no source/password/provider payload |
 | TournamentAuditEvent | Original tournament library audit entries ordered by sequence and protected from update/delete (CN-194) |
+| RegistrationAuditEvent, SubmissionAuditEvent, NotificationAuditEvent | Roster, submission and notification audit entries ordered in their original sequence and protected from update/delete (CN-195) |
 | Receipt | Unique user/idempotency key, request fingerprint and stable result; current scope checked before replay |
 | LoginAttempt | Expiring hashed account/source limiter counters; no raw passwords, account names or source addresses |
 | Registration `deleted_teams` | Per-tournament team key, time, staff account and reason for an archived team's deletion; removed by restore or tournament purge (CN-145) |

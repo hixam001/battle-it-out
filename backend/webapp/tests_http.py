@@ -327,7 +327,8 @@ class PostgresReadiness(TestCase):
         self.assertEqual(self.client.get('/api/v1/ready/').status_code, 200)
 
     def test_readiness_requires_the_history_triggers_on_the_visible_tables(self):
-        for table in ('webapp_auditevent', 'webapp_disputeevent', 'webapp_tournamentauditevent'):
+        for table in ('webapp_auditevent', 'webapp_disputeevent', 'webapp_tournamentauditevent',
+                      'webapp_notificationauditevent', 'webapp_registrationauditevent', 'webapp_submissionauditevent'):
             with self.subTest(table=table):
                 self.check_readiness_with_unprotected_history(table)
 

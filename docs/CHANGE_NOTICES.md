@@ -2419,3 +2419,15 @@ list behind CN-154.
   upgrade, new events, database dump/restore and reverse migration. Coverage
   remains 56 DONE, 34 PARTIAL and 1 TODO. Other library histories and
   target-host recovery remain open.
+
+## CN-195 — Protect registration, submission and notification audit (2026-12-06)
+
+- **BIO-407 / SRD-062 / BIO-NFR-06:** Migration 0017 moves these three audit
+  lists into protected tables while preserving IDs and payloads. Each
+  adapter writes history in the domain transaction. Readiness checks the
+  new tables and their history triggers.
+- All 44 focused Django cases and 605 PostgreSQL library cases passed,
+  with 25 opt-in library skips. The native tournament passed. Forward
+  and reverse migration preserved legacy escaped JSON and all events,
+  including those added after upgrade. Coverage stays at 56 DONE,
+  34 PARTIAL and 1 TODO. Series and incident history remain open.
