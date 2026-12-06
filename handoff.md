@@ -3386,3 +3386,20 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   Coverage is 57 DONE, 33 PARTIAL and 1 TODO. The complete backlog is
   in project memory. Next is a local Linux worker image. A disposable
   Ubuntu 26.04 VM ran the sandbox mount probe with its standard controls.
+
+### 2026-12-06 — BIO-804 Build a pinned local worker VM
+
+- Started from `origin/main` at `5e53cc3` after PR #215 passed all three
+  hosted checks and merged.
+- The builder archives the selected source revision, verifies the pinned
+  Ubuntu base and produces a standalone QCOW2 with a SHA-256 manifest
+  and build log. The guest installs pinned Python and OS dependencies.
+  The Java engine is provisioned separately from the official release.
+- A wrong base digest was refused. The built disk passed the QCOW2 check
+  and booted a disposable overlay. The official-JAR digest, map catalogue,
+  Python and sandbox preflight all passed under the `bio` account.
+  All 27 service cases passed in the guest with native integration enabled.
+  Exact versions and the tested image digest are recorded in CN-203.
+  Coverage remains 57 DONE, 33 PARTIAL and 1 TODO. Target-host adoption
+  remains open. The complete backlog is in project memory. Next is
+  scripted usability and accessibility acceptance under BIO-708.

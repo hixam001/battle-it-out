@@ -2512,3 +2512,22 @@ list behind CN-154.
   rejected a mismatched local ZIP. Both native live transport tests passed.
   Coverage stays at 57 DONE, 33 PARTIAL and 1 TODO. The worker image and
   production deployment remain open.
+
+## CN-203 — Build a pinned local worker VM (2026-12-06)
+
+- **BIO-804 / BIO-409 / SRD-002 / SRD-006 / SRD-007 / BIO-NFR-03:** The
+  QEMU builder verifies the Ubuntu base and uses a fixed archive snapshot.
+  It packages the locked Python runtime and dependencies, JDK and Gradle
+  into a standalone local image with its source revision and SHA-256.
+- The sealed image keeps the Java engine in a separate private provisioning
+  step. The worker rehearsal and hosted smoke use the same Gradle resolution
+  task. The existing preflight verifies the resolved release digest and
+  starts the original per-team sandbox.
+- The builder rejected an invalid base digest. The standalone image from
+  source commit `2d26155343ab59ce61f1adc58265d4bc92d80ed0` had SHA-256
+  `ed3533b09eff2cd12a7fa89b8a5485d70877d358481a42f8e17a71712501e169`
+  and booted a disposable overlay with Ubuntu 26.04.1, CPython 3.15.2,
+  JDK 21.0.13.1, Gradle 8.10, bubblewrap 0.11.1 and psycopg 3.3.9.
+  All 27 service cases passed inside the overlay with the native engine.
+  Coverage remains 57 DONE, 33 PARTIAL and 1 TODO. Target-host adoption,
+  deployment and independent review remain open.

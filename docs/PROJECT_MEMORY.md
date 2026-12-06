@@ -22,6 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-804 / CN-203 builds a standalone local Ubuntu worker VM with pinned
+  OS packages, CPython, psycopg and Gradle. The verified Java engine is
+  provisioned separately in the guest cache. Target deployment remains open.
 - BIO-804 / CN-202 regenerates the Gradle wrapper with the official 8.10
   JAR and verifies the 8.10 distribution on a fresh cache. The worker
   image and target deployment remain open.
@@ -751,8 +754,8 @@ with current code and the coverage matrix. The local Jira table has 59 keys,
 including 33 implemented scopes and 26 open items. CN-185, CN-186, CN-188,
 CN-198, CN-199, CN-200 and CN-201 complete local BIO-611, BIO-410, BIO-506,
 BIO-407, BIO-702, BIO-705 and BIO-805 acceptance. The approved runtime is
-CPython 3.15.2 on Linux x86_64 (CN-154). Target Java configuration and
-worker packaging remain BIO-804 work.
+CPython 3.15.2 on Linux x86_64 (CN-154). CN-203 supplies a local VM build
+and engine provisioning. Target runtime deployment remains BIO-804 work.
 
 1. **Backend foundation (epic 04):** full schema/migrations and replacement
    of legacy JSON stores; global idempotency/concurrency, remaining core routes and dependency readiness/production health monitoring;
@@ -801,8 +804,9 @@ worker packaging remain BIO-804 work.
    storage URLs and retention remain pending.
 2. **Service operation:** deploy/supervise the CN-027/028 worker, maintenance,
    email, alert and web processes; approve/implement real email/Admin adapters;
-   target-host restart/outage drills; pinned worker/container image and runtime
-   digest; secure production database/configuration/TLS. The systemd template is
+   target-host restart/outage drills and production database/configuration/TLS.
+   CN-203 packages the worker VM with its source revision and image digest.
+   A target image and its deployed runtime configuration remain open. The systemd template is
    validated syntax, not deployed supervision. One-host/fixed-port assumptions,
    a match-attempt lease that is restarted at game start but not renewed
    during a game (CN-166), and final automatic retry-cap policy remain. CN-138 uses Admin-only manual recovery.
@@ -1029,7 +1033,7 @@ not public spectators. The owner request authorizes this local web work while
 execution gates remain open. Next work is the retained execution gates, complete
 core backend/database/account flows, remaining screens and production decisions.
 DEC-07 and the role policy are settled and built (CN-155/157). BIO-409
-production deployment, real providers/channels and image digest remain open.
+production deployment, real providers/channels and target image adoption remain open.
 
 CN-026 proposes Admin-only global user/role/access administration, a scoped
 assignment list for Organizers, current authorization on requests/idempotent

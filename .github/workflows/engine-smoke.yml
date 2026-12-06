@@ -77,28 +77,12 @@ jobs:
           } >> "$GITHUB_ENV"
       - name: Resolve the locked Java engine runtime
         run: |
-          resolver="$RUNNER_TEMP/resolve-engine-runtime.gradle"
-          cat > "$resolver" <<'GRADLE'
-          gradle.projectsEvaluated {
-              def scaffold = gradle.rootProject
-              scaffold.tasks.register('resolveEngineRuntime') {
-                  doLast {
-                      def classpath = scaffold.configurations.runtimeClasspath.files
-                      classpath.each { println it.name }
-                      def engineName = "battlecode26-java-${scaffold.versions.battlecodeEngine}.jar"
-                      def jars = classpath.findAll { it.name == engineName }
-                      if (jars.size() != 1) {
-                          throw new GradleException("Expected one resolved $engineName")
-                      }
-                      new File(System.getenv('RUNNER_TEMP'), 'bio-ci-engine-jar').text = jars.first().absolutePath
-                  }
-              }
-          }
-          GRADLE
+          resolver="$GITHUB_WORKSPACE/backend/services/resolve-engine-runtime.gradle"
           cd backend/battlecode26-scaffold
           resolution_log="$RUNNER_TEMP/resolve-engine-runtime.log"
           for attempt in 1 2 3; do
-            if ./gradlew --console=plain --init-script "$resolver" resolveEngineRuntime > "$resolution_log" 2>&1; then
+            if ./gradlew --console=plain --init-script "$resolver" \
+              -PbioEnginePathFile="$RUNNER_TEMP/bio-ci-engine-jar" resolveEngineRuntime > "$resolution_log" 2>&1; then
               cat "$resolution_log"
               break
             else

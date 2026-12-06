@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
+gradle.projectsEvaluated {
+    def scaffold = gradle.rootProject
+    scaffold.tasks.register('resolveEngineRuntime') {
+        doLast {
+            def output = scaffold.providers.gradleProperty('bioEnginePathFile').get()
+            def classpath = scaffold.configurations.runtimeClasspath.files
+            classpath.each { println it.name }
+            def engineName = "battlecode26-java-${scaffold.versions.battlecodeEngine}.jar"
+            def jars = classpath.findAll { it.name == engineName }
+            if (jars.size() != 1) {
+                throw new GradleException("Expected one resolved $engineName")
+            }
+            scaffold.file(output).text = jars.first().absolutePath
+        }
+    }
+}
