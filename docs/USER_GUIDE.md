@@ -71,8 +71,9 @@ downloads them. Your source, `log()` output and tracebacks are not in a replay.
   a column and row and select
   **Inspect tile** to read its terrain and occupants. Use **Update snapshot**
   when ready for the latest board.
-  The room clears the previous board and match list when a request fails.
-  Live access depends on current tournament scope and ends on archive.
+  The room clears the board and match list if a request fails or you switch
+  away from the tab. Returning checks your current access before showing
+  live data again. Live access ends when the tournament is archived.
 - **Analytics** reports completed matches, team performance, byes, tie-break
   outcomes, version data and platform failures. Authorized users can download
   the team CSV.

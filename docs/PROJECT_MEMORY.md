@@ -22,6 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-710 / CN-206 clears the current private board, text snapshot and
+  match list when the tab is hidden. It cancels the active poll, pauses
+  polling and rechecks scope immediately on return.
 - BIO-708 / CN-205 records the scripted developer, Participant, Organizer
   and Admin walkthrough, aligns product guidance with current behavior,
   and improves four notification templates. The native HTTP tournament
@@ -950,7 +953,9 @@ and engine provisioning. Target runtime deployment remains BIO-804 work.
    engine-map cheese mines on the canvas and in the text snapshot. CN-117
    drops damaged frames or rows while preserving the scoped match feed.
    CN-095 serializes browser polls and clears the board on
-   failure, with timeout and retry for a stalled read. CN-032 adds current-scope native replay downloads from the
+   failure, with timeout and retry for a stalled read. CN-206 suspends
+   hidden-tab polling, clears private views and checks access on return.
+   CN-032 adds current-scope native replay downloads from the
    private vault. CN-046 exposes verified role-scoped structured attempt logs,
    and CN-071 adds the match log screen with attempt selection.
    CN-054 adds the replay availability and download screen. CN-091 adds

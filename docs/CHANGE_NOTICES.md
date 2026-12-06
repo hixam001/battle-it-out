@@ -2559,3 +2559,14 @@ list behind CN-154.
   spoke selected controls, errors and replay updates in Chromium
   159.0.8154.6. BIO-708 is implemented locally. Coverage remains 57 DONE,
   33 PARTIAL and 1 TODO. Formal accessibility acceptance remains open.
+
+## CN-206 — Recheck live match access when the tab returns (2026-12-06)
+
+- **BIO-710 / BIO-REQ-20:** The match room drops the current private
+  canvas, text snapshot and match links when the browser hides the tab.
+  It cancels the current poll and makes a new scoped request on return.
+- Chromium reproduced the old board remaining present while hidden.
+  Three focused live-view cases and the frontend build passed after the
+  change. The regression checks cancellation, no hidden polling, denied
+  access on return and authorized recovery. Coverage remains 57 DONE,
+  33 PARTIAL and 1 TODO.

@@ -667,6 +667,81 @@ test("live polling waits for each response and clears the board on denied access
   await expect(board).toBeVisible();
 });
 
+test("the match room rechecks access after returning to a hidden tab", async ({ page, useSession }) => {
+  await useSession(page, "captain-a");
+  await page.addInitScript(() => {
+    let hidden = false;
+    Object.defineProperty(document, "hidden", { get: () => hidden });
+    document.addEventListener("fixture-visibility", (event) => {
+      hidden = (event as CustomEvent<boolean>).detail;
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+  });
+  const setHidden = (hidden: boolean) => page.evaluate((detail) => {
+    document.dispatchEvent(new CustomEvent("fixture-visibility", { detail }));
+  }, hidden);
+  const startedAt = Date.now();
+  await page.clock.install({ time: startedAt });
+  await page.clock.pauseAt(startedAt + 60_000);
+  const livePath = "/api/v1/tournaments/cup/live/";
+  let polls = 0;
+  let cancelled = 0;
+  let releaseReturn = () => {};
+  const returnResponse = new Promise<void>((resolve) => { releaseReturn = resolve; });
+  page.on("requestfailed", (request) => {
+    if (new URL(request.url()).pathname === livePath) cancelled++;
+  });
+  await page.route(`**${livePath}`, async (route) => {
+    const number = ++polls;
+    if (number === 2) return; // Keep this poll pending until hiding the document cancels it.
+    if (number === 3) {
+      await returnResponse;
+      await route.fulfill({ status: 404, json: { error: { message: "This tournament is unavailable." } } });
+      return;
+    }
+    const response = await route.fetch();
+    const data = await response.json();
+    data.items[0].board = {
+      width: 6, height: 6, round: number === 1 ? 8 : 12, updated_at: Date.now() / 1000,
+      finished: false, delayed: false, robots: [], walls: [], dirt: [],
+    };
+    await route.fulfill({ response, json: data });
+  });
+  const oldBoard = page.getByRole("img", { name: /^Match board at round 8/ });
+  const matchPicker = page.getByRole("combobox", { name: "Match", exact: true });
+  try {
+    await page.goto("/#console");
+    await page.getByLabel("Tournament", { exact: true }).selectOption("cup");
+    await page.clock.runFor(20);
+    await expect(oldBoard).toBeVisible();
+    await page.getByText("Read board as text", { exact: true }).press("Enter");
+    await expect(page.getByText("Snapshot of engine round 8.")).toBeVisible();
+    await page.clock.runFor(1100);
+    await expect.poll(() => polls).toBe(2);
+
+    await setHidden(true);
+    await expect(oldBoard).toHaveCount(0);
+    await expect(matchPicker).toHaveCount(0);
+    await expect(page.getByText("Snapshot of engine round 8.")).toHaveCount(0);
+    await expect.poll(() => cancelled).toBe(1);
+    await page.clock.runFor(12_000);
+    expect(polls).toBe(2);
+
+    await setHidden(false);
+    await page.clock.runFor(20);
+    await expect.poll(() => polls).toBe(3);
+    await expect(page.getByRole("status").filter({ hasText: "Checking live match access…" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Match details" })).toHaveCount(0);
+  } finally {
+    releaseReturn();
+  }
+  await expect(page.getByRole("alert")).toHaveText("This tournament is unavailable.");
+  await expect(oldBoard).toHaveCount(0);
+  await page.clock.runFor(1100);
+  await expect(page.getByRole("img", { name: /^Match board at round 12/ })).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
 test("the match room offers a stable board text snapshot by keyboard", async ({ page, useSession }) => {
   await useSession(page, "captain-a");
   await page.setViewportSize({ width: 390, height: 844 });
