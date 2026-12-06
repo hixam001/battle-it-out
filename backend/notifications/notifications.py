@@ -104,8 +104,8 @@ EVENTS: dict[str, dict] = {
         "params": {"deadline_type": ("choice", ("registration", "submission")), "old": ("time", 0),
                    "new": ("time", 0), "reason": ("text", 500)},
         "render": lambda tid, p: (
-            f"The {p['deadline_type']} deadline of {tid} was extended",
-            f"The {p['deadline_type']} deadline moved from {_utc(p['old'])} to {_utc(p['new'])}. "
+            f"{p['deadline_type'].capitalize()} deadline extended",
+            f"The {p['deadline_type']} deadline for {tid} moved from {_utc(p['old'])} to {_utc(p['new'])}. "
             f"Reason: {p['reason']}")},
     "emergency_override": {
         "params": {"setting": ("text", 40), "old": ("text", 200), "new": ("text", 200), "reason": ("text", 500),
@@ -129,8 +129,8 @@ EVENTS: dict[str, dict] = {
         "params": {},
         "render": lambda tid, p: (
             f"You are not registered for {tid}",
-            f"Registration for {tid} closed before your place was complete (an invitation code claimed and the "
-            "email verified). You are excluded from the draw. Ask the organizers whether the deadline can be extended.")},
+            f"Registration for {tid} closed before your invitation claim and email verification were complete. "
+            "Your registration was excluded at the deadline. Ask your Organizer about next steps.")},
     "team_excluded": {
         "params": {"team": ("text", 80)},
         "render": lambda tid, p: (
@@ -140,8 +140,8 @@ EVENTS: dict[str, dict] = {
         "params": {},
         "render": lambda tid, p: (
             "Your team was selected in the qualification draw",
-            f"Your team received a place in the qualification draw for {tid}. "
-            "The usual bot submission rules apply. See the recorded draw in Bracket & results.")},
+            f"Your team qualified for {tid}. Open Bracket & results to see the recorded draw. "
+            "Check Bot submissions for your team's deadline and active version.")},
     "qualification_draw_excluded": {
         "params": {},
         "render": lambda tid, p: (
@@ -158,7 +158,7 @@ EVENTS: dict[str, dict] = {
         "params": {"team": ("text", 80), "round": ("int", 1_000)},
         "render": lambda tid, p: (
             f"{p['team']} advances in {tid}",
-            f"{p['team']} qualified for the round after round {p['round']} of {tid}.")},
+            f"After round {p['round']} of {tid}, {p['team']} advances. See Bracket & results for the next round.")},
     "eliminated": {
         "params": {"team": ("text", 80), "round": ("int", 1_000)},
         "render": lambda tid, p: (

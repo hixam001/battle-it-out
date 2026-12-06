@@ -991,6 +991,39 @@ Organizer walk pages the staff inbox to an empty page and back after an
 actual approval. Both walks check that the invoked paging control retains
 focus and remains in the viewport as the list changes height.
 
+### Scripted role acceptance (BIO-708 / CN-205)
+
+Use disposable state. Start the PostgreSQL, Django and Vite fixtures from
+the [web test workflow](../.github/workflows/web-tests.yml), then run
+`npm test --prefix frontend`. The browser suite covers the web steps below.
+Run the native scaffold smoke and the web tournament through the
+[engine workflow](../.github/workflows/engine-smoke.yml) to connect the
+same flow to the pinned worker and PostgreSQL stores.
+
+| Flow | Role and actions | Expected result |
+| --- | --- | --- |
+| FLOW-01 | Developer creates the locked environment, verifies the worker and plays a reference game | The native engine runs the approved Python patch, with a classified result and readable replay |
+| FLOW-02 | Organizer submits a draft, Admin rejects with a reason, Organizer revises, and Admin approves | The Organizer can open registration after approval. An unassigned account is refused |
+| FLOW-03 | Organizer imports and corrects a roster, issues an eligible first code, and the participant registers and verifies | The verified participant reaches the dashboard. Admin can replace a code, and account recovery can complete pending signup |
+| FLOW-04 | Captain reads the deadline and active version, tries an invalid upload and submits a replacement | Validation feedback explains the rejection. The last valid version stays active until a replacement passes |
+| FLOW-05 | Assigned Organizer selects maps, draws the bracket and starts the ready round | The waiting and queued states are distinct. The worker advances each result once and another role cannot start the round |
+| FLOW-06 | Participant reads the result, tie-breaks, permitted logs and replay before archive | The player seeks to a round, and current access governs the other tournament data |
+| FLOW-07 | Active participant requests deletion and cancels it with the keyboard | The screen explains the queued state and allows cancellation while the request is pending |
+| FLOW-08 | Assigned Organizer archives, Admin restores an archived team and permanently deletes a disposable tournament with confirmation and a reason | Replay access ends at archive. Official results stay available until permanent deletion, and retained audit remains readable by Admin |
+
+For a screen-reader pass, navigate using headings, landmarks and Tab.
+Check the sign-in labels and error, the tournament picker, notice status
+updates, the replay's round control and text board, staff approval and the
+destructive action confirmation. Record the browser, assistive technology,
+viewport, announced labels, focus destination and any blocked action.
+Include the successful path and one recoverable error in each role.
+
+On the disposable site, Orca 50.3 with Chromium 159.0.8154.6 spoke the
+skip link, sign-in error, tournament picker, notification page controls,
+replay round updates, the Organizer's scoped refusal, and the Admin
+approval and deletion controls. This is local evidence for one browser
+and screen reader pairing. Full WCAG acceptance remains open.
+
 ### Text spacing (BIO-708 / CN-165)
 
 Each automated screen check repeats with line height 1.5, letter spacing 0.12em,

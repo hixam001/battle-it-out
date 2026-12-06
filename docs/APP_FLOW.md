@@ -1,6 +1,6 @@
 # Battle It Out --- Application Flow
 
-> **Owner scope update (2026-11-26; CN-028):** BIO-REQ-19–23 are active work. The selected application stack is Django/DRF + PostgreSQL and React/TypeScript. Live viewing is private to signed-in tournament members, assigned Organizers and Admins. Python multi-file bundles and curated dependencies come first; additional languages follow engine compatibility work. This request authorizes the new local web work while existing execution gates remain open; it does not declare those gates passed or approve hosting/email/storage. Earlier deferred/one-file-only text below is a historical baseline where it conflicts with this notice.
+> **Owner scope update (2026-11-26; CN-028):** BIO-REQ-19–23 are active work. The selected application stack is Django/DRF + PostgreSQL and React/TypeScript. Live viewing is private to signed-in tournament members, assigned Organizers and Admins. Python multi-file bundles and curated dependencies come first; additional languages follow engine compatibility work. This request authorizes the new local web work while existing execution gates remain open; it does not declare those gates passed or approve hosting/email/storage.
 
 
 **Version:** 1.0\
@@ -23,8 +23,8 @@
     opens the relevant tournament, submission, match, or administrative
     record after authorization.
 
-Anonymous public browsing is not assumed for tournament results. The
-landing page is deferred.
+The public landing page leads to sign-in and invitation registration.
+Tournament results and live boards require current tournament access.
 
 ## 2. Detailed happy paths
 
@@ -37,12 +37,14 @@ landing page is deferred.
     Java/Gradle requirements.
 3.  Setup script creates isolated environment and installs pinned
     dependencies.
-4.  Setup verifies Python 3.13 compatibility.
-5.  Developer runs scaffold smoke test.
+4.  Setup verifies the locked runtime for the requested Python family.
+    The primary worker runtime is CPython 3.15.2 on Linux x86_64.
+5.  Developer runs the launcher verification and scaffold smoke test.
 6.  Developer runs reference Python bot against itself or another
     reference bot.
 7.  Developer inspects match result/log/replay.
-8.  Developer runs existing Java local baseline to detect regressions.
+8.  Developer checks the verified engine version and the match
+    result against the native smoke report.
 
 **Success state:** reproducible environment; engine executes Python
 bots; version report is generated.
@@ -51,14 +53,13 @@ bots; version report is generated.
 version and setup guidance. - Dependency resolution failure → show
 package/version conflict and preserve logs. - Engine/client mismatch →
 fail fast with version report; do not silently download an unpinned
-version. - Missing runner entrypoint → report the exact incompatible
-import/API surface. - Match failure → classify bot failure versus
-engine/platform failure.
+version. - Missing `turn()` → report the file and expected entry point. - Match
+failure → identify whether the bot failed or the platform needs a retry.
 
 **Edge cases:** - Fresh machine with no global packages. - Python 3.13
 interpreter exists but dependency is incompatible. - User has stale
-virtual environment. - Java baseline works while Python runner fails. -
-Worker is interrupted during match.
+virtual environment. - The Java server starts while the Python runner fails. -
+The worker is interrupted during a match.
 
 ### FLOW-02 --- Admin/Organizer creates tournament
 
@@ -100,8 +101,7 @@ required.
 1.  Admin/assigned Organizer imports official roster.
 2.  System validates rows and shows import summary.
 3.  Staff corrects unregistered roster entries.
-4.  System issues unique single-use invitation codes. `[DECIDE]` whether
-    code is per participant or team; recommended per participant.
+4.  System issues one single-use invitation code per rostered participant.
 5.  Participant opens registration entry point.
 6.  Participant enters official email and code and creates account.
 7.  System checks email/code against roster and deadline.
@@ -186,7 +186,7 @@ version.
 3.  Organizer starts the round.
 4.  System queues matches in sequential order.
 5.  Worker launches each match with exact map, bot versions,
-    engine/runtime version, seed, and resource profile.
+    engine version, runtime version and resource profile.
 6.  On completion, system records result and replay, then advances
     winner.
 7.  Next match starts automatically within the round.
@@ -200,14 +200,13 @@ exactly once per match.
 **Error states:** - Round not ready (missing active bot/map/slot) →
 block start with actionable reason. - Organizer not assigned → deny. -
 Bot crash/timeout/limit breach → bot loses; opponent advances. -
-Engine/platform failure → retry same map and bot versions with new
-seed. - Retry cap reached → alert Admin and pause affected match for
-intervention `[DECIDE]`. - Duplicate start click → idempotent response;
+Platform failure → retry the same map and bot versions. The engine
+controls its own randomness. - Retry cap reached → pause the affected
+match for Admin review after ten total attempts. - Duplicate start click → idempotent response;
 do not duplicate matches.
 
-**Edge cases:** - Odd number of teams → automatic bye. - Human vs
-house-bot slot → apply approved house-bot rules; house bot cannot
-champion. - Normal tie → run one tie-break map. - Final tie → run three
+**Edge cases:** - Odd number of teams → automatic bye. - Normal tie
+→ run one tie-break map. - Final tie → run three
 tie-break maps sequentially. - Remaining tie → automatic 50/50 coin
 flip, display and log. - Match completion event delivered twice → only
 one result/advancement.
@@ -218,8 +217,8 @@ one result/advancement.
 
 1.  Participant opens tournament dashboard or match-result notification.
 2.  System checks tournament registration/access.
-3.  Participant sees match result, bracket progression, scores, and
-    tie-resolution details.
+3.  Participant sees the match result, bracket progression, engine
+    totals when recorded and tie-resolution details.
 4.  While the replay is available, participant can open the browser player,
     seek to a round or download the native file.
 5.  Archive closes the player and removes the download. Historical results
@@ -256,8 +255,7 @@ competition outcomes.
 **Error states:** - Request cannot be processed due to active
 competition → queue, do not immediately delete. - User attempts
 cancellation after execution → reject. - No eligible successor for
-captaincy → apply unresolved policy `[DECIDE]`; do not silently
-disqualify team.
+captaincy → the team remains captainless and its recorded results stay available.
 
 ### FLOW-08 --- Archive/delete team or tournament
 
@@ -556,23 +554,13 @@ page returns to that page.
     field.
 -   Do not rely on disabled buttons alone for authorization; server must
     enforce every permission.
--   Use plain-language onboarding and explain the one-file Python
-    submission contract.
--   Landing page and public marketing content are later-phase
-    deliverables.
+-   Explain the standalone `bot.py` and flat ZIP upload formats in
+    plain language.
 
 ## 8. Unresolved flow decisions
 
--   `[DECIDE]` Exact invitation code granularity.
--   `[DECIDE]` Captain-only or all-team-member upload.
--   `[DECIDE]` Manual versus scheduled tournament registration opening.
--   `[DECIDE]` Whether upload timestamp or validation completion
-    determines deadline eligibility when validation straddles deadline.
--   `[DECIDE]` Retry cap interpretation and post-cap match state.
--   `[DECIDE]` House-bot bracket algorithm.
--   `[DECIDE]` Replay format/player and live viewing.
--   `[DECIDE]` No-successor captain deletion behavior.
--   `[DECIDE]` Account recovery, resend verification, and dispute flows.
+-   `[DECIDE]` Eligibility policy when validation straddles the submission deadline.
+-   Hosting, email delivery and production object storage.
 
 ## 9. Reusable implementation prompt
 
