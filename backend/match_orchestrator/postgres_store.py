@@ -69,6 +69,9 @@ class PostgresRecordStore:
         self._validate = validate
         self._json_columns = json_columns
         self._audit_table = audit_table
+        # Legacy JSON can contain escaped NULs outside audit. A null marker makes
+        # an old adapter reject that document without using a JSONB constraint.
+        self._audit_marker = None if json_columns else []
 
     def readiness_target(self) -> PostgresReadinessTarget:
         additional = (self._audit_table,) if self._audit_table else ()
@@ -101,7 +104,7 @@ class PostgresRecordStore:
             raise StoreError("Unrecognized PostgreSQL state layout")
         state = {**metadata, **{section: {} for section in self._sections}}
         if self._audit_table:
-            if metadata.get("audit") != []:
+            if "audit" not in metadata or metadata["audit"] != self._audit_marker:
                 raise StoreError("Migrate PostgreSQL audit history before using this store")
             state["audit"] = [entry for (entry,) in connection.execute(
                 self._query("SELECT data FROM {audit} ORDER BY sequence")
@@ -119,7 +122,7 @@ class PostgresRecordStore:
         metadata = {key: {} if key in self._optional_sections else value for key, value in state.items()
                     if key not in self._sections}
         if self._audit_table:
-            metadata["audit"] = []
+            metadata["audit"] = self._audit_marker
         return metadata
 
     def _append_audit(self, connection, state, previous):
@@ -172,7 +175,8 @@ class PostgresRecordStore:
                 return False
             if self._audit_table and connection.execute(self._query("SELECT 1 FROM {audit} LIMIT 1")).fetchone():
                 raise StoreError("Restore the PostgreSQL state associated with the existing audit history")
-            self._save(connection, state, metadata)
+            previous = {**metadata, "audit": []} if self._audit_table else metadata
+            self._save(connection, state, previous)
             return True
 
     @contextmanager

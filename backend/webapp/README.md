@@ -370,11 +370,11 @@ monitoring, global idempotency/concurrency and
 remaining core routes are still BIO-404 work. Lists are paged with `limit` and
 `offset` (CN-154, CN-163, CN-175).
 
-Migration 0016 copies tournament audit history from the PostgreSQL state
-row into its append-only table. Stop tournament writers during the migration
-and restart them on the matching application version. Rolling back restores
-the audit array in its original order, including entries written after the
-migration.
+Migrations 0016 and 0017 copy the PostgreSQL tournament, registration,
+submission and notification audit lists into append-only tables. Stop the
+affected writers during the migrations and restart them on the matching
+application version. Rolling back restores each audit array in its original
+order, including entries written after migration.
 
 ## Verification
 

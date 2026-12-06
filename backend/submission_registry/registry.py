@@ -153,7 +153,7 @@ class PostgresRegistryStore(PostgresRecordStore):
         # The metadata contains string keys with an escaped NUL from older upload receipts.
         super().__init__(
             dsn, "webapp_submissionregistrystate", "webapp_submissionregistrystorerecord",
-            REGISTRY_SECTIONS, _state_ok, json_columns=True,
+            REGISTRY_SECTIONS, _state_ok, json_columns=True, audit_table="webapp_submissionauditevent",
         )
 
 

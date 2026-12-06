@@ -163,7 +163,7 @@ class PostgresRosterStore(PostgresRecordStore):
         # Legacy import receipt keys include an escaped NUL, which jsonb rejects.
         super().__init__(
             dsn, "webapp_registrationstate", "webapp_registrationstorerecord",
-            REGISTRATION_SECTIONS, _state_ok, json_columns=True,
+            REGISTRATION_SECTIONS, _state_ok, json_columns=True, audit_table="webapp_registrationauditevent",
         )
 
 
