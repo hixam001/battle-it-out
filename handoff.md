@@ -3372,3 +3372,17 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   57 DONE, 33 PARTIAL and 1 TODO. Target-host adoption and provider drills
   remain open. The complete backlog is in project memory. Next is local
   pinned worker packaging feasibility under BIO-804.
+
+### 2026-12-06 — BIO-804 Pin Gradle bootstrap for the worker runtime
+
+- Started from `origin/main` at `c7c87bb` after PR #214 passed all three
+  hosted checks and merged.
+- Gradle 8.10 regenerated the POSIX and Windows launchers and the wrapper
+  JAR. The wrapper properties now pin the binary distribution SHA-256.
+  The scaffold provenance and coverage record the update.
+- The generated JAR matched the official digest. A fresh cache booted
+  Gradle 8.10 and a second cache rejected a mismatched archive. Both
+  native live transport cases passed on CPython 3.15.2 and JDK 21.
+  Coverage is 57 DONE, 33 PARTIAL and 1 TODO. The complete backlog is
+  in project memory. Next is a local Linux worker image. A disposable
+  Ubuntu 26.04 VM ran the sandbox mount probe with its standard controls.

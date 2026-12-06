@@ -43,6 +43,10 @@ Home of the Battle It Out execution foundation and, later, the web backend.
 - Local changes made later (2026-11-24, `docs/CHANGE_NOTICES.md` CN-002): the Java
   example bot and the Java placeholder test were removed, and `gradle.properties`
   defaults now name the Python example (`examplefuncsplayer_py`, `python`).
+- On 2026-12-06 (CN-202), Gradle 8.10 regenerated its wrapper scripts and JAR
+  and pinned the SHA-256 of the 8.10 binary distribution in the wrapper
+  properties. Build new worker environments with a fresh Gradle cache so
+  the wrapper verifies the download before using it. [Gradle release checksums](https://gradle.org/release-checksums/)
 
 ## Local setup notes
 
