@@ -2605,3 +2605,17 @@ list behind CN-154.
 - BIO-803 is implemented locally. Scheduling and recovery measurements
   on the target host remain open. Coverage remains 57 DONE, 33 PARTIAL and
   1 TODO.
+
+## CN-210 — Notify the filing team about dispute status changes (2026-12-06)
+
+- **BIO-612 / BIO-REQ-23 / BIO-REQ-16:** A staff status change records
+  a pending notice in the dispute transaction. The existing participant
+  inbox and email outbox publish a generic update for current verified
+  members of the filing team, respecting their email preference.
+- The operator can retry publication after an outage. A stable event key
+  deduplicates notices if acknowledgement fails. Case details stay in the
+  authenticated dispute view.
+- The 42-case Django feature suite, 103 notification tests, two focused
+  Chromium cases and the native PostgreSQL tournament passed. BIO-612 is
+  implemented locally. Production email delivery remains open. Coverage
+  remains 57 DONE, 33 PARTIAL and 1 TODO.

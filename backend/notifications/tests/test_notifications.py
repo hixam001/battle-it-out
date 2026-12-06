@@ -159,6 +159,7 @@ class CreatingTests(Base):
 class TemplateTests(Base):
     CASES = {
         "announcement": PARAMS,
+        "dispute_status_changed": {},
         "deadline_extended": {"deadline_type": "submission", "old": NOW, "new": NOW + 3600, "reason": "server outage"},
         "emergency_override": {"setting": "name", "old": "A", "new": "B", "reason": "typo", "at": "2026-01-01T00:00:00Z",
                                "authorizer": "adm"},

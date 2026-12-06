@@ -281,6 +281,9 @@ class TournamentAcceptance(TransactionTestCase):
                                                  'description': 'Acceptance dispute.'}, 201)
         organizer.post(f'{root}disputes/{filed["id"]}/', {
             'expected_version': filed['version'], 'status': 'rejected', 'resolution': 'The recorded result stands.'})
+        review_notice, = [item for item in player.get('notifications/?limit=50').json()['items']
+                          if item['event_type'] == 'dispute_status_changed']
+        self.assertEqual(review_notice['title'], 'A match dispute was updated')
         analytics = organizer.get(root + 'analytics/').json()
         self.assertEqual(analytics['totals']['teams'], len(PLAYING))
         self.assertEqual(analytics['totals']['platform_failures'], 0)

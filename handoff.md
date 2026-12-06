@@ -3495,3 +3495,22 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   and 1 TODO. Target-host scheduling and measurable recovery objectives
   remain open. The complete backlog is in project memory. Next is the
   pending team dispute email delivery under BIO-612.
+
+### 2026-12-06 — BIO-612 Team dispute status inbox and email notices
+
+- Started from `origin/main` at `5b667a9` after PR #222 passed all three
+  hosted checks and merged. All 32 service integration cases passed locally.
+- Migration `0021` records a pending notice alongside the immutable status
+  event. After commit, publication checks the current verified team and its
+  active linked accounts. The generic inbox and email use the existing
+  preference and outbox. The command retries pending events with the same
+  event key.
+- All 42 Django feature tests, 103 notification tests and two focused
+  Chromium cases passed. They cover duplicate requests, rollback,
+  a lost acknowledgement, revoked scope and email opt-out. The native
+  tournament with all eight PostgreSQL adapters verified the participant
+  inbox notice after Organizer review.
+- BIO-612 is implemented locally. Coverage remains 57 DONE, 33 PARTIAL
+  and 1 TODO. Production email delivery remains open. The complete backlog
+  is in project memory. Next is abrupt native worker interruption and
+  recovery (BIO-802).

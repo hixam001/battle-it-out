@@ -22,6 +22,10 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-612 / CN-210 publishes committed staff status changes through the
+  existing inbox and optional email for verified members of the filing
+  team. The event is recorded durably and retries preserve the notification
+  ID. BIO-612 is implemented locally.
 - BIO-803 / CN-209 applies the approved 30-day expiry to complete local
   backups and resumes interrupted purges. The disposable restore retained
   eight PostgreSQL stores and the incident audit guard and reapplied an
@@ -772,10 +776,10 @@ in temporary directories; existing user replays were preserved.
 
 This list reconciles Claude's `project-unimplemented-backlog.md` after CN-025
 with current code and the coverage matrix. The local Jira table has 59 keys,
-including 36 implemented scopes and 23 open items. CN-185, CN-186, CN-188,
-CN-198, CN-199, CN-200, CN-201, CN-205, CN-208 and CN-209 complete local
+including 37 implemented scopes and 22 open items. CN-185, CN-186, CN-188,
+CN-198, CN-199, CN-200, CN-201, CN-205, CN-208, CN-209 and CN-210 complete local
 BIO-611, BIO-410, BIO-506, BIO-407, BIO-702, BIO-705, BIO-805, BIO-708,
-BIO-710 and BIO-803 acceptance. The approved runtime is CPython 3.15.2 on
+BIO-710, BIO-803 and BIO-612 acceptance. The approved runtime is CPython 3.15.2 on
 Linux x86_64 (CN-154). CN-203 supplies a local VM build and engine
 provisioning. Target runtime deployment remains BIO-804 work.
 
@@ -894,9 +898,10 @@ provisioning. Target runtime deployment remains BIO-804 work.
    delete/restore (CN-145), participant
    account deletion including captains without a successor (CN-146/155)
    exist. Feature match disputes now support private comments/staff
-   review/version/idempotency and immutable history; appeals/reopening/outcome
-   correction policy remain. CN-089 adds current-scope dashboard notices for
-   new filings and team review updates. The Admin operations reader
+   review/version/idempotency and immutable history. Appeals and result
+   correction are post-launch work (CN-169). CN-089 adds current-scope
+   dashboard notices for new filings and team review updates. CN-210
+   forwards staff status changes to the participant outbox. The Admin operations reader
    includes attempt and alert details and dead jobs (CN-068), plus queue and
    delivery counts (CN-099). CN-138 adds confirmed recovery for official
    paused matches and eligible dead jobs, with the reason in Admin audit.
@@ -923,8 +928,7 @@ provisioning. Target runtime deployment remains BIO-804 work.
    archived replay URLs return `410` and official results stay identical.
    CN-088 adds Organizer dashboard approval and rejection notices.
 6. **Notifications:** production PostgreSQL rollout, providers and deployment,
-   recipient dispute email, owner
-   wording review, expiry alerts and the target-host outage drill. Verification
+   owner wording review, expiry alerts and the target-host outage drill. Verification
    and recovery are mandatory account emails with independent sender hooks
    (CN-154/172/184).
    Check/round/draw adapters and failed-email alert retry hooks already exist.
@@ -947,6 +951,8 @@ provisioning. Target runtime deployment remains BIO-804 work.
    CN-192 collects scoped dispute filings and the creating Organizer's
    review decisions in one read-only staff inbox. It reads committed entries
    and omits deleted tournaments and revoked assignments.
+   CN-210 uses the same participant preference and provider outbox for
+   generic dispute status updates. Its retry command rechecks team scope.
 7. **Replays/logs/privacy:** object storage,
    short-lived URLs, deployed purge schedule,
    backups/restore, the indicator-text disclosure option (reviewed, CN-156), durable log retention and

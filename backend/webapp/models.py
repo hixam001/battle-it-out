@@ -100,6 +100,11 @@ class DisputeEvent(models.Model):
     body = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)
 
+
+class PendingDisputeNotice(models.Model):
+    event = models.OneToOneField(DisputeEvent, on_delete=models.CASCADE, primary_key=True)
+
+
 class AuditEvent(models.Model):
     actor_id_text = models.CharField(max_length=128)
     tournament_id = models.CharField(max_length=128, blank=True)
