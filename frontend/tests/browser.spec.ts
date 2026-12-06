@@ -756,6 +756,9 @@ test("bracket links show match results and a recorded coin flip after replay arc
   const download = await downloadEvent;
   expect(download.suggestedFilename()).toMatch(/\.bc26$/);
   expect(gunzipSync(await readFile(await download.path())).toString()).toBe("Local browser download fixture.".repeat(40));
+  await page.getByRole("button", { name: "Open browser replay" }).click();
+  await expect(page.getByRole("alert")).toHaveText("This file cannot be played in the browser.");
+  await expect(page.getByRole("link", { name: "Download replay" })).toBeVisible();
 
   await page.goto("/admin/manage-tournaments/tied-fixture/settings");
   const archive = page.getByRole("region", { name: "Tournament archive" });
@@ -779,6 +782,53 @@ test("bracket links show match results and a recorded coin flip after replay arc
   await page.getByRole("link", { name: "Back to match" }).click();
   await expect(page).toHaveURL(matchUrl);
   await expect(page.getByRole("heading", { name: "Recorded coin flip" })).toBeVisible();
+});
+
+test("private browser replay plays native rounds and closes when archived", async ({ page, browser, useSession }) => {
+  await useSession(page, "captain-a");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/participant/tournaments/playback-fixture/bracket");
+  await page.getByRole("link", { name: "Match details" }).click();
+  await page.getByRole("link", { name: "Replay", exact: true }).click();
+  await page.getByRole("button", { name: "Open browser replay" }).press("Enter");
+  const playback = page.getByRole("region", { name: "Browser replay playback" });
+  await expect(playback.getByText("Round 0 of 3")).toBeVisible();
+  await playback.getByRole("button", { name: "Next round" }).press("Enter");
+  await expect(playback.getByText("Round 1 of 3")).toBeVisible();
+  await expect(playback.getByRole("img", { name: /^Match board at round 1/ })).toBeVisible();
+  await playback.getByText("Read board as text", { exact: true }).press("Enter");
+  await expect(playback.getByRole("table", { name: "Robots on the board" }).getByText("Rat king")).toBeVisible();
+  await playback.getByRole("spinbutton", { name: "Column (x)" }).fill("2");
+  await playback.getByRole("spinbutton", { name: "Row (y)" }).fill("3");
+  await playback.getByRole("button", { name: "Inspect tile" }).press("Enter");
+  await expect(playback.getByRole("status", { name: "Tile contents" }))
+    .toHaveText("Tile (2, 3) contains rat trap (Team A), cat trap (Team B).");
+  await playback.getByRole("spinbutton", { name: "Round number" }).fill("3");
+  await playback.getByRole("button", { name: "Go to round" }).press("Enter");
+  await expect(playback.getByText("Round 3 of 3")).toBeVisible();
+  await playback.getByRole("button", { name: "Update snapshot" }).press("Enter");
+  await expect(playback.getByRole("status", { name: "Tile contents" }))
+    .toHaveText("Tile (2, 3) contains open ground.");
+  await playback.getByRole("button", { name: "Play", exact: true }).click();
+  await expect(playback.getByText("Round 0 of 3")).toBeVisible();
+  await expect(playback.getByText("Round 3 of 3")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+  const staff = await browser.newContext({ baseURL: test.info().project.use.baseURL });
+  try {
+    const admin = await staff.newPage();
+    await useSession(admin, "admin");
+    await admin.goto("/admin/manage-tournaments/playback-fixture/settings");
+    const archive = admin.getByRole("region", { name: "Tournament archive" });
+    await archive.getByLabel("Confirm archive and replay removal").check();
+    await archive.getByRole("button", { name: "Archive tournament" }).click();
+    await expect(archive.getByRole("status")).toHaveText("Tournament archived. Replay files were removed from the vault.");
+    await expect(page.getByText("Replay no longer available. The tournament is archived.")).toBeVisible({ timeout: 10_000 });
+    await expect(playback).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Download replay" })).toHaveCount(0);
+  } finally {
+    await staff.close();
+  }
 });
 
 test("assigned Organizer archives a completed tournament and can verify the purge after reload", async ({ page, useSession }) => {

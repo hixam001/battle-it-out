@@ -3341,3 +3341,18 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   The frontend build passed. BIO-702 is locally implemented. Coverage is
   57 DONE, 33 PARTIAL and 1 TODO. The complete backlog is in project memory.
   Next is private browser playback of recorded native replays.
+
+### 2026-12-06 — BIO-705 Play private replays in the browser
+
+- Started from `origin/main` at `449fa1d` after PR #212 passed both hosted
+  checks and merged.
+- The playback worker reads the authorized native file and sends numeric
+  boards to the existing canvas and text inspector. It supports play,
+  pause and direct round selection. The replay page rechecks access and
+  removes playback when an archive or scope change takes effect.
+- All 73 focused Django cases, both native transport cases and the focused
+  Chromium scenarios passed. The 1,310-round native match matched its
+  final live snapshot after seeking, and the frontend build passed.
+  BIO-705 is locally implemented. Coverage is 57 DONE, 33 PARTIAL and
+  1 TODO. The complete backlog is in project memory. Next is the
+  90-day service journal retention template.

@@ -1,4 +1,5 @@
 """Seed the browser suite against a fresh local database and empty state directory."""
+import base64
 import gzip
 import os
 import shutil
@@ -118,6 +119,21 @@ def main():
             replay_source = fixture.root / 'browser-fixture.bc26'
             replay_source.write_bytes(gzip.compress(b'Local browser download fixture.' * 40))
             replays.register_replay(fixture.rt.vault, 'tied-fixture', match_id, replay_source, None)
+            replay_source.unlink()
+            fixture.make_cup('playback-fixture', fixture.now - 3000, fixture.now - 1000)
+            fixture.register('playback-fixture', [('a', 'playback-a'), ('b', 'playback-b')])
+            bracket.create_bracket(store, 'playback-fixture', teams(2), MAPS)
+            with store.transaction() as data:
+                data['brackets']['playback-fixture']['tournament_id'] = 'playback-fixture'
+            bracket.start_round(store, 'playback-fixture', 1, 'fixture-organizer')
+            bracket.run_round(store, 'playback-fixture', 1, lambda _: {**won('A'), 'round': 3})
+            with fixture.rt.tournaments.store.transaction() as data:
+                data['tournaments']['playback-fixture']['status'] = tournaments.COMPLETED
+            pairing = store.snapshot()['brackets']['playback-fixture']['rounds'][0]['matches'][0]
+            match_id = store.snapshot()['series'][pairing['series_id']]['games'][0]['match_id']
+            replay_template = Path(__file__).with_name('fixtures') / 'native-replay.b64'
+            replay_source.write_bytes(base64.b64decode(replay_template.read_text()))
+            replays.register_replay(fixture.rt.vault, 'playback-fixture', match_id, replay_source, None)
             replay_source.unlink()
             organizer = registry.Actor(str(FeatureAPI.org.pk), 'organizer')
             fixture.make_cup('organizer-archive', fixture.now - 3000, fixture.now - 1000)

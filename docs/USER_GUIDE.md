@@ -98,10 +98,11 @@ normal tie-break map and the three final tie-break maps in order.
 Open a match for its pinned versions, game order, tie-break maps and recorded
 coin flip. Each played game shows the engine round and what decided it, such as
 more points or the other team's rat kings destroyed. A game decided by the
-engine's own coin flip counts as tied. From **Replay**, download the native `.bc26` file while it is
-available and open it in the Battlecode client. Archive removes the download
-and retains match history. Browser playback and numeric engine point totals
-remain open.
+engine's own coin flip counts as tied. From **Replay**, select **Open browser
+replay**. You can play, pause, step through rounds or enter a round number.
+**Read board as text** opens a snapshot and tile inspector. You can also
+download the native `.bc26` file for the Battlecode client. Archive closes
+playback and removes the download. Match history remains available.
 
 From a selected game, open **Structured match log** to view the latest
 available attempt or enter an earlier attempt number. Expand events to

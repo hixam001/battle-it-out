@@ -22,6 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-705 / CN-200 plays private native replays in the browser and supports
+  play, pause, exact round seeking and the text snapshot. The view closes
+  when replay status reports archive or lost scope.
 - BIO-702 / CN-199 reports verified email when password recovery completes
   a pending registration. The browser flow verifies an invalidated
   earlier verification link and dashboard access with the replacement password.
@@ -738,9 +741,9 @@ in temporary directories; existing user replays were preserved.
 
 This list reconciles Claude's `project-unimplemented-backlog.md` after CN-025
 with current code and the coverage matrix. The local Jira table has 59 keys,
-including 31 implemented scopes and 28 open items. CN-185, CN-186, CN-188,
-CN-198 and CN-199 complete local BIO-611, BIO-410, BIO-506, BIO-407 and
-BIO-702 acceptance. Production runtime
+including 32 implemented scopes and 27 open items. CN-185, CN-186, CN-188,
+CN-198, CN-199 and CN-200 complete local BIO-611, BIO-410, BIO-506, BIO-407,
+BIO-702 and BIO-705 acceptance. Production runtime
 approval and Java configuration remain BIO-804 work.
 
 1. **Backend foundation (epic 04):** full schema/migrations and replacement
@@ -909,7 +912,7 @@ approval and Java configuration remain BIO-804 work.
    review decisions in one read-only staff inbox. It reads committed entries
    and omits deleted tournaments and revoked assignments.
 7. **Replays/logs/privacy:** object storage,
-   short-lived URLs, full browser replay player (DEC-10), deployed purge schedule,
+   short-lived URLs, deployed purge schedule,
    backups/restore, the indicator-text disclosure option (reviewed, CN-156), durable log retention and
    complete end-to-end privacy verification. CN-177 hardens Django service logs
    and new email delivery error records. Proxy/app-server logs, private worker
@@ -944,10 +947,11 @@ approval and Java configuration remain BIO-804 work.
    CN-084 covers continued maintenance through a concurrent archive. CN-105
    verifies archive purge while the map catalogue is unavailable.
    CN-182 includes official worker replay copies in archive and restoration
-   sweeps. Production retention of other worker-side artifacts, raw native
-   indicator text review and browser playback remain open.
+   sweeps. CN-200 plays numeric boards from the native replay, with scope
+   rechecks while open and the native download available to authorized
+   users. Production retention of other worker-side artifacts remains open.
 8. **Website and launch:** remaining account screens,
-   incident controls, browser replay playback and remaining
+   incident controls and remaining
    Admin mutation screens. Public landing and the private
    live/analytics/submission/dispute/operations console now exist. CN-053 adds
    direct team and submission routes, bracket standing and validation details.

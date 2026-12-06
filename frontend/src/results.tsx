@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ApiError, api } from "./api";
 import { QualificationResult } from "./qualification-draw";
+import { BrowserReplay } from "./browser-replay";
 
 type GameRef = { match_id: string; status: string };
 type Sides<T> = { A: T; B: T };
@@ -77,22 +78,33 @@ export const matchPath = (id: string) => `/matches/${encodeURIComponent(id)}`;
 const bracketPath = (id: string) => `/participant/tournaments/${encodeURIComponent(id)}/bracket`;
 const stateLabel = (state: string) => states[state] ?? state.replaceAll("_", " ");
 
-function useResult<T>(path: string) {
+function useResult<T>(path: string, poll = false) {
   const [data, setData] = useState<T>();
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
-    api<T>(path, { signal: controller.signal })
-      .then((result) => { setError(""); setData(result); })
-      .catch((error: Error) => {
+    let timer: number | undefined;
+    const read = async () => {
+      try {
+        const result = await api<T>(path, { signal: controller.signal });
+        if (controller.signal.aborted) return;
+        setError("");
+        setData(result);
+      } catch (error) {
         if (controller.signal.aborted) return;
         setData(undefined);
         setError(error instanceof ApiError && error.status === 404
-          ? "This record is unavailable to your account." : error.message);
-      });
-    return () => controller.abort();
-  }, [path, revision]);
+          ? "This record is unavailable to your account." : (error as Error).message);
+      }
+      if (poll) timer = window.setTimeout(read, 5_000);
+    };
+    void read();
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [path, revision, poll]);
   return { data, error, refresh: () => setRevision((value) => value + 1) };
 }
 
@@ -238,7 +250,11 @@ export function MatchResult({ matchId }: { matchId: string }) {
 
 export function Replay({ matchId }: { matchId: string }) {
   const path = matchPath(matchId);
-  const { data, error, refresh } = useResult<ReplayStatus>(path + "/replay-status/");
+  const [open, setOpen] = useState(false);
+  const { data, error, refresh } = useResult<ReplayStatus>(path + "/replay-status/", open);
+  useEffect(() => {
+    if (error || (data && data.status !== "available")) setOpen(false);
+  }, [data, error]);
   return (
     <>
       <div className="workspace-heading">
@@ -250,8 +266,12 @@ export function Replay({ matchId }: { matchId: string }) {
           !data ? <p role="status">Checking replay availability…</p> :
           data.status === "available" ? (
             <>
-              <p>Open the native .bc26 file in the Battlecode replay client.</p>
-              <a href={`/api/v1${path}/replay/`} download>Download replay</a>
+              <div className="notice-actions">
+                <button className="small-button" onClick={() => setOpen(!open)}>
+                  {open ? "Close browser replay" : "Open browser replay"}
+                </button>
+                <a href={`/api/v1${path}/replay/`} download>Download replay</a>
+              </div>
             </>
           ) : (
             <p role="status">{data.status === "archived" ? "Replay no longer available. The tournament is archived." :
@@ -259,6 +279,7 @@ export function Replay({ matchId }: { matchId: string }) {
           )}
         <p><button className="text-button" onClick={refresh}>Refresh replay status</button></p>
       </section>
+      {open && data?.status === "available" && <BrowserReplay key={matchId} matchId={matchId} />}
     </>
   );
 }
