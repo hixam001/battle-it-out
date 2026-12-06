@@ -760,7 +760,7 @@ test("the match room offers a stable board text snapshot by keyboard", async ({ 
       traps: round === 8 ? [{ x: 2, y: 4, team: 1, kind: 0 }, { x: 2, y: 4, team: 2, kind: 1 }] : [],
       teams: [{ team: 1, alive_kings: 1, alive_rats: 4, cheese_reserve: 2498, cheese_transferred: 12, cat_damage: 0 }],
       robots: round === 8 ? [
-        { id: 17, x: 1, y: 5, team: 1, kind: 2, health: 80, cheese: 9, dir: 1 },
+        { id: 17, x: 1, y: 5, team: 1, kind: 2, health: 80, cheese: 9, dir: 7 },
         { id: 42, x: 3, y: 0, team: 0, kind: 3, health: 100, cheese: 0, dir: 0 },
       ] : [],
     };
@@ -777,10 +777,17 @@ test("the match room offers a stable board text snapshot by keyboard", async ({ 
   await page.keyboard.press("Enter");
   await expect(page.getByText("Snapshot of engine round 8.")).toBeVisible();
   await expect(table.getByRole("columnheader", { name: "Position (x, y)" })).toBeVisible();
+  await expect(table.getByRole("columnheader", { name: "Facing", exact: true })).toBeVisible();
   await expect(table.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "17", exact: true }) })
-    .getByRole("cell")).toHaveText([teamA, "Rat king", "(1, 5)", "80", "9"]);
+    .getByRole("cell")).toHaveText([teamA, "Rat king", "(1, 5)", "North", "80", "9"]);
   await expect(table.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "42", exact: true }) })
-    .getByRole("cell")).toHaveText(["Neutral", "Cat", "(3, 0)", "100", "0"]);
+    .getByRole("cell")).toHaveText(["Neutral", "Cat", "(3, 0)", "No facing", "100", "0"]);
+  const board = page.getByRole("img", { name: /^Match board at round 8/ });
+  const kingPixels = await board.evaluate((canvas: HTMLCanvasElement) => {
+    const context = canvas.getContext("2d")!;
+    return [78, 90].map((y) => Array.from(context.getImageData(36, y, 1, 1).data));
+  });
+  expect(kingPixels).toEqual([[25, 26, 43, 255], [231, 240, 107, 255]]);
   await expect(page.getByText(/6 columns by 9 rows/)).toBeVisible();
   await expect(page.getByText("Triangles mark rat traps. Diamonds mark cat traps.")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -798,7 +805,7 @@ test("the match room offers a stable board text snapshot by keyboard", async ({ 
   await column.fill("1");
   await row.fill("5");
   await inspect.press("Enter");
-  await expect(contents).toHaveText("Tile (1, 5) contains Rat king 17.");
+  await expect(contents).toHaveText("Tile (1, 5) contains Rat king 17 (North).");
 
   await column.fill("2");
   await row.fill("4");

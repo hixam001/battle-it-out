@@ -2570,3 +2570,13 @@ list behind CN-154.
   change. The regression checks cancellation, no hidden polling, denied
   access on return and authorized recovery. Coverage remains 57 DONE,
   33 PARTIAL and 1 TODO.
+
+## CN-207 — Show robot facing on private boards (2026-12-06)
+
+- **BIO-710 / BIO-REQ-20:** Live and replay canvases use the Battlecode
+  1.2.6 facing values to draw direction ticks. The text snapshot names
+  each robot's direction in the table and tile inspector.
+- A probe of the locked Java release verified all eight directions and
+  the center value. Both focused Chromium cases, both native transport
+  cases and the frontend build passed. Coverage remains 57 DONE,
+  33 PARTIAL and 1 TODO.

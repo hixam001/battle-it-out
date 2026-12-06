@@ -3448,3 +3448,16 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   verifies cancellation, denied access on return and authorized recovery.
   Coverage remains 57 DONE, 33 PARTIAL and 1 TODO. The complete backlog
   is in project memory. Next is board facing indicators under BIO-710.
+
+### 2026-12-06 — BIO-710 Show robot facing on private boards
+
+- Started from `origin/main` at `339118b` after PR #219 passed both
+  hosted checks and merged. All 58 Chromium cases also passed locally.
+- The shared canvas uses the pinned engine's serialized direction to
+  show which way each robot faces. The keyboard-readable table and tile
+  inspector give the same direction as text.
+- Both native transport cases and both focused Chromium cases passed.
+  The mobile test checks the north-facing tick and text against the
+  pinned engine mapping. The frontend build passed. Coverage remains
+  57 DONE, 33 PARTIAL and 1 TODO. The complete backlog is in project
+  memory. Next is live board motion and reduced-motion behavior.
