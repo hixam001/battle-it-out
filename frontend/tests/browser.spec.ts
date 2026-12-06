@@ -9,6 +9,15 @@ import { promisify } from "node:util";
 type UseSession = (page: Page, username: string) => Promise<void>;
 type Cookies = Awaited<ReturnType<BrowserContext["cookies"]>>;
 
+async function accountLink(command: "verification_link" | "password_reset_link", email: string) {
+  const { stdout } = await promisify(execFile)(
+    "backend/.venvs/web/bin/python",
+    ["backend/webapp/manage.py", command, email, "--reason", "Browser fixture delivery"],
+    { cwd: fileURLToPath(new URL("../..", import.meta.url)) },
+  );
+  return stdout.trim();
+}
+
 const test = base.extend<{}, { useSession: UseSession }>({
   useSession: [async ({ browser }, use, worker) => {
     const sessions = new Map<string, Cookies>();
@@ -1025,6 +1034,7 @@ test("Admin imports a tournament roster, views a verified team and downloads aud
   await page.getByRole("link", { name: "Back to tournament" }).click();
   await expect(page).toHaveURL(`${base}/cup/settings`);
 
+  await page.goto("about:blank");
   await useSession(page, "organizer");
   const scopedReads: string[] = [];
   page.on("request", (request) => {
@@ -1587,15 +1597,11 @@ test("a rostered participant registers with an invitation, verifies and signs in
   }
 
   // No email sender is configured, so the operator command supplies the link.
-  const { stdout } = await promisify(execFile)(
-    "backend/.venvs/web/bin/python",
-    ["backend/webapp/manage.py", "verification_link", "signup@uni.edu", "--reason", "Browser fixture delivery"],
-    { cwd: fileURLToPath(new URL("../..", import.meta.url)) },
-  );
+  const verificationLink = await accountLink("verification_link", "signup@uni.edu");
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/verify-email");
   await expect(page.getByRole("heading", { name: "Open your link." })).toBeVisible();
-  await page.goto(stdout.trim());
+  await page.goto(verificationLink);
   await page.getByLabel("Password", { exact: true }).fill("not-the-chosen-passphrase");
   await page.getByRole("button", { name: "Verify email" }).click();
   await expect(page.getByRole("alert")).toContainText("Enter the password chosen at registration.");
@@ -1621,12 +1627,8 @@ test("a participant resets a forgotten password", async ({ page }) => {
   await page.getByRole("button", { name: "Request a reset link" }).click();
   // No email sender is configured, so the operator command supplies the link.
   await expect(page.getByRole("heading", { name: "Ask your Organizer." })).toBeFocused();
-  const { stdout } = await promisify(execFile)(
-    "backend/.venvs/web/bin/python",
-    ["backend/webapp/manage.py", "password_reset_link", "signup@uni.edu", "--reason", "Browser fixture delivery"],
-    { cwd: fileURLToPath(new URL("../..", import.meta.url)) },
-  );
-  await page.goto(stdout.trim());
+  const resetLink = await accountLink("password_reset_link", "signup@uni.edu");
+  await page.goto(resetLink);
   const password = page.getByLabel("New password");
   const save = page.getByRole("button", { name: "Save new password" });
   await password.fill("browser-replacement-passphrase");
@@ -1642,7 +1644,7 @@ test("a participant resets a forgotten password", async ({ page }) => {
 
   // The link works once, including when it is opened afresh.
   await page.goto("about:blank");
-  await page.goto(stdout.trim());
+  await page.goto(resetLink);
   await password.fill("browser-second-passphrase");
   await page.getByLabel("Repeat password").fill("browser-second-passphrase");
   await save.click();
@@ -1655,6 +1657,69 @@ test("a participant resets a forgotten password", async ({ page }) => {
   await page.getByLabel("Password", { exact: true }).fill("browser-replacement-passphrase");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL("/dashboard");
+});
+
+test("password recovery verifies a pending registration and opens the dashboard", async ({ page, browser, useSession }) => {
+  const email = "pending-recovery@uni.edu";
+  const tournament = "pending-recovery-fixture";
+  const original = "pending-fixture-passphrase";
+  const replacement = "verified-fixture-passphrase";
+  const staff = await browser.newContext({ baseURL: test.info().project.use.baseURL });
+  let code = "";
+  try {
+    const admin = await staff.newPage();
+    await useSession(admin, "admin");
+    const csrf = (await (await admin.request.get("/api/v1/auth/session/")).json()).csrf;
+    const root = `/api/v1/tournaments/${tournament}`;
+    const roster = await (await admin.request.get(`${root}/roster/`)).json();
+    const issued = await admin.request.post(`${root}/invitation-codes/`, {
+      data: { roster_entry_ids: [roster.items[0].id] },
+      headers: { "X-CSRFToken": csrf, "Idempotency-Key": crypto.randomUUID() },
+    });
+    expect(issued.ok()).toBe(true);
+    code = (await issued.json()).issued[0].code;
+  } finally {
+    await staff.close();
+  }
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/register?tournament=${tournament}`);
+  await page.getByLabel("Official email").fill(email);
+  await page.getByLabel("Invitation code").fill(code);
+  await page.getByLabel("Password", { exact: true }).fill(original);
+  await page.getByLabel("Repeat password").fill(original);
+  await page.getByRole("button", { name: "Register", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "One step left." })).toBeFocused();
+  const verification = await accountLink("verification_link", email);
+
+  await page.goto("/login");
+  const signIn = async (password: string) => {
+    await page.getByLabel("Email or username", { exact: true }).fill(email);
+    await page.getByLabel("Password", { exact: true }).fill(password);
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  };
+  await signIn(original);
+  await expect(page.getByRole("alert")).toContainText("Invalid username or password.");
+  await page.getByRole("link", { name: "Forgot your password?" }).click();
+  await page.getByLabel("Official email").fill(email);
+  await page.getByRole("button", { name: "Request a reset link" }).click();
+  await expect(page.getByRole("heading", { name: "Ask your Organizer." })).toBeFocused();
+  await page.goto(await accountLink("password_reset_link", email));
+  await page.getByLabel("New password").fill(replacement);
+  await page.getByLabel("Repeat password").fill(replacement);
+  await page.getByRole("button", { name: "Save new password" }).press("Enter");
+  await expect(page.getByRole("heading", { name: "Password changed." })).toBeFocused();
+  await expect(page.getByText("Your email is verified. Sign in with the new password to open your tournament dashboard.")).toBeVisible();
+  await expect(page).toHaveURL("/reset-password");
+
+  await page.goto(verification);
+  await page.getByLabel("Password", { exact: true }).fill(original);
+  await page.getByRole("button", { name: "Verify email" }).click();
+  await expect(page.getByRole("alert")).toContainText("This verification link is not valid.");
+  await page.goto("/login");
+  await signIn(replacement);
+  await expect(page).toHaveURL("/dashboard");
+  await expect(page.getByRole("heading", { name: "Tournament pending-recovery-fixture" })).toBeVisible();
 });
 
 test("an Organizer deletes an archived team and only an Admin restores it", async ({ page, browser, useSession }) => {

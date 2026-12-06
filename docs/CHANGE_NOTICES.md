@@ -2464,3 +2464,14 @@ list behind CN-154.
   records and refused a rollback that would remove them. BIO-407 is locally
   implemented and SRD-062 is DONE. Coverage is 57 DONE, 33 PARTIAL and 1 TODO.
   Target-host backups and recovery remain open.
+
+## CN-199 — Confirm account recovery from pending signup (2026-12-06)
+
+- **BIO-702 / FLOW-03:** Password recovery now tells a participant when the
+  reset also verified the email used for their pending registration. The
+  success screen directs them to sign in and open the tournament dashboard.
+- All 38 focused Django cases passed. Chromium verified real signup,
+  refusal of sign-in while pending, the operator reset link, verification,
+  invalidation of the old verification link and dashboard access. The
+  frontend build passed. BIO-702 is implemented locally. Coverage remains
+  57 DONE, 33 PARTIAL and 1 TODO. Real email delivery remains BIO-405 work.

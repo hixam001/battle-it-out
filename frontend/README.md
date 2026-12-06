@@ -25,7 +25,7 @@ Start Django on `127.0.0.1:8000` and Vite on `127.0.0.1:5173`; Vite proxies `/ap
 on the same origin. All service/data directories must be outside `frontend/`.
 Production static assets are generated into ignored `frontend/dist/`. Serve
 `index.html` for `/login`, `/register`, `/verify-email`, `/resend-verification`,
-`/reset-password`, `/dashboard`, `/notifications`, `/account/settings`, `/participant/team` and
+`/reset-password`, `/dashboard`, `/notifications`, `/staff/notifications`, `/account/settings`, `/participant/team` and
 `/participant/submissions`, `/bracket`,
 `/participant/tournaments/{id}/bracket`, `/matches/{id}` and
 `/matches/{id}/replay`, `/matches/{id}/logs`, `/admin`, `/admin/approvals`, `/admin/audit`,

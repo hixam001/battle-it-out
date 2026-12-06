@@ -22,6 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-702 / CN-199 reports verified email when password recovery completes
+  a pending registration. The browser flow verifies an invalidated
+  earlier verification link and dashboard access with the replacement password.
 - BIO-407 / CN-198 protects submission-file damage incidents, retaining
   original scope when known and keeping private diagnostics in operational
   storage. BIO-407 is implemented locally and SRD-062 is DONE.
@@ -735,8 +738,9 @@ in temporary directories; existing user replays were preserved.
 
 This list reconciles Claude's `project-unimplemented-backlog.md` after CN-025
 with current code and the coverage matrix. The local Jira table has 59 keys,
-including 30 implemented scopes and 29 open items. CN-185, CN-186, CN-188 and
-CN-198 complete local BIO-611, BIO-410, BIO-506 and BIO-407 acceptance. Production runtime
+including 31 implemented scopes and 28 open items. CN-185, CN-186, CN-188,
+CN-198 and CN-199 complete local BIO-611, BIO-410, BIO-506, BIO-407 and
+BIO-702 acceptance. Production runtime
 approval and Java configuration remain BIO-804 work.
 
 1. **Backend foundation (epic 04):** full schema/migrations and replacement

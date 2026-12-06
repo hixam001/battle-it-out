@@ -292,7 +292,7 @@ function ChoosePassword({ token }: { token: string }) {
     [repeated, setRepeated] = useState(""),
     [failure, setFailure] = useState<{ status: number; message: string } | null>(null),
     [busy, setBusy] = useState(false),
-    [done, setDone] = useState(false);
+    [result, setResult] = useState<{ verified_email: boolean } | null>(null);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -303,10 +303,10 @@ function ChoosePassword({ token }: { token: string }) {
     setBusy(true);
     setFailure(null);
     try {
-      await publicPost("/auth/password-reset/confirm/", { token, password });
+      const reset = await publicPost<{ verified_email: boolean }>("/auth/password-reset/confirm/", { token, password });
       // The link has done its work; keep it out of the browser history.
       history.replaceState(null, "", "/reset-password");
-      setDone(true);
+      setResult(reset);
     } catch (error) {
       setFailure({
         status: error instanceof ApiError ? error.status : 0,
@@ -317,10 +317,12 @@ function ChoosePassword({ token }: { token: string }) {
     }
   };
 
-  if (done) {
+  if (result) {
     return (
       <Outcome title="Password changed.">
-        <p>Every signed-in session of this account has ended. Sign in with the new password.</p>
+        <p>{result.verified_email
+          ? "Your email is verified. Sign in with the new password to open your tournament dashboard."
+          : "Every signed-in session of this account has ended. Sign in with the new password."}</p>
         <a className="primary" href="/login">Sign in</a>
       </Outcome>
     );
