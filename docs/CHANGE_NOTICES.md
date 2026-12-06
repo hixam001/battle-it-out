@@ -2544,3 +2544,18 @@ list behind CN-154.
   the viewport and that Enter refreshes the participant inbox. The
   frontend build passed. Coverage remains 57 DONE, 33 PARTIAL and
   1 TODO. Manual accessibility review remains open.
+
+## CN-205 — Complete the local scripted role walkthrough (2026-12-06)
+
+- **BIO-708 / BIO-NFR-12:** The test plan maps FLOW-01 through FLOW-08
+  to the developer, Participant, Organizer and Admin scenarios. Product
+  and flow guidance reflect Python bundle uploads, private viewing,
+  invitation issuance and the recorded retry rules.
+- New deadline, registration exclusion, qualification and advancement
+  notices use simpler wording. Deadline notices retain both times in UTC
+  and the tournament identifier in the message.
+- All 103 notification cases, both focused Chromium cases and the native
+  HTTP tournament on CPython 3.15.2 and PostgreSQL 18.7 passed. Orca 50.3
+  spoke selected controls, errors and replay updates in Chromium
+  159.0.8154.6. BIO-708 is implemented locally. Coverage remains 57 DONE,
+  33 PARTIAL and 1 TODO. Formal accessibility acceptance remains open.

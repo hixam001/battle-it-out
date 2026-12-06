@@ -3419,3 +3419,19 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   frontend build passed. Coverage remains 57 DONE, 33 PARTIAL and 1 TODO.
   The complete backlog is in project memory. Next is the scripted role
   walkthrough and copy review.
+
+### 2026-12-06 — BIO-708 Record scripted role acceptance and review notice copy
+
+- Started from `origin/main` at `ecba2ea` after PR #217 passed both
+  hosted checks and merged.
+- The test plan maps FLOW-01 through FLOW-08 to the developer and all three
+  console roles. The flow and product guides reflect the implemented policy,
+  and four notification templates use clearer state and action wording.
+- All 103 notification cases, both focused Chromium cases and the native
+  HTTP tournament with all PostgreSQL service stores passed. Orca 50.3
+  spoke sign-in and scope errors, the tournament picker, the inbox pager,
+  replay round updates, Admin approval and deletion controls in Chromium.
+- BIO-708 is implemented locally. Coverage is 57 DONE, 33 PARTIAL and
+  1 TODO. Formal accessibility acceptance remains open. The complete
+  backlog is in project memory. Next is private live-view recovery
+  acceptance under BIO-710.

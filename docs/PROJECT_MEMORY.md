@@ -22,6 +22,11 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-708 / CN-205 records the scripted developer, Participant, Organizer
+  and Admin walkthrough, aligns product guidance with current behavior,
+  and improves four notification templates. The native HTTP tournament
+  and a local Orca/Chromium role walkthrough passed. BIO-708 is locally
+  implemented. Formal accessibility acceptance remains open.
 - BIO-708 / CN-204 keeps keyboard focus on participant and staff inbox
   controls when changing pages, refreshing the participant inbox or saving
   the email preference. The participant inbox announces the loaded range.
@@ -754,10 +759,10 @@ in temporary directories; existing user replays were preserved.
 
 This list reconciles Claude's `project-unimplemented-backlog.md` after CN-025
 with current code and the coverage matrix. The local Jira table has 59 keys,
-including 33 implemented scopes and 26 open items. CN-185, CN-186, CN-188,
-CN-198, CN-199, CN-200 and CN-201 complete local BIO-611, BIO-410, BIO-506,
-BIO-407, BIO-702, BIO-705 and BIO-805 acceptance. The approved runtime is
-CPython 3.15.2 on Linux x86_64 (CN-154). CN-203 supplies a local VM build
+including 34 implemented scopes and 25 open items. CN-185, CN-186, CN-188,
+CN-198, CN-199, CN-200, CN-201 and CN-205 complete local BIO-611, BIO-410,
+BIO-506, BIO-407, BIO-702, BIO-705, BIO-805 and BIO-708 acceptance. The
+approved runtime is CPython 3.15.2 on Linux x86_64 (CN-154). CN-203 supplies a local VM build
 and engine provisioning. Target runtime deployment remains BIO-804 work.
 
 1. **Backend foundation (epic 04):** full schema/migrations and replacement
@@ -982,10 +987,12 @@ and engine provisioning. Target runtime deployment remains BIO-804 work.
    CN-148 adds automated checks of the account, team and assignment screens.
    CN-187 verifies keyboard access to audit event details with long identifiers.
    CN-204 keeps inbox paging, refresh and preference controls in the keyboard
-   sequence while updating. Manual accessibility checks remain open.
+   sequence while updating. CN-205 verifies the scripted role walkthrough
+   and captures a local Orca run. Full accessibility acceptance remains open.
    Branding,
-   usability, formal accessibility/nonvisual play-by-play and full FLOW-01–08
-   acceptance remain; production capacity/outage/concurrency/multi-host tests,
+   formal accessibility and nonvisual play-by-play remain. CN-205 documents
+   the local FLOW-01–08 walkthrough. Production capacity, outages,
+   concurrency and multiple-host tests,
    target-host backups/recovery, deployment/TLS, supported OS matrix,
    runbook adoption/sign-off, pilot and go-live approval remain open. CN-033
    supplies an interim runbook and console guide with disposable restore and

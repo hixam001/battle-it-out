@@ -191,7 +191,9 @@ class TemplateTests(Base):
                 N.render(ev, "t1", {**params, "zzz": "x"})
 
     def test_deadline_text_shows_old_and_new_time(self):
-        _, body = N.render("deadline_extended", "t1", self.CASES["deadline_extended"])
+        title, body = N.render("deadline_extended", "t1", self.CASES["deadline_extended"])
+        self.assertEqual(title, "Submission deadline extended")
+        self.assertIn("deadline for t1", body)
         self.assertIn("1970-01-12 13:46 UTC", body)
         self.assertIn("1970-01-12 14:46 UTC", body)
 

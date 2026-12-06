@@ -1291,7 +1291,7 @@ test("Admin confirms a deadline extension and publishes a participant notice wit
 
   await useSession(page, "captain-a");
   await page.goto("/notifications");
-  await expect(page.getByRole("heading", { name: "The submission deadline of deadline-fixture was extended" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Submission deadline extended" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "A setting of deadline-fixture was changed by an emergency override" })).toBeVisible();
   await expect(email).not.toBeChecked();
   const feed = await page.request.get("/api/v1/notifications/?tournament_id=deadline-fixture");
