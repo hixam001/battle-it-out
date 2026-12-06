@@ -147,6 +147,11 @@ def main():
                  'member_number': 1, 'role': 'captain'},
             ])
             registration.issue_codes(fixture.rt.registration, ADM, 'invite-fixture')
+            fixture.make_cup('pending-recovery-fixture', fixture.now + 3600, fixture.now + 7200)
+            registration.import_roster(fixture.rt.registration, ADM, 'pending-recovery-fixture', [
+                {'email': 'pending-recovery@uni.edu', 'team_key': 'pending-recovery-team',
+                 'team_name': 'Pending Recovery Fixture', 'member_number': 1, 'role': 'captain'},
+            ])
             fixture.make_cup('issue-fixture', fixture.now + 3600, fixture.now + 7200)
             OrganizerAssignment.objects.create(user=FeatureAPI.org, tournament_id='issue-fixture')
             registration.import_roster(fixture.rt.registration, ADM, 'issue-fixture', [

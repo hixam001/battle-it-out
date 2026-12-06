@@ -118,9 +118,13 @@ code remains unused. - Invalid code → retry allowed; code not
 consumed. - Expired/revoked/used code → explain that code is no longer
 valid and direct participant to Organizer/Admin support without exposing
 code status to an attacker. - Registration closed → block new
-registration. - Email verification expired → allow safe resend flow
-`[DECIDE]`. - Duplicate account → guide login/recovery; do not create
+registration. - Email verification expired → request a fresh verification
+link for the pending registration. - Duplicate account → guide login/recovery; do not create
 duplicate membership.
+
+A password reset from the linked email can also finish a pending signup
+while registration is open. The confirmation tells the participant when the
+email has been verified, and the replacement password opens the dashboard.
 
 **Edge cases:** - Registration deadline extended: unused codes remain
 valid until new deadline; notify affected participants. - Registration

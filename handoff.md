@@ -3327,3 +3327,17 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   those rows. BIO-407 is locally implemented. Coverage is 57 DONE, 33 PARTIAL
   and 1 TODO. The complete backlog is in project memory. Next is browser
   acceptance of account recovery from a pending registration.
+
+### 2026-12-06 — BIO-702 Show when password recovery finishes signup
+
+- Started from `origin/main` at `dc46c66` after PR #211 passed all three
+  hosted checks and merged.
+- The reset screen uses the existing verified-email response to tell a
+  participant when a pending signup is complete. The mobile browser test
+  drives invitation signup and recovery through the real API and operator
+  fallback. It verifies the old link is invalid and sign-in reaches the
+  tournament dashboard.
+- All 38 focused Django cases and the focused Chromium scenario passed.
+  The frontend build passed. BIO-702 is locally implemented. Coverage is
+  57 DONE, 33 PARTIAL and 1 TODO. The complete backlog is in project memory.
+  Next is private browser playback of recorded native replays.
