@@ -3477,3 +3477,21 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   and 1 TODO. Production scale and reconnect evidence remain open. The
   complete backlog is in project memory. Next is local backup expiry
   under the approved 30-day policy (BIO-803).
+
+### 2026-12-06 — BIO-803 Expire complete private backups
+
+- Started from `origin/main` at `64b1af0` after PR #221 passed both
+  hosted checks and merged. All 59 Chromium cases also passed locally.
+- `backend.services.backup_retention` expires complete backups at 30 days
+  from the manifest's last write, supports a dry run and finishes
+  interrupted removals. The runbook coordinates capture, preflight and
+  restore with the same local lock.
+- Nine focused backup tests passed. A disposable PostgreSQL 18.7 rehearsal
+  used the real dump, restore and preflight commands, checked eight storage
+  targets and byte-identical private files, and reapplied a deletion from
+  a subsequent protected record. The restored audit guard rejected a
+  mutation.
+- BIO-803 is implemented locally. Coverage remains 57 DONE, 33 PARTIAL
+  and 1 TODO. Target-host scheduling and measurable recovery objectives
+  remain open. The complete backlog is in project memory. Next is the
+  pending team dispute email delivery under BIO-612.

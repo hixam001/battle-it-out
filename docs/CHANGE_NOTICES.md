@@ -2591,3 +2591,17 @@ list behind CN-154.
   intermediate position, reduced motion and a gap between engine rounds.
   BIO-710 is implemented locally. Production reconnect and load testing
   remain open. Coverage remains 57 DONE, 33 PARTIAL and 1 TODO.
+
+## CN-209 — Expire private backups after 30 days (2026-12-06)
+
+- **BIO-803 / BIO-NFR-09 / BIO-REQ-18:** The local retention command applies
+  the CN-169 window to the paired PostgreSQL dump and private service
+  archive. It coordinates with capture and restore and resumes an
+  interrupted removal.
+- The disposable PostgreSQL 18.7 rehearsal expired a 31-day copy, verified
+  the remaining backup and restored eight configured stores, the private
+  fixtures and the incident audit guard. Reapplying a newer account
+  deletion anonymized the restored account and recorded its audit.
+- BIO-803 is implemented locally. Scheduling and recovery measurements
+  on the target host remain open. Coverage remains 57 DONE, 33 PARTIAL and
+  1 TODO.

@@ -43,6 +43,10 @@ and `trial_log_purge_failures`.
 A one-shot worker exits 1 if any job ends dead or stale. A blocked tournament
 remains an incident for the next pass; it does not stop other tournaments.
 
+Backup expiry is an operator command for a private backup root. The
+[backup and restore runbook](../../docs/OPERATIONS_RUNBOOK.md#backup-and-restore-rehearsal)
+covers the 30-day cutoff, dry run, locking and recovery rehearsal.
+
 `check-worker` verifies the configured Python family and pinned packages,
 the engine JAR SHA-256, the default trial map and a minimal Python start
 in the sandbox. It prints JSON with `ready` and the check results.

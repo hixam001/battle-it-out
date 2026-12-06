@@ -217,14 +217,18 @@ of deployment. Check permanent audit records separately in the console.
 Use a disposable, isolated staging target and the same application source and
 schema version as the snapshot. Leave worker, maintenance, email and alert
 services stopped during verification. Give staging its own database, state
-directory and secrets. Leave `adapter_factory` null. Restoration is a staging
-rehearsal until BIO-803 establishes retention, recovery objectives and a
-reviewed cutover.
+directory and secrets. Leave `adapter_factory` null. CN-169 sets a 30-day
+retention window, a recovery point objective of 24 hours (1 hour during a
+live tournament), and a recovery time objective of 4 hours. Measure these
+on the target host before a reviewed cutover.
 
 1. At the source rehearsal fixture, stop request writers and gracefully drain
    all four services before recording the snapshot time. Keep them quiescent
-   through both captures. Choose a new private backup directory outside the
-   state tree. Configure `pg_dump` and `pg_restore` connection settings for the
+   through both captures. Choose an existing private `BIO_BACKUP_ROOT`
+   (mode `0700`, owned by the backup operator) outside the state tree.
+   Set `BIO_BACKUP_DIR` to a new direct child directory under that root
+   with a name that starts with a letter or digit.
+   Configure `pg_dump` and `pg_restore` connection settings for the
    appropriate environment via the approved PostgreSQL client configuration.
 2. Capture PostgreSQL and all shared service state, including registry,
    submissions, queue, roster, tournaments, matches, notifications, email-alert
@@ -246,11 +250,16 @@ reviewed cutover.
 
    ```bash
    umask 077
-   pg_dump --format=custom --file "$BIO_BACKUP_DIR/web.pgdump" \
-     --dbname "$BIO_PGDATABASE"
-   tar --exclude='./host.lock' --exclude='./service-*.lock' --exclude='./*.json.lock' \
-     -C "$BIO_DATA_DIR" -cpf "$BIO_BACKUP_DIR/service-state.tar" .
-   (cd "$BIO_BACKUP_DIR" && sha256sum web.pgdump service-state.tar > SHA256SUMS)
+   (
+     flock --shared 9 &&
+       mkdir -m 0700 "$BIO_BACKUP_DIR" &&
+       pg_dump --format=custom --file "$BIO_BACKUP_DIR/web.pgdump" \
+         --dbname "$BIO_PGDATABASE" &&
+       tar --exclude='./host.lock' --exclude='./service-*.lock' --exclude='./*.json.lock' \
+         -C "$BIO_DATA_DIR" -cpf "$BIO_BACKUP_DIR/service-state.tar" . &&
+       cd "$BIO_BACKUP_DIR" &&
+       sha256sum web.pgdump service-state.tar > SHA256SUMS
+   ) 9<"$BIO_BACKUP_ROOT"
    ```
 
 3. Run the backup preflight (CN-114) before restoring into a new empty
@@ -261,10 +270,13 @@ reviewed cutover.
    connection. Keep the application stopped during verification and restore.
 
    ```bash
-   backend/.venvs/py3.15/bin/python -m backend.services.backup "$BIO_BACKUP_DIR" &&
-     pg_restore --exit-on-error --no-owner --no-privileges \
-       --dbname "$BIO_RESTORE_DATABASE" "$BIO_BACKUP_DIR/web.pgdump" &&
-     tar -C "$BIO_RESTORE_DATA_DIR" -xpf "$BIO_BACKUP_DIR/service-state.tar"
+   (
+     flock --shared 9 &&
+       backend/.venvs/py3.15/bin/python -m backend.services.backup "$BIO_BACKUP_DIR" &&
+       pg_restore --exit-on-error --no-owner --no-privileges \
+         --dbname "$BIO_RESTORE_DATABASE" "$BIO_BACKUP_DIR/web.pgdump" &&
+       tar -C "$BIO_RESTORE_DATA_DIR" -xpf "$BIO_BACKUP_DIR/service-state.tar"
+   ) 9<"$BIO_BACKUP_ROOT"
    ```
 
 4. Point staging Django and the service config to the restored database and
@@ -326,6 +338,26 @@ reviewed cutover.
 6. Record elapsed recovery time, snapshot age, what was lost and the results
    of the checks. Preserve failed staging state for diagnosis. Rehearse from
    a fresh isolated target after a failure.
+
+### Expire completed backups
+
+CN-209 removes completed two-artifact backups at 30 days from the last
+write to `SHA256SUMS`, which is created at the end of capture. Preserve
+that timestamp when copying a backup. Set the retention of every stored
+copy to the same deadline. Remove incomplete captures from failed runs
+once they have been reviewed.
+
+```bash
+backend/.venvs/py3.15/bin/python -m backend.services.backup_retention --dry-run "$BIO_BACKUP_ROOT"
+backend/.venvs/py3.15/bin/python -m backend.services.backup_retention "$BIO_BACKUP_ROOT"
+```
+
+The scan counts direct child directories containing the two regular artifact
+files and manifest. Expiry waits for capture and restore to release their
+shared locks, then moves each eligible backup to a temporary hidden directory
+before removing its files. A later run finishes an interrupted expiry.
+Confirm the newest retained snapshot passes preflight and record the expired
+count. Target-host automation and recovery measurements remain open.
 
 ## Key rotation rehearsal
 
