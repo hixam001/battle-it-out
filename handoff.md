@@ -3313,3 +3313,17 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   discarded retained history. Coverage is 56 DONE, 34 PARTIAL and 1 TODO.
   The complete backlog is in project memory. Next is capturing submission file
   incidents in the protected audit.
+
+### 2026-12-06 — BIO-407 Audit submission-file damage and close local audit work
+
+- Started from `origin/main` at `0676b64` after PR #210 passed all three
+  hosted checks and merged.
+- Migration 0020 backfills older file incident records. The registry logs
+  future damage in the incident transaction, retaining known submission,
+  team and tournament IDs. Scoped Admin audit omits raw diagnostics and
+  retains events after source purge.
+- All 94 focused Django cases passed. A disposable upgrade kept both scoped
+  and previously unscoped history and rejected a rollback that would remove
+  those rows. BIO-407 is locally implemented. Coverage is 57 DONE, 33 PARTIAL
+  and 1 TODO. The complete backlog is in project memory. Next is browser
+  acceptance of account recovery from a pending registration.

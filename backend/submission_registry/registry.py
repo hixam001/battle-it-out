@@ -41,7 +41,7 @@ from pathlib import Path
 from typing import Callable
 
 from backend.bot_validator import validator as V
-from backend.match_orchestrator.postgres_store import PostgresRecordStore
+from backend.match_orchestrator.incident_store import PostgresIncidentStore
 from backend.match_orchestrator.store import JsonFileStore
 from backend.submission_check import trial as T
 from backend.submission_bundle import bundle as BU
@@ -148,13 +148,21 @@ class RegistryStore(JsonFileStore):
     _layout_ok = staticmethod(_state_ok)
 
 
-class PostgresRegistryStore(PostgresRecordStore):
+class PostgresRegistryStore(PostgresIncidentStore):
     def __init__(self, dsn: str):
         # The metadata contains string keys with an escaped NUL from older upload receipts.
         super().__init__(
             dsn, "webapp_submissionregistrystate", "webapp_submissionregistrystorerecord",
             REGISTRY_SECTIONS, _state_ok, json_columns=True, audit_table="webapp_submissionauditevent",
+            incident_source="submission",
         )
+
+    def initialize(self, state: dict) -> bool:
+        self._check_state(state)
+        return super().initialize({**state, "incidents": list(_scoped_file_incidents(state))})
+
+    def _incidents(self, state):
+        return submission_file_incidents(state)
 
 
 class Registry:
@@ -401,10 +409,36 @@ def _problem(reg: Registry, rec: dict) -> str | None:
     return None
 
 
+def _scoped_file_incidents(state):
+    for sequence, incident in enumerate(state["incidents"]):
+        if incident["kind"] != "submission_file_damaged":
+            yield incident
+            continue
+        if "tournament_id" not in incident:
+            submission = state.get("submissions", {}).get(incident["submission_id"], {})
+            incident = {**incident, "tournament_id": submission.get("tournament_id"),
+                        "team_id": submission.get("team_id")}
+        if "audit_id" not in incident:
+            incident = {**incident, "audit_id": f"submission-file-{sequence}"}
+        yield incident
+
+
+def submission_file_incidents(state):
+    for incident in _scoped_file_incidents(state):
+        if incident["kind"] == "submission_file_damaged":
+            yield {
+                "id": incident["audit_id"], "incident_type": incident["kind"], "created_at": incident["at"],
+                "submission_id": incident["submission_id"], "team_id": incident.get("team_id"),
+                "tournament_id": incident.get("tournament_id"),
+            }
+
+
 def _damaged(state: dict, rec: dict, problem: str, t: float) -> str:
     """Record a staff incident inside the open transaction; the caller raises `Unavailable` after leaving it
     (an exception inside would throw the incident away)."""
     state["incidents"].append({"at": _iso(t), "kind": "submission_file_damaged", "submission_id": rec["id"],
+                               "team_id": rec["team_id"], "tournament_id": rec["tournament_id"],
+                               "audit_id": "submission-file-" + secrets.token_hex(16),
                                "detail": problem, "alerted": False})
     return f"submission {rec['id']} cannot be served: {problem}"
 

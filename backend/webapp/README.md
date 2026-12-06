@@ -386,6 +386,12 @@ the existing operational state. Stop the affected writers during migration
 and restart them on the matching version. Rollback is allowed while the
 operational state still contains every retained audit action.
 
+Migration 0020 extends incident history to submission-file damage. It
+records tournament scope where the submission record still exists.
+Stop submission registry writers during migration and restart them on
+the matching version. Rollback refuses to remove retained submission audit
+rows.
+
 ## Verification
 
 The **Web and browser tests** workflow runs the Django suite, system check

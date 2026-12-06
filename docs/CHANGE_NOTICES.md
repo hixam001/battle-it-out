@@ -2453,3 +2453,14 @@ list behind CN-154.
   preserved legacy actions and rejected a rollback that would discard them.
   Coverage stays at 56 DONE, 34 PARTIAL and 1 TODO. Submission file incidents
   and target-host recovery remain open.
+
+## CN-198 — Protect submission-file damage audit (2026-12-06)
+
+- **BIO-407 / SRD-062 / BIO-NFR-06:** Admin audit keeps submission-file damage
+  in protected PostgreSQL rows with the original IDs and scope when known.
+  New audit entries commit with the incident. Scoped Admin reads omit raw
+  diagnostics and work after source purge.
+- All 94 focused Django cases passed. The migration rehearsal retained older
+  records and refused a rollback that would remove them. BIO-407 is locally
+  implemented and SRD-062 is DONE. Coverage is 57 DONE, 33 PARTIAL and 1 TODO.
+  Target-host backups and recovery remain open.

@@ -9,14 +9,16 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest import mock
 
+from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.core.management.base import CommandError
-from django.db import connection
-from django.test import TransactionTestCase
+from django.db import DatabaseError, connection
+from django.test import TransactionTestCase, override_settings
 from psycopg.conninfo import make_conninfo
 
 from backend.submission_check import trial as T
 from backend.submission_registry import registry as R
+from .models import IncidentAuditEvent
 
 
 CAPTAIN = R.Actor('captain', 'participant', frozenset({'alpha'}), frozenset({'alpha'}))
@@ -66,6 +68,57 @@ class PostgreSQLSubmissionRegistry(TransactionTestCase):
             with self.assertRaises(CommandError):
                 call_command('import_submission_registry', self.path)
         self.assertEqual(self.path.read_bytes(), snapshot)
+
+    def test_submission_damage_is_audited_through_legacy_import_and_purge(self):
+        with mock.patch.dict(os.environ, {R.REGISTRY_DATABASE: ''}):
+            legacy = R.Registry(self.submissions, self.path)
+        version = self.submit(legacy)['id']
+        with legacy.store.transaction() as state:
+            state['incidents'].append({
+                'at': '2026-12-06T00:00:00Z', 'kind': 'submission_file_damaged', 'submission_id': version,
+                'detail': 'private legacy diagnostic', 'alerted': False,
+            })
+        original = self.path.read_bytes()
+        self.enterContext(mock.patch.dict(os.environ, {R.REGISTRY_DATABASE: self.dsn}))
+        self.enterContext(override_settings(BIO_DATA_DIR=self.root))
+        for expected in ('Initialized PostgreSQL submission metadata.', 'The snapshot is already imported.'):
+            output = io.StringIO()
+            call_command('import_submission_registry', self.path, stdout=output)
+            self.assertIn(expected, output.getvalue())
+        self.assertEqual(self.path.read_bytes(), original)
+        registry = R.Registry(self.submissions, self.path)
+        folder = self.submissions / version
+        folder.chmod(0o700)
+        (folder / 'bot.py').unlink()
+        with self.assertRaises(R.Unavailable):
+            R.download(registry, CAPTAIN, version)
+        entries = IncidentAuditEvent.objects.filter(source='submission').order_by('id')
+        historical, current = entries.values_list('data', flat=True)
+        self.assertEqual(historical, {
+            'id': 'submission-file-0', 'created_at': '2026-12-06T00:00:00Z',
+            'incident_type': 'submission_file_damaged', 'submission_id': version,
+            'team_id': 'alpha', 'tournament_id': 'cup',
+        })
+        self.assertEqual(current['submission_id'], version)
+        self.assertNotEqual(current['id'], historical['id'])
+        self.assertNotIn('detail', current)
+        with self.assertRaisesMessage(DatabaseError, 'history is append-only'):
+            entries.filter(incident_id=historical['id']).delete()
+
+        admin = get_user_model().objects.create_superuser('operator')
+        actor = R.Actor(str(admin.pk), 'admin')
+        R.purge_tournament(registry, actor, 'cup', confirm=True)
+        self.assertFalse(registry.store.snapshot()['submissions'])
+        self.client.force_login(admin)
+        route = '/api/v1/admin/audit-logs/'
+        response = self.client.get(route, {'tournament_id': 'cup'})
+        self.assertEqual(response.status_code, 200, response.content)
+        items = [item for item in response.json()['items'] if item['source'] == 'incident']
+        self.assertEqual({item['id'] for item in items},
+                         {'incident-'+row['id']+'-0' for row in (historical, current)})
+        self.assertTrue(all(item['detail']['submission_id'] == version for item in items))
+        self.assertNotIn('private legacy diagnostic', response.content.decode())
+        self.assertEqual(self.client.get(route, {'tournament_id': 'other'}).json()['items'], [])
 
     def test_concurrent_upload_retries_keep_one_immutable_version(self):
         with mock.patch.dict(os.environ, {R.REGISTRY_DATABASE: self.dsn}):

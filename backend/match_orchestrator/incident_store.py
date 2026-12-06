@@ -7,9 +7,10 @@ from .store import StoreError
 
 
 INCIDENT_HISTORY_TABLE = "webapp_incidentauditevent"
-INCIDENT_SOURCES = ("match", "queue", "replay")
+INCIDENT_SOURCES = ("match", "queue", "replay", "submission")
 INCIDENT_ACTIONS = ("opened", "resolved")
-OPENING = ("id", "created_at", "incident_type", "match_id", "tournament_id", "job_id", "job_kind", "attempt_count")
+OPENING = ("id", "created_at", "incident_type", "match_id", "tournament_id", "job_id", "job_kind", "attempt_count",
+           "submission_id", "team_id")
 RESOLUTION = ("resolved_at", "resolved_by", "resolution_reason")
 
 
@@ -29,6 +30,9 @@ class PostgresIncidentStore(PostgresRecordStore):
     def _initial_previous(self, metadata):
         return {**super()._initial_previous(metadata), "incidents": []}
 
+    def _incidents(self, state):
+        return state["incidents"]
+
     @staticmethod
     def _incident_query(statement):
         from psycopg import sql
@@ -36,9 +40,9 @@ class PostgresIncidentStore(PostgresRecordStore):
         return sql.SQL(statement).format(history=sql.Identifier(INCIDENT_HISTORY_TABLE))
 
     def _save(self, connection, state, previous):
-        committed = {row["id"]: row for row in previous["incidents"]}
+        committed = {row["id"]: row for row in self._incidents(previous)}
         entries = []
-        for incident in state["incidents"]:
+        for incident in self._incidents(state):
             incident_id = incident["id"]
             previous_incident = committed.get(incident_id)
             opening = _fields(incident, OPENING)
