@@ -10,6 +10,7 @@ from rest_framework.decorators import api_view
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 
 from backend.submission_registry import registry as R
+from backend.match_orchestrator.incident_store import incident_audit_rows
 from backend.tournaments import tournaments as T
 from backend.work_queue import jobs as J
 from . import domain as D
@@ -174,7 +175,7 @@ def _worker_incidents(rt, state, submissions, match_tournaments, tid):
         match_id = incident.get('match_id')
         return match_tournaments.get(match_id) if match_id else incident.get('tournament_id')
 
-    yield from _incident_rows(state['incidents'], 'match', match_tournament, tid)
+    yield from _incident_rows(incident_audit_rows(rt.flow.store, state), 'match', match_tournament, tid)
     queue = rt.flow.queue.store.snapshot()
 
     def job_tournament(incident):
@@ -189,9 +190,10 @@ def _worker_incidents(rt, state, submissions, match_tournaments, tid):
             return bracket.get('tournament_id')
         return None
 
-    yield from _incident_rows(queue['incidents'], 'queue', job_tournament, tid)
+    yield from _incident_rows(incident_audit_rows(rt.flow.queue.store, queue), 'queue', job_tournament, tid)
     vault = rt.vault.index.snapshot()
-    yield from _incident_rows(vault['incidents'], 'replay', lambda incident: incident['tournament_id'], tid)
+    yield from _incident_rows(incident_audit_rows(rt.vault.index, vault), 'replay',
+                              lambda incident: incident['tournament_id'], tid)
 
 
 def _match_rows(rt, who, tid, submissions):

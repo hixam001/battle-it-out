@@ -3300,3 +3300,16 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   through rollback and refused a rollback after a series was purged.
   Coverage is 56 DONE, 34 PARTIAL and 1 TODO. The complete backlog is in
   project memory. Next is append-only match, queue and replay incident history.
+
+### 2026-12-06 — BIO-407 Protect worker incident openings and resolutions
+
+- Started from `origin/main` at `6dd8b2c` after PR #209 passed all three
+  hosted checks and merged.
+- Migration 0019 backfills the existing match, queue and replay incidents.
+  The adapters record openings and resolutions in the operation's transaction.
+  Admin audit reads the protected records and keeps the same scoped IDs.
+- All 56 focused Django cases passed. A disposable upgrade, rollback and
+  re-upgrade preserved five actions and rejected a rollback that would have
+  discarded retained history. Coverage is 56 DONE, 34 PARTIAL and 1 TODO.
+  The complete backlog is in project memory. Next is capturing submission file
+  incidents in the protected audit.

@@ -159,6 +159,9 @@ class PostgresRecordStore:
                     ((section, key, self._json(value)) for key, value in current.items() if key not in old or value != old[key]),
                 )
 
+    def _initial_previous(self, metadata):
+        return {**metadata, "audit": []} if self._audit_table else metadata
+
     def initialize(self, state: dict) -> bool:
         """Copy a legacy snapshot. Return false if the same state was already imported."""
 
@@ -175,8 +178,7 @@ class PostgresRecordStore:
                 return False
             if self._audit_table and connection.execute(self._query("SELECT 1 FROM {audit} LIMIT 1")).fetchone():
                 raise StoreError("Restore the PostgreSQL state associated with the existing audit history")
-            previous = {**metadata, "audit": []} if self._audit_table else metadata
-            self._save(connection, state, previous)
+            self._save(connection, state, self._initial_previous(metadata))
             return True
 
     @contextmanager

@@ -22,6 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-407 / CN-197 records match, queue and replay incident openings and
+  resolutions in append-only PostgreSQL rows. Admin audit reads the retained
+  events with current scope and existing IDs.
 - BIO-407 / CN-196 moves series history into protected PostgreSQL rows
   that survive a tournament purge. Original event sequence and scoped
   projections are preserved. Reverse migration refuses to remove history
@@ -769,7 +772,9 @@ approval and Java configuration remain BIO-804 work.
    CN-194 migrates PostgreSQL tournament audit entries to append-only rows.
    CN-195 applies the same protection to registration, submission and
    notification history. CN-196 keeps committed series history in protected
-   rows after operational purge. Incidents still use their existing stores.
+   rows after operational purge. CN-197 protects match, queue and replay
+   incident actions and keeps their private diagnostics in operational state.
+   Submission file incidents and target-host recovery remain open.
    CN-048 and CN-050 add official series history and
    Admin-only match, queue and replay incidents to the existing feeds. Retention
    after full purge and recovery evidence remain open.

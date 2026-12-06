@@ -6,7 +6,7 @@ import os
 from dataclasses import replace
 from pathlib import Path
 
-from .postgres_store import PostgresRecordStore
+from .incident_store import PostgresIncidentStore
 from .store import JsonFileStore, StoreError, _layout_ok
 
 MATCH_DATABASE = "BIO_MATCH_STORE_DSN"
@@ -21,15 +21,17 @@ def _valid_state(state) -> bool:
     )
 
 
-class PostgresMatchStore(PostgresRecordStore):
+class PostgresMatchStore(PostgresIncidentStore):
     def __init__(self, dsn: str):
         super().__init__(
             dsn, "webapp_matchorchestrationstate", "webapp_matchorchestrationrecord",
             MATCH_SECTIONS, _valid_state, optional_sections=MATCH_OPTIONAL_SECTIONS, json_columns=True,
+            incident_source="match",
         )
 
     def readiness_target(self):
-        return replace(super().readiness_target(), additional_tables=(SERIES_HISTORY_TABLE,))
+        target = super().readiness_target()
+        return replace(target, additional_tables=(*target.additional_tables, SERIES_HISTORY_TABLE))
 
     def _series_query(self, statement):
         from psycopg import sql
