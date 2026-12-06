@@ -2501,3 +2501,14 @@ list behind CN-154.
   10-day file. BIO-805 is implemented locally. Coverage remains 57 DONE,
   33 PARTIAL and 1 TODO. Target-host adoption, proxy logs and provider
   drills remain open.
+
+## CN-202 — Pin the Gradle bootstrap for clean worker environments (2026-12-06)
+
+- **BIO-804 / SRD-002 / BIO-NFR-03:** The Gradle 8.10 wrapper JAR and
+  launch scripts were regenerated using Gradle 8.10. The wrapper verifies
+  the published SHA-256 before extracting a newly downloaded distribution.
+- The generated JAR matched the published wrapper checksum. A clean
+  cache downloaded and started Gradle 8.10. A separate disposable cache
+  rejected a mismatched local ZIP. Both native live transport tests passed.
+  Coverage stays at 57 DONE, 33 PARTIAL and 1 TODO. The worker image and
+  production deployment remain open.

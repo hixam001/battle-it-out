@@ -23,7 +23,7 @@ So "the same license as Battlecode" can only mean AGPL-3.0, the one Battlecode l
 | Obligation | What it means here |
 |---|---|
 | Keep the license on copies (sections 4, 5) | The scaffold's `LICENSE` stays in `backend/battlecode26-scaffold/`; the root `LICENSE` covers the rest |
-| Mark modifications, with a date (section 5a) | Local changes to the scaffold are listed with dates in `backend/README.md`; the one edited scaffold file that can carry a comment (`gradle.properties`) says so. Keep this list current when you touch scaffold files |
+| Mark modifications, with a date (section 5a) | Local changes to the scaffold, including regenerated Gradle wrapper files, are listed with dates in `backend/README.md`. Keep this list current when you touch scaffold files |
 | Whole combined work under the AGPL (section 5c) | Backend code that is a work based on the scaffold must be AGPL. Whether the platform's separate services count as one work is a legal question; the simplest safe course is to license everything we write under AGPL-3.0, which is what we do |
 | **Offer source to network users (section 13)** | If users interact with a modified version over a network (the planned website and API), they must be offered the corresponding source. Plan a visible "Source" link on the website to the repository (or a tagged copy of the deployed version) |
 | Provide source with any distribution (section 6) | Applies if the code is shipped as images, archives or installers |

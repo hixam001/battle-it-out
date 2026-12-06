@@ -10,7 +10,7 @@ The project's own code is licensed under the **GNU Affero General Public License
 | Battlecode desktop client | downloaded by `./gradlew build` into `backend/battlecode26-scaffold/client/` | Not checked (no public repository found under `battlecode/battlecode26-client`) | No (git-ignored) |
 | RestrictedPython 8.1 | `backend/.venvs/` | ZPL-2.1 | No |
 | flatbuffers 24.3.25 | `backend/.venvs/` | Apache-2.0 | No |
-| Gradle wrapper (`gradle-wrapper.jar`, Gradle 8.10) | `backend/battlecode26-scaffold/gradle/wrapper/` | Apache-2.0 (Gradle's published license; not re-verified from the file) | Yes (part of the vendored scaffold) |
+| Gradle wrapper (`gradle-wrapper.jar`, Gradle 8.10) | `backend/battlecode26-scaffold/gradle/wrapper/` | Apache-2.0 ([Gradle's published license](https://github.com/gradle/gradle/blob/v8.10.0/LICENSE)) | Yes (generated using Gradle 8.10, CN-202) |
 | bubblewrap (`bwrap`) 0.13.1, systemd (`systemd-run`) 262.2 | Run as external programs by `backend/match_runner/sandbox.py` and the launcher; installed from the OS package manager | bubblewrap LGPL-2.1-or-later; systemd package metadata lists LGPL-2.1-or-later, GPL-2.0-or-later, CC0-1.0, MIT-0 (package metadata on the development machine) | No (not bundled; if either is ever shipped in an image, follow its license) |
 | Libraries shaded into the engine jar (for example Jackson, FastDoubleParser, Java-WebSocket) | inside the engine jar | Their own licenses, shipped inside the jar under `META-INF/` | No |
 

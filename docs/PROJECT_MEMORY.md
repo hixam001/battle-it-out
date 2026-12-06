@@ -22,6 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-804 / CN-202 regenerates the Gradle wrapper with the official 8.10
+  JAR and verifies the 8.10 distribution on a fresh cache. The worker
+  image and target deployment remain open.
 - BIO-805 / CN-201 adds the persistent 90-day journal for the reviewable
   systemd units and documents the operator checks. The local systemd
   verification and disposable journal vacuum exercise passed. BIO-805 is
@@ -747,8 +750,9 @@ This list reconciles Claude's `project-unimplemented-backlog.md` after CN-025
 with current code and the coverage matrix. The local Jira table has 59 keys,
 including 33 implemented scopes and 26 open items. CN-185, CN-186, CN-188,
 CN-198, CN-199, CN-200 and CN-201 complete local BIO-611, BIO-410, BIO-506,
-BIO-407, BIO-702, BIO-705 and BIO-805 acceptance. Production runtime
-approval and Java configuration remain BIO-804 work.
+BIO-407, BIO-702, BIO-705 and BIO-805 acceptance. The approved runtime is
+CPython 3.15.2 on Linux x86_64 (CN-154). Target Java configuration and
+worker packaging remain BIO-804 work.
 
 1. **Backend foundation (epic 04):** full schema/migrations and replacement
    of legacy JSON stores; global idempotency/concurrency, remaining core routes and dependency readiness/production health monitoring;
