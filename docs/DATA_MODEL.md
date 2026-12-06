@@ -287,7 +287,7 @@ for bytes and are verified against the recorded hashes.
 
 The optional CN-132 match store holds matches, brackets, tie-break series
 and map pools in PostgreSQL. The state row serializes claims and result
-writes and preserves incident history. Empty installations and snapshots
+writes and preserves current incident handling state. Empty installations and snapshots
 from before an optional record type existed keep their original layout.
 Series history uses append-only rows keyed by series ID and event position
 (CN-196). The adapter reconstructs the series record for existing callers
@@ -296,10 +296,10 @@ and keeps historical rows after operational series data is purged.
 The optional CN-131 replay index stores match artifact records and
 tournament archive and purge state under a shared PostgreSQL transaction.
 Replay bytes and the per-tournament purge lock stay at the private
-service root. Incident history stays in the index state row.
+service root. The index state row retains incident handling state.
 
 The optional CN-123 work queue uses a PostgreSQL state row and job records.
-The transaction preserves queue order, leases, incident history and job
+The transaction preserves queue order, leases, incident handling state and job
 results. A partial unique index enforces one queued or running job per
 work key. PostgreSQL record snapshots use a read-only repeatable-read
 transaction (CN-137). Metadata and record queries see a single committed
@@ -693,6 +693,7 @@ See [models](../backend/webapp/models.py) and [web operations](../backend/webapp
 | TournamentAuditEvent | Original tournament library audit entries ordered by sequence and protected from update/delete (CN-194) |
 | RegistrationAuditEvent, SubmissionAuditEvent, NotificationAuditEvent | Roster, submission and notification audit entries ordered in their original sequence and protected from update/delete (CN-195) |
 | SeriesAuditEvent | Ordered series history that remains after its operational record is removed (CN-196) |
+| IncidentAuditEvent | Protected opening and resolution events from the match, queue and replay stores. Only scoped audit fields are copied (CN-197) |
 | Receipt | Unique user/idempotency key, request fingerprint and stable result; current scope checked before replay |
 | LoginAttempt | Expiring hashed account/source limiter counters; no raw passwords, account names or source addresses |
 | Registration `deleted_teams` | Per-tournament team key, time, staff account and reason for an archived team's deletion; removed by restore or tournament purge (CN-145) |

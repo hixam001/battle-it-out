@@ -43,7 +43,7 @@ from typing import BinaryIO, Callable
 from backend.match_runner.match_log_files import open_attempt_directory
 
 from . import bracket as B, orchestrator as O
-from .postgres_store import PostgresRecordStore
+from .incident_store import PostgresIncidentStore
 from .store import JsonFileStore, StoreError
 
 INDEX_SCHEMA = 1
@@ -132,11 +132,11 @@ class ReplayIndex(JsonFileStore):
         return PostgresReplayIndex(dsn, path) if dsn else cls(path)
 
 
-class PostgresReplayIndex(PostgresRecordStore):
+class PostgresReplayIndex(PostgresIncidentStore):
     def __init__(self, dsn: str, path: Path):
         super().__init__(
             dsn, "webapp_replayindexstate", "webapp_replayindexrecord",
-            REPLAY_INDEX_SECTIONS, _index_ok, json_columns=True,
+            REPLAY_INDEX_SECTIONS, _index_ok, json_columns=True, incident_source="replay",
         )
         # Maintenance uses this filename to locate the existing per-tournament purge lock.
         self.path = Path(path)

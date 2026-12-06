@@ -364,9 +364,9 @@ and addresses the [DRF handler's exception-only scope](https://www.django-rest-f
 The `/health/` endpoint checks whether the web process can respond. The
 `/ready/` endpoint uses a separate PostgreSQL connection for one read-only
 catalogue query with connection and statement timeouts. It checks managed
-model table visibility and the append-only feature, dispute and tournament
-history triggers on the configured schema search path. Worker and engine checks, production
-monitoring, global idempotency/concurrency and
+model table visibility and the append-only history triggers on the configured
+schema search path. Worker and engine checks, production monitoring,
+global idempotency/concurrency and
 remaining core routes are still BIO-404 work. Lists are paged with `limit` and
 `offset` (CN-154, CN-163, CN-175).
 
@@ -380,6 +380,11 @@ Migration 0018 separates series history from operational records. Stop the
 processes using the match store during the migration and restart them on the
 matching version. Once a series has been purged, migration 0018 refuses a
 rollback that would discard its retained history.
+
+Migration 0019 records match, queue and replay incident audit history from
+the existing operational state. Stop the affected writers during migration
+and restart them on the matching version. Rollback is allowed while the
+operational state still contains every retained audit action.
 
 ## Verification
 

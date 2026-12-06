@@ -6,6 +6,7 @@ from django.db.models import Q
 from django.db.models.fields.json import KeyTextTransform
 
 from backend.match_orchestrator import match_store as MS, replays as P
+from backend.match_orchestrator.incident_store import INCIDENT_ACTIONS, INCIDENT_SOURCES
 from backend.notifications.store import RECORD_SECTIONS, SCHEMA as NOTIFICATION_SCHEMA
 from backend.registration import registration as G
 from backend.submission_registry import registry as R
@@ -353,3 +354,17 @@ class SeriesAuditEvent(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=['series_id', 'sequence'], name='one_series_audit_event')]
+
+
+class IncidentAuditEvent(models.Model):
+    source = models.CharField(max_length=12)
+    incident_id = models.CharField(max_length=128)
+    action = models.CharField(max_length=12)
+    data = LegacyJsonField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['source', 'incident_id', 'action'], name='one_incident_audit_action'),
+            models.CheckConstraint(condition=Q(source__in=INCIDENT_SOURCES), name='incident_audit_source'),
+            models.CheckConstraint(condition=Q(action__in=INCIDENT_ACTIONS), name='incident_audit_action'),
+        ]

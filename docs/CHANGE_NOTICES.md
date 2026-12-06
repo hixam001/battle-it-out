@@ -2443,3 +2443,13 @@ list behind CN-154.
   purge was refused with both historical rows intact. Coverage stays at
   56 DONE, 34 PARTIAL and 1 TODO. Incident history and target-host recovery
   remain open.
+
+## CN-197 — Protect worker incident openings and resolutions (2026-12-06)
+
+- **BIO-407 / SRD-062 / BIO-NFR-06:** PostgreSQL records worker incident
+  openings and resolutions in a protected audit table. Scoped Admin reads
+  retain the current event IDs and exclude worker and alert diagnostics.
+- All 56 focused Django cases passed. The disposable migration rehearsal
+  preserved legacy actions and rejected a rollback that would discard them.
+  Coverage stays at 56 DONE, 34 PARTIAL and 1 TODO. Submission file incidents
+  and target-host recovery remain open.

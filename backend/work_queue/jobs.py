@@ -29,7 +29,7 @@ from dataclasses import dataclass
 from typing import Callable
 
 from backend.match_orchestrator import orchestrator as O
-from backend.match_orchestrator.postgres_store import PostgresRecordStore
+from backend.match_orchestrator.incident_store import PostgresIncidentStore
 from backend.match_orchestrator.store import JsonFileStore
 from backend.match_runner.match_log import REF_RE
 
@@ -81,9 +81,9 @@ class QueueStore(JsonFileStore):
     _layout_ok = staticmethod(_ok)
 
 
-class PostgresQueueStore(PostgresRecordStore):
+class PostgresQueueStore(PostgresIncidentStore):
     def __init__(self, dsn: str):
-        super().__init__(dsn, "webapp_workqueuestate", "webapp_workqueuerecord", ("jobs",), _ok)
+        super().__init__(dsn, "webapp_workqueuestate", "webapp_workqueuerecord", ("jobs",), _ok, incident_source="queue")
 
 
 def _payload_check(kind: str, payload) -> dict:

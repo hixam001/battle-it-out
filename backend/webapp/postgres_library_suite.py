@@ -42,8 +42,9 @@ class PostgreSQLLibrarySuite(TransactionTestCase):
                             host=config['HOST'], port=config['PORT'], options='-c lock_timeout=10000')
         with patch.dict(os.environ, dict.fromkeys((*IMPORTS, POSTGRES_ENV), dsn)):
             targets = service_postgres_targets('.', include_email_alerts=True)
-            tables = [sql.Identifier(table) for target in targets
-                      for table in (target.record_table, target.state_table, *target.additional_tables) if table]
+            names = dict.fromkeys(table for target in targets
+                                  for table in (target.record_table, target.state_table, *target.additional_tables) if table)
+            tables = [sql.Identifier(table) for table in names]
             reset = sql.SQL('TRUNCATE {}').format(sql.SQL(', ').join(tables))
             ignored_output = io.StringIO()
 

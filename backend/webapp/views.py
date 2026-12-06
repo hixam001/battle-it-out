@@ -39,7 +39,7 @@ from . import domain as D
 from . import paging
 from . import results as Results
 from .models import (
-    AuditEvent, Dispute, DisputeEvent, NotificationAuditEvent, Receipt, RegistrationAuditEvent,
+    AuditEvent, Dispute, DisputeEvent, IncidentAuditEvent, NotificationAuditEvent, Receipt, RegistrationAuditEvent,
     SeriesAuditEvent, SubmissionAuditEvent, TournamentAuditEvent, UserAccess,
 )
 
@@ -65,7 +65,7 @@ def readiness(request):
     tables = [model._meta.db_table for model in apps.get_models(include_auto_created=True)
               if model._meta.managed and not model._meta.proxy]
     history_tables = [model._meta.db_table for model in (
-        AuditEvent, DisputeEvent, NotificationAuditEvent, RegistrationAuditEvent,
+        AuditEvent, DisputeEvent, IncidentAuditEvent, NotificationAuditEvent, RegistrationAuditEvent,
         SeriesAuditEvent, SubmissionAuditEvent, TournamentAuditEvent,
     )]
     try:
