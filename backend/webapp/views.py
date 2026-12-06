@@ -40,7 +40,7 @@ from . import paging
 from . import results as Results
 from .models import (
     AuditEvent, Dispute, DisputeEvent, NotificationAuditEvent, Receipt, RegistrationAuditEvent,
-    SubmissionAuditEvent, TournamentAuditEvent, UserAccess,
+    SeriesAuditEvent, SubmissionAuditEvent, TournamentAuditEvent, UserAccess,
 )
 
 
@@ -66,7 +66,7 @@ def readiness(request):
               if model._meta.managed and not model._meta.proxy]
     history_tables = [model._meta.db_table for model in (
         AuditEvent, DisputeEvent, NotificationAuditEvent, RegistrationAuditEvent,
-        SubmissionAuditEvent, TournamentAuditEvent,
+        SeriesAuditEvent, SubmissionAuditEvent, TournamentAuditEvent,
     )]
     try:
         with connect(**params) as probe, probe.cursor() as cursor:

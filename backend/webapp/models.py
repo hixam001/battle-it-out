@@ -344,3 +344,12 @@ class MatchOrchestrationRecord(models.Model):
             ),
             models.UniqueConstraint(fields=['section', 'record_key'], name='one_match_orchestration_record'),
         ]
+
+
+class SeriesAuditEvent(models.Model):
+    series_id = models.CharField(max_length=128)
+    sequence = models.PositiveBigIntegerField()
+    data = LegacyJsonField()
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['series_id', 'sequence'], name='one_series_audit_event')]
