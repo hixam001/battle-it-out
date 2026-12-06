@@ -2056,7 +2056,7 @@ test("Admin assigns and revokes a tournament Organizer with a reason", async ({ 
   await assign.getByLabel("Reason").fill("Browser fixture cover");
   await assign.getByRole("checkbox", { name: "Confirm assigning relief-organizer" }).check();
   await assign.getByRole("button", { name: "Assign Organizer" }).click();
-  await expect(page.getByRole("status")).toHaveText("Organizer assigned.");
+  await expect(page.getByRole("status").filter({ hasText: /^Organizer assigned\.$/ })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Assigned Organizers", level: 1 })).toBeFocused();
   await expect(table.getByRole("rowheader", { name: "relief-organizer" })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
@@ -2074,7 +2074,7 @@ test("Admin assigns and revokes a tournament Organizer with a reason", async ({ 
     await current.getByLabel("Reason").fill("Browser fixture cover ended");
     await current.getByRole("checkbox", { name: "Confirm revoking relief-organizer" }).check();
     await current.getByRole("button", { name: "Revoke assignment" }).click();
-    await expect(page.getByRole("status")).toHaveText("Assignment revoked.");
+    await expect(page.getByRole("status").filter({ hasText: /^Assignment revoked\.$/ })).toBeVisible();
     await expect(table.getByRole("rowheader", { name: "relief-organizer" })).toHaveCount(0);
     expect((await other.request.get(tournament)).status()).toBe(404);
   } finally {
@@ -2150,7 +2150,8 @@ test("Admin changes an account role and keeps the last Admin", async ({ page, br
 
   await page.setViewportSize({ width: 390, height: 844 });
   await change("relief-organizer", "Participant", "Confirm making relief-organizer a Participant");
-  await expect(page.getByRole("status")).toHaveText("Role of relief-organizer changed to Participant.");
+  const confirmation = page.getByRole("status").filter({ hasText: /^Role of relief-organizer changed to Participant\.$/ });
+  await expect(confirmation).toBeVisible();
   await expect(page.getByRole("heading", { name: "Accounts and roles", level: 1 })).toBeFocused();
   await expect(role).toContainText("Participant");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
