@@ -22,6 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-710 / CN-208 animates single-tile robot moves between consecutive
+  live engine rounds. Reduced motion, missing rounds and delayed boards
+  show exact positions immediately. BIO-710 is implemented locally.
 - BIO-710 / CN-207 uses the pinned Battlecode facing values to draw a tick
   inside each directed robot and name its direction in the keyboard-readable
   board and tile inspector. Both private live and replay views use it.
@@ -765,9 +768,10 @@ in temporary directories; existing user replays were preserved.
 
 This list reconciles Claude's `project-unimplemented-backlog.md` after CN-025
 with current code and the coverage matrix. The local Jira table has 59 keys,
-including 34 implemented scopes and 25 open items. CN-185, CN-186, CN-188,
-CN-198, CN-199, CN-200, CN-201 and CN-205 complete local BIO-611, BIO-410,
-BIO-506, BIO-407, BIO-702, BIO-705, BIO-805 and BIO-708 acceptance. The
+including 35 implemented scopes and 24 open items. CN-185, CN-186, CN-188,
+CN-198, CN-199, CN-200, CN-201, CN-205 and CN-208 complete local BIO-611,
+BIO-410, BIO-506, BIO-407, BIO-702, BIO-705, BIO-805, BIO-708 and BIO-710
+acceptance. The
 approved runtime is CPython 3.15.2 on Linux x86_64 (CN-154). CN-203 supplies a local VM build
 and engine provisioning. Target runtime deployment remains BIO-804 work.
 
@@ -949,10 +953,11 @@ and engine provisioning. Target runtime deployment remains BIO-804 work.
    scheduled maintenance. CN-189 applies 90 days to worker trial logs,
    measured from their last modification. Private live numeric boards now
    omit arbitrary text, check current scope per poll and are denied/purged after
-   archive. Remaining viewer overlays and animations and production
-   reconnect/load evidence remain. CN-193 shows rat and cat traps on the
+   archive. Production deployment, reconnect and load evidence remain.
+   CN-193 shows rat and cat traps on the
    board and in the text inspector. CN-207 adds robot facing to both live
-   and recorded boards. CN-107 reports live king and cheese reserve values separately.
+   and recorded boards. CN-208 animates adjacent live moves and respects
+   reduced motion. CN-107 reports live king and cheese reserve values separately.
    CN-108 uses the server clock for stale frame detection. CN-115 shows
    engine-map cheese mines on the canvas and in the text snapshot. CN-117
    drops damaged frames or rows while preserving the scoped match feed.

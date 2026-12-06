@@ -925,7 +925,7 @@ function Live({ cup }: { cup: Cup }) {
           <p><a href={`/matches/${encodeURIComponent(match.match_id)}`}>Match details</a></p>
           <div className="live-board">
             {board ? (
-              <Arena board={board} />
+              <Arena key={match.match_id} board={board} animate />
             ) : (
               <div className="empty">
                 <h2>

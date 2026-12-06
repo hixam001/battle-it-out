@@ -71,6 +71,9 @@ downloads them. Your source, `log()` output and tracebacks are not in a replay.
   mark cheese mines. Dark ticks show which way robots face. Enter a column
   and row and select **Inspect tile** to read its terrain and occupants.
   Use **Update snapshot** when ready for the latest board.
+  The live canvas animates single-tile moves between consecutive engine
+  rounds. If your device prefers reduced motion, it shows each position
+  immediately. Replays show the exact selected frame.
   The room clears the board and match list if a request fails or you switch
   away from the tab. Returning checks your current access before showing
   live data again. Live access ends when the tournament is archived.

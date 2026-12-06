@@ -3461,3 +3461,19 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   pinned engine mapping. The frontend build passed. Coverage remains
   57 DONE, 33 PARTIAL and 1 TODO. The complete backlog is in project
   memory. Next is live board motion and reduced-motion behavior.
+
+### 2026-12-06 — BIO-710 Live board motion and reduced motion
+
+- Started from `origin/main` at `efcbd2d` after PR #220 passed both
+  hosted checks and merged.
+- The live canvas animates a robot's single-tile move for 160 ms between
+  consecutive rounds. Reduced motion, missing rounds and delayed or
+  finished frames show exact positions. The animation is limited to the
+  area of the largest map shipped with Battlecode 1.2.6.
+- The frontend build passed. Chromium checks intermediate positions,
+  reduced motion and skipped rounds, alongside the existing private
+  reconnect and replay cases.
+- BIO-710 is implemented locally. Coverage remains 57 DONE, 33 PARTIAL
+  and 1 TODO. Production scale and reconnect evidence remain open. The
+  complete backlog is in project memory. Next is local backup expiry
+  under the approved 30-day policy (BIO-803).
