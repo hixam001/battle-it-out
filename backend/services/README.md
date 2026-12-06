@@ -1,9 +1,9 @@
 # Interim service runner (BIO-409; CN-027)
 
-Four separate single-host processes now run the existing JSON-store libraries.
-This is the stack-neutral slice of BIO-409. Production persistence, deployment,
-the pinned worker image and real provider/channel selection still need DEC-11.
-No daemon is installed or enabled by this change.
+Four separate single-host processes run the service libraries. The
+[local worker VM](worker_image/README.md) packages the pinned Linux runtime.
+Production persistence, deployment and provider/channel selection still need
+DEC-11.
 
 The [operations runbook](../../docs/OPERATIONS_RUNBOOK.md) covers triage,
 deadline requests, purge recovery and isolated restore rehearsals.

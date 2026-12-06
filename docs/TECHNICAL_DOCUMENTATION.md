@@ -272,8 +272,9 @@ email outbox and incident/failed-email alerts as four independent processes.
 See the [service README](../backend/services/README.md) for configuration,
 one-shot/recurring commands, adapter contract, status and the reviewable
 systemd template. Missing adapters leave delivery pending. Maintenance never
-starts a round. No production service is installed or enabled; the pinned
-worker image, providers/channels and target-host supervision remain open.
+starts a round. A local Linux x86_64 worker VM packages the approved runtime
+and verifies the sandbox. Providers, production deployment and target-host
+supervision remain open. [Worker VM build and engine setup](../backend/services/worker_image/README.md)
 
 ## 5. Database (proposed, not implemented)
 
