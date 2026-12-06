@@ -3403,3 +3403,19 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   Coverage remains 57 DONE, 33 PARTIAL and 1 TODO. Target-host adoption
   remains open. The complete backlog is in project memory. Next is
   scripted usability and accessibility acceptance under BIO-708.
+
+### 2026-12-06 — BIO-708 Keep inbox keyboard focus through updates
+
+- Started from `origin/main` at `9a5a9d5` after PR #216 passed all three
+  hosted checks and merged.
+- Chromium reproduced focus moving to the document body when the
+  participant paged the inbox. The participant and staff inboxes now
+  keep paging controls mounted through the request. Participant refresh
+  and email preference controls keep focus, and the loaded range is
+  announced. A focused paging control remains in view as the list
+  changes height.
+- The 57 Chromium cases passed with focus retention, and both final
+  focused cases passed with viewport and refresh assertions. The
+  frontend build passed. Coverage remains 57 DONE, 33 PARTIAL and 1 TODO.
+  The complete backlog is in project memory. Next is the scripted role
+  walkthrough and copy review.
