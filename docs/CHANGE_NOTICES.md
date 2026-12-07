@@ -2633,6 +2633,16 @@ list behind CN-154.
   regression passed locally. Capacity and outage measurements on the target
   host remain open. Coverage remains 57 DONE, 33 PARTIAL and 1 TODO.
 
+## CN-212 — Page through all Organizer assignments (2026-12-07)
+
+- **BIO-404 / BIO-REQ-11:** The Admin assignment screen follows
+  `next_offset` for both the Organizer directory and current assignments.
+  Its table shows 50 grants per page. It requires a consistent access
+  revision across the loaded assignment pages before showing action forms.
+- Chromium reproduced the previous 200-record ceiling and now verifies
+  refresh after a mixed revision and a real grant and revocation beyond
+  the first API page. Three focused browser cases and the frontend build
+  passed. Coverage remains 57 DONE, 33 PARTIAL and 1 TODO.
 ## CN-213 — Archived analytics CSV acceptance (2026-12-07)
 
 - **BIO-711 / BIO-REQ-22:** No product code changed. Disposable PostgreSQL

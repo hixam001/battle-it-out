@@ -438,6 +438,10 @@ Admin-only. Organizer responses do not expand account email/profile or
 include audit reasons.\
 **Errors:** `400` invalid query, `401`, `403`, safe `404` per §2.1.
 
+The Admin console follows `next_offset` for this list and the Organizer
+directory. It requires the same `access_version` across assignment pages
+before offering a grant or revocation (CN-212).
+
 #### POST `/tournaments/{tournament_id}/organizer-assignments`
 
 **Access:** Admin only.\

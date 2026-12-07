@@ -2095,6 +2095,73 @@ test("Admin assigns and revokes a tournament Organizer with a reason", async ({ 
   }
 });
 
+test("Admin reaches Organizer accounts and assignments beyond the first API page", async ({ page, useSession }) => {
+  await useSession(page, "admin");
+  const organizers = Array.from({ length: 200 }, (_, index) => ({
+    id: String(100_000 + index), username: `Fixture Organizer ${index + 1}`,
+  }));
+  let mixedRevision = true;
+  await page.route(/\/api\/v1\/admin\/organizers\/\?/, async (route) => {
+    const url = new URL(route.request().url());
+    const second = url.searchParams.get("offset") === "200";
+    url.searchParams.set("offset", "0");
+    const response = await route.fetch({ url: url.href });
+    const data = await response.json();
+    await route.fulfill({
+      response, json: second ? data : { items: organizers, next_offset: 200 },
+    });
+  });
+  await page.route(/\/api\/v1\/tournaments\/zz-team-archive\/organizer-assignments\/\?/, async (route) => {
+    const url = new URL(route.request().url());
+    const second = url.searchParams.get("offset") === "200";
+    url.searchParams.set("offset", "0");
+    const response = await route.fetch({ url: url.href });
+    const data = await response.json();
+    await route.fulfill({
+      response, json: second
+        ? { ...data, access_version: data.access_version + Number(mixedRevision) }
+        : {
+          ...data, next_offset: 200,
+          items: organizers.map((organizer, index) => ({
+            id: String(200_000 + index), organizer_user_id: organizer.id,
+            assigned_at: "2026-01-01T00:00:00Z", active: true,
+          })),
+        },
+    });
+  });
+
+  await page.goto("/admin/manage-tournaments/zz-team-archive/organizers");
+  await expect(page.getByRole("alert")).toContainText("Organizer assignments changed while loading.");
+  const current = page.getByRole("region", { name: "Current access" });
+  await expect(current).toHaveCount(0);
+  mixedRevision = false;
+  await page.getByRole("button", { name: "Refresh assignments" }).click();
+  const table = page.getByRole("table", { name: "Current assignments" });
+  await expect(table.getByRole("rowheader", { name: "Fixture Organizer 1", exact: true })).toBeVisible();
+
+  const assign = page.getByRole("region", { name: "Assign an Organizer" });
+  await assign.getByLabel("Organizer").selectOption({ label: "relief-organizer" });
+  await assign.getByLabel("Reason").fill("Browser fixture assignment on a later page");
+  await assign.getByRole("checkbox", { name: "Confirm assigning relief-organizer" }).check();
+  await assign.getByRole("button", { name: "Assign Organizer" }).click();
+  await expect(page.getByRole("status").filter({ hasText: /^Organizer assigned\.$/ })).toBeVisible();
+
+  const pages = current.getByRole("navigation", { name: "Organizer assignment pages" });
+  for (let next = 2; next <= 5; next += 1) {
+    await pages.getByRole("button", { name: "Next" }).click();
+    await expect(pages.getByText(`Page ${next}`, { exact: true })).toBeVisible();
+  }
+  await expect(table.getByRole("rowheader", { name: "organizer", exact: true })).toBeVisible();
+  await expect(table.getByRole("rowheader", { name: "relief-organizer", exact: true })).toBeVisible();
+  await current.getByRole("button", { name: "Revoke relief-organizer", exact: true }).click();
+  await current.getByLabel("Reason").fill("Browser fixture assignment ended");
+  await current.getByRole("checkbox", { name: "Confirm revoking relief-organizer" }).check();
+  await current.getByRole("button", { name: "Revoke assignment" }).click();
+  await expect(page.getByRole("status").filter({ hasText: /^Assignment revoked\.$/ })).toBeVisible();
+  await expect(table.getByRole("rowheader", { name: "organizer", exact: true })).toBeVisible();
+  await expect(table.getByRole("rowheader", { name: "relief-organizer", exact: true })).toHaveCount(0);
+});
+
 test("Admin reviews the counts and permanently deletes a tournament", async ({ page, useSession }) => {
   await useSession(page, "admin");
   const csrf = (await (await page.request.get("/api/v1/auth/session/")).json()).csrf;

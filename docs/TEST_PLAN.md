@@ -833,6 +833,12 @@ HTTP checks cover the Admin-only Organizer list, paging, refused queries and the
 absence of contact data. The browser assigns a second Organizer, confirms their
 access, revokes it and confirms the tournament is hidden again, at mobile width.
 
+CN-212 supplies an additional API page of eligible Organizers and current
+assignments over a disposable authenticated session. Chromium verifies
+that a mixed access revision requires refresh, then grants and revokes
+an actual Organizer from beyond the first API page. The current access
+table locates the new grant on its fifth page.
+
 ### Automated accessibility checks (BIO-708 / CN-148)
 
 `npm test --prefix frontend` includes axe-core checks of the account, team and

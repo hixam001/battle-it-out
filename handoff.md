@@ -3535,11 +3535,26 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   project memory. Next is removing Organizer assignment list truncation
   using the existing paged API (BIO-404).
 
+### 2026-12-07 — BIO-404 Organizer directory and assignment paging
+
+- Started from `origin/main` at `17cf31f` after PR #224 passed all three
+  hosted checks and merged.
+- The Admin screen loads every page of assignable Organizers and current
+  grants through the shared paged API client. The existing table pager
+  shows 50 grants at a time. A version mismatch between API pages requires
+  refreshing the assignment list before a grant or revocation.
+- The frontend build and three focused Chromium cases passed. The new
+  case reproduced the 200-record ceiling and verifies that a real
+  Organizer can be assigned and revoked beyond the first page.
+- Coverage remains 57 DONE, 33 PARTIAL and 1 TODO. The remaining BIO-404
+  API and production scope is in project memory. Next is local analytics
+  and archived CSV acceptance (BIO-711).
+
 ### 2026-12-07 — BIO-711 Archived analytics CSV acceptance
 
-- Started from `origin/main` at `17cf31f`. PR #225 (BIO-404) had passed both
-  hosted checks but was still open, so the CN-212 and CN-213 notes, memory
-  and handoff entries will need a trivial append-order merge.
+- Started from `origin/main` at `17cf31f` while PR #225 (BIO-404) was open.
+  After #225 merged as `c79e9b1`, `origin/main` was merged into this branch;
+  the CN-212 and CN-213 notes, memory and handoff entries were kept in order.
 - Pinned the existing team CSV with disposable PostgreSQL tests: exact
   header and rows, response headers, byte-identical output after a confirmed
   archive for the assigned Organizer, team member and Admin, no export after
