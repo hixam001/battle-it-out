@@ -475,3 +475,17 @@ web environment preserves the bot environment pins. Django documents Python 3.15
 support from 6.1.3 in its [6.1 release notes](https://docs.djangoproject.com/en/6.1/releases/6.1/).
 The [DRF requirements](https://www.django-rest-framework.org/) informed the chosen
 supported runtime; installed versions and actual tests remain the evidence here.
+
+### Native worker supervision rehearsal
+
+Use the same disposable PostgreSQL settings on a Linux development host
+with a user systemd manager, the pinned worker runtime and Battlecode engine,
+and the local engine port free. The explicit test creates its own transient
+service and uses the worker unit's stop and restart settings. It starts a
+native game, kills the fixture worker and checks automatic restart, port
+release, recovery across both leases and an idempotent round redelivery.
+The test advances the lease deadlines only in its Django test database.
+
+```bash
+backend/.venvs/web/bin/python backend/webapp/manage.py test backend.webapp.worker_supervision_rehearsal --noinput
+```
