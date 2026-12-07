@@ -89,6 +89,16 @@ log**. Confirm one result per game and one advancement per winner.
    provider remediation belongs to the approved adapter owner. Record whether
    the Admin received the alert and whether dashboard notices stayed readable.
 
+If a recorded dispute status change is missing from the participant inbox
+after a notification-store outage, retry publication from the Django
+environment. The command processes up to 100 pending events per pass and
+reports counts. It checks current team membership and queues eligible email
+for the existing delivery worker. A retry preserves the same notification IDs.
+
+```bash
+backend/.venvs/web/bin/python backend/webapp/manage.py publish_dispute_notices
+```
+
 ## Registration and verification problems
 
 | Signal | Meaning | Action |

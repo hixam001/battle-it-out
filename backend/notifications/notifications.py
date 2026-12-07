@@ -100,6 +100,11 @@ def _cut(value, n: int = 200) -> str:
 EVENTS: dict[str, dict] = {
     "announcement": {"params": {"headline": ("text", 120), "message": ("text", 2000)},
                      "render": lambda tid, p: (p["headline"], p["message"])},
+    "dispute_status_changed": {
+        "params": {},
+        "render": lambda tid, p: (
+            "A match dispute was updated",
+            "Sign in to Battle It Out and open Match disputes to read the update.")},
     "deadline_extended": {
         "params": {"deadline_type": ("choice", ("registration", "submission")), "old": ("time", 0),
                    "new": ("time", 0), "reason": ("text", 500)},

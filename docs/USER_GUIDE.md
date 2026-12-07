@@ -88,7 +88,9 @@ downloads them. Your source, `log()` output and tracebacks are not in a replay.
   preserves the recorded game result.
 - **Dispute notices** on the Dashboard shows the latest staff review activity
   for your team's disputes. Select **Open match disputes** to read the full
-  review in the same tournament.
+  review in the same tournament. Staff status changes also appear in
+  **Notifications**. Turn on email notifications to receive an email
+  directing you to the signed-in dispute view.
 - A bot crash, timeout or resource violation forfeits the game. A platform
   failure retries with the same map and pinned bot versions. A retry cap can
   pause the match. Automatic new engine seeds are an open execution requirement.

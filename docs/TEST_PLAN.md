@@ -1333,6 +1333,14 @@ the assigned Organizer's dashboard and records a review. The participant sees
 the update at a mobile viewport and opens the selected tournament's dispute
 queue to read the review reason.
 
+CN-210 tests inbox and email delivery after an authorized staff status
+change. The team receives one generic notice even when staff repeat the
+request or the publication acknowledgement fails. The opponent and a
+participant who loses scope before publication receive nothing. An
+opted-out participant keeps the inbox notice and a rolled-back status
+creates no delivery. The real PostgreSQL and Battlecode tournament reads
+the notice through the participant inbox after the Organizer's review.
+
 ### Match result notice links (BIO-705 / CN-091)
 
 The Django fixture generates a normal match-result event through the round

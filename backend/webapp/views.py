@@ -33,6 +33,7 @@ from backend.submission_bundle import bundle as BU
 from backend.tournament_flow import flow as F
 from backend.notifications import notifications as N
 from backend.tournaments import tournaments as T
+from .dispute_notices import queue as queue_dispute_notice
 from .json_input import SafeJSONParser, storable
 from . import attempts
 from . import domain as D
@@ -575,7 +576,8 @@ def dispute_detail(request, tid, did):
                 raise ValidationError('Invalid review transition.')
             reason = text(body, 'resolution', 4000)
             item.status, item.resolution = target, reason
-            DisputeEvent.objects.create(dispute=item, actor=request.user, kind='status_changed', body=reason)
+            event = DisputeEvent.objects.create(dispute=item, actor=request.user, kind='status_changed', body=reason)
+            queue_dispute_notice(event)
         elif 'message' in body and 'resolution' not in body:
             DisputeEvent.objects.create(dispute=item, actor=request.user, kind='comment', body=text(body, 'message', 4000))
         else:

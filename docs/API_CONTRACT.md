@@ -1285,6 +1285,11 @@ Canonical new paths use a trailing slash except `analytics.csv`.
 - GET `/tournaments/{id}/disputes/` takes `limit` (1–200, default 50) and `offset`, refuses other parameters and returns `items` with a nullable `next_offset`, newest first (CN-163).
 - GET/POST `/tournaments/{id}/disputes/` and `/disputes/{uuid}/` support match-bound team-private review. Creation body: `series_id`, `title`, `description`. Update body: `expected_version` and either `message`, or staff `status` plus `resolution`. Both mutation forms require `Idempotency-Key`; state/event/audit/receipt persistence is one PostgreSQL transaction. Closing a review does not change match results or replay a game.
 - GET `/tournaments/{id}/dispute-notices/` returns `{items: [...]}` with up to three committed events, newest first with descending event ID for timestamp ties. Current Admins and assigned Organizers see `opened` events. Current verified participants see `status_changed` events for visible own-team disputes. Each item includes `id` (integer event ID), `kind`, `title` and ISO 8601 `created_at`. A scoped read uses `Cache-Control: private, no-store`. Full reasons and comments are available from the scoped dispute detail route.
+- A committed staff status change also publishes a `dispute_status_changed`
+  participant inbox notice to current verified members of the filing team with
+  active linked participant accounts (CN-210). Email follows each member's
+  preference. Both copies direct the recipient to the signed-in dispute view.
+  The event key keeps publication idempotent after a retry.
 - GET `/admin/operations/` returns Admin-only counts, incident metadata, dead
   jobs and recent feature audit events. Recoverable match incidents include
   `can_resume: true`, `tournament_id` and `round_number`. Eligible dead jobs

@@ -7,7 +7,9 @@ import tempfile
 import time
 import zipfile
 from pathlib import Path
+from unittest import mock
 from django.contrib.auth import get_user_model
+from django.core.management import call_command
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import DatabaseError, transaction
 from django.test import TestCase, Client, override_settings
@@ -22,7 +24,7 @@ from backend.tournaments import tournaments as T
 from backend.work_queue import jobs as J
 from backend.work_queue.tests.test_handlers import verdict
 from . import domain as D
-from .models import Identity, OrganizerAssignment, Dispute, DisputeEvent, AuditEvent, LoginAttempt, Receipt
+from .models import Identity, OrganizerAssignment, Dispute, DisputeEvent, AuditEvent, LoginAttempt, PendingDisputeNotice, Receipt
 
 BOT=b'def turn():\n    pass\n'
 ADM=R.Actor('staff','admin')
@@ -564,6 +566,81 @@ class FeatureAPI(TestCase):
             state['tournaments']['other']['status'] = T.DELETED
         self.assertEqual(self.client.get(path).data, {'items': [filing], 'next_offset': None})
 
+    def test_dispute_status_notifies_its_team_and_honors_email_preference(self):
+        item = self.open()
+        path = self.url(f"disputes/{item['id']}/")
+        self.client.force_authenticate(self.org)
+        update = {'expected_version': 1, 'status': 'reviewing', 'resolution': 'Private reason'}
+        with self.captureOnCommitCallbacks(execute=True) as callbacks:
+            accepted = self.post(path, update, 'review')
+            self.assertEqual(accepted.status_code, 200)
+            self.assertEqual(self.post(path, update, 'review').data, accepted.data)
+        self.assertEqual(len(callbacks), 1)
+        self.assertFalse(PendingDisputeNotice.objects.exists())
+
+        self.client.force_authenticate(self.b)
+        self.assertEqual(self.client.get('/api/v1/notifications/').data['items'], [])
+        self.client.force_authenticate(self.a)
+        notice, = self.client.get('/api/v1/notifications/').data['items']
+        self.assertEqual((notice['event_type'], notice['email_status']), ('dispute_status_changed', 'pending'))
+        sent = []
+        self.rt.adapters = {
+            'address_of': lambda user_id: G.official_email(self.rt.registration, user_id),
+            'send': sent.append,
+        }
+        self.assertEqual(self.rt.emails()['sent'], 1)
+        self.assertEqual(sent, [{
+            'to': 'a@uni.edu', 'idempotency_key': notice['id'],
+            'subject': 'A match dispute was updated',
+            'text': 'Sign in to Battle It Out and open Match disputes to read the update.',
+        }])
+        self.assertEqual(self.client.patch('/api/v1/me/notification-preferences/',
+                                           {'email_enabled': False}, format='json').status_code, 200)
+        self.client.force_authenticate(self.org)
+        with self.captureOnCommitCallbacks(execute=True):
+            updated = self.post(path, {'expected_version': 2, 'status': 'resolved', 'resolution': 'Private result'}, 'resolve')
+        self.assertEqual(updated.status_code, 200)
+        self.assertEqual(self.rt.emails()['sent'], 0)
+        self.client.force_authenticate(self.a)
+        notices = self.client.get('/api/v1/notifications/').data['items']
+        self.assertEqual({notice['email_status'] for notice in notices}, {'sent', 'disabled'})
+
+    def test_dispute_notice_recovers_after_losing_its_publication_acknowledgement(self):
+        item = self.open()
+        self.client.force_authenticate(self.org)
+        with mock.patch.object(PendingDisputeNotice, 'delete', side_effect=DatabaseError('fixture outage')):
+            with self.assertLogs('backend.webapp.dispute_notices', level='WARNING'):
+                with self.captureOnCommitCallbacks(execute=True):
+                    updated = self.post(self.url(f"disputes/{item['id']}/"),
+                                        {'expected_version': 1, 'status': 'reviewing', 'resolution': 'Private reason'},
+                                        'pending-review')
+        self.assertEqual(updated.status_code, 200)
+        self.assertEqual(PendingDisputeNotice.objects.count(), 1)
+        self.client.force_authenticate(self.a)
+        first = self.client.get('/api/v1/notifications/').data['items']
+        self.assertEqual(len(first), 1)
+
+        output = io.StringIO()
+        call_command('publish_dispute_notices', stdout=output)
+        self.assertEqual(json.loads(output.getvalue()), {'published': 1, 'pending': 0, 'skipped': 0})
+        self.assertFalse(PendingDisputeNotice.objects.exists())
+        self.assertEqual(self.client.get('/api/v1/notifications/').data['items'], first)
+
+    def test_dispute_notice_omits_a_recipient_who_loses_scope_before_publication(self):
+        item = self.open()
+        self.client.force_authenticate(self.org)
+        updated = self.post(self.url(f"disputes/{item['id']}/"),
+                            {'expected_version': 1, 'status': 'reviewing', 'resolution': 'Private reason'},
+                            'revoked-recipient')
+        self.assertEqual(updated.status_code, 200)
+        self.assertEqual(PendingDisputeNotice.objects.count(), 1)
+        Identity.objects.filter(user=self.a).update(roster_user_id=None)
+        output = io.StringIO()
+        call_command('publish_dispute_notices', stdout=output)
+        self.assertEqual(json.loads(output.getvalue()), {'published': 0, 'pending': 0, 'skipped': 1})
+        self.assertFalse(PendingDisputeNotice.objects.exists())
+        self.assertFalse(self.rt.notifications.store.snapshot()['notifications'])
+
     def test_idempotency_payload_mismatch_and_revoked_membership_cannot_replay(self):
         self.open()
         mismatch=self.post(self.url('disputes/'),{'series_id':self.sid,'title':'Changed','description':'different'})
@@ -582,6 +659,20 @@ class FeatureAPI(TestCase):
         self.assertEqual(Dispute.objects.count(),0);self.assertEqual(Receipt.objects.count(),0)
         self.client.force_authenticate(self.org)
         self.assertEqual(self.client.get(self.url('dispute-notices/')).data['items'], [])
+
+    def test_a_rolled_back_status_never_creates_a_dispute_notice(self):
+        item = self.open()
+        self.client.force_authenticate(self.org)
+        with mock.patch.object(AuditEvent.objects, 'create', side_effect=DatabaseError('fixture failure')):
+            with self.captureOnCommitCallbacks(execute=True) as callbacks:
+                with self.assertRaises(DatabaseError):
+                    self.post(self.url(f"disputes/{item['id']}/"),
+                              {'expected_version': 1, 'status': 'reviewing', 'resolution': 'Private reason'},
+                              'failed-review')
+        self.assertFalse(callbacks)
+        self.assertFalse(PendingDisputeNotice.objects.exists())
+        self.assertFalse(self.rt.notifications.store.snapshot()['notifications'])
+        self.assertEqual(Dispute.objects.get(pk=item['id']).version, 1)
     def test_operations_are_admin_only_and_omit_raw_details(self):
         self.assertEqual(self.client.get('/api/v1/admin/operations/').status_code,403)
         self.client.force_authenticate(self.admin)
