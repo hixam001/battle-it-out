@@ -207,7 +207,7 @@ Canonical paths use a trailing slash, except the CSV export.
 | POST | `/tournaments/{id}/bracket/generate/` | Staff confirmed draw after the deadline; uses `BIO_ENGINE_JAR` for native map verification |
 | POST | `/tournaments/{id}/rounds/{round_number}/start/` | Staff confirmed and idempotent start through the shared worker queue |
 | GET | `/matches/{match_id}/` | Current-scope game and enclosing series result, including pinned version IDs and stored coin flip |
-| GET | `/tournaments/{id}/analytics.csv` | Authorized team CSV with formula escaping |
+| GET | `/tournaments/{id}/analytics.csv` | Authorized team CSV with formula escaping; still available, byte-identical, after archive |
 | GET | `/tournaments/{id}/teams/{team}/` | Team member/assigned Organizer/Admin profile with verified slots and captain, private/no-store |
 | DELETE | `/tournaments/{id}/teams/{team}/` | Admin/assigned Organizer, archived tournament, confirmation and reason: hide the team from its members |
 | POST | `/tournaments/{id}/teams/{team}/restore/` | Admin only, confirmation and reason |
@@ -463,7 +463,9 @@ fails if it is skipped (CN-170); the web workflow skips it.
 retained history, recovery from failed purge and a refusal before vault changes
 when the audit is full. An archived response can have `replays_deleted:false`.
 The archive already blocks replay access; the next maintenance pass retries
-the pending vault purge.
+the pending vault purge. It also pins the team analytics CSV before and after
+archive for the Organizer, member and Admin scopes and checks formula escaping
+(CN-213).
 
 `tests_submission_reads` checks the validation detail and history routes,
 official game references, empty histories and current permissions. Staff

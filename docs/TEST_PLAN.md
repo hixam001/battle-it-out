@@ -1250,6 +1250,13 @@ TC-02/05/07/08 plan; it does not close the execution/production acceptance gates
 | Disputes | Team-private actual match reference; idempotent create; payload mismatch; optimistic conflict; staff-only transitions/reason; comments/closed-state behavior; result records unchanged; state/audit/receipt rollback; database rejection of audit-history changes |
 | React | Production build/type check; desktop/mobile overflow and keyboard navigation; labeled illustration; real login, analytics/version/timing view, dispute/comment, submission catalogue, logout and Admin operations |
 
+CN-213 (BIO-711) pins the analytics CSV across a confirmed archive. Django
+checks the exact header and rows, response headers, byte-identical output for
+the assigned Organizer, team member and Admin, loss of access after assignment
+revocation or deletion, and escaping of every formula prefix. Chromium compares
+the tied fixture's CSV and analytics JSON, including its coin flip, before and
+after archive.
+
 The Chromium live polling case (BIO-710 / CN-095) holds a valid board
 response while the browser clock advances through several poll intervals.
 It verifies one request in flight, board/selector clearing on access denial,

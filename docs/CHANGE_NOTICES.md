@@ -2643,3 +2643,24 @@ list behind CN-154.
   refresh after a mixed revision and a real grant and revocation beyond
   the first API page. Three focused browser cases and the frontend build
   passed. Coverage remains 57 DONE, 33 PARTIAL and 1 TODO.
+
+## CN-213 — Archived analytics CSV acceptance (2026-12-07)
+
+- **BIO-711 / BIO-REQ-22:** No product code changed. Disposable PostgreSQL
+  tests now pin the exact team CSV (header, rows, rates, `text/csv`,
+  attachment name and `private, no-store`) before and after a confirmed archive.
+  The archived bytes are identical for the assigned Organizer, a team
+  member and an Admin, official history is unchanged, and the JSON analytics
+  keep their recorded totals. A revoked Organizer assignment, an
+  anonymous request and a deleted tournament still receive no export.
+- A second case feeds every spreadsheet-formula prefix (`=`, `+`, `-`, `@`,
+  tab and carriage return) plus a quoted multi-line name through the endpoint
+  and checks the escaping and CSV quoting.
+- The Chromium archive case now downloads the tied fixture's CSV before and
+  after archive and compares it and the analytics JSON, including the
+  recorded coin flip. The CSV is still the team table only; version, map,
+  round and latency figures stay in the JSON and React view.
+- The two new Django cases, the archive module and the focused Chromium case
+  passed on CPython 3.15.2 and PostgreSQL 18.7. The frontend build passed.
+  Coverage remains 57 DONE, 33 PARTIAL and 1 TODO. Owner acceptance of the
+  analytics scope and production data and load evidence remain open.

@@ -22,6 +22,11 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-711 / CN-213 pins the team analytics CSV before and after a confirmed
+  archive. Django and Chromium checks cover exact content, headers,
+  identical bytes for Organizer, member and Admin, lost access after
+  revocation or deletion, formula escaping and the recorded coin flip. No
+  product code changed. BIO-711 is implemented locally.
 - BIO-404 / CN-212 follows all Organizer directory and assignment pages
   in the Admin console. The table pages current access and the form
   requires a consistent access revision across the assignment pages.
@@ -1048,7 +1053,8 @@ provisioning. Target runtime deployment remains BIO-804 work.
    reconcile proposed Jira numbering/create real issues; decide client pin
    update separately. All five former deferred requirement groups are active
    PARTIAL work. Additional languages explicitly follow engine compatibility;
-   further dependencies, custom runtime policy, richer analytics and dispute
+   further dependencies, custom runtime policy, richer analytics (the CSV holds
+   only the team table; CN-213) and dispute
    outcome/appeal policies need separate work/decisions. Hosting is not approved.
 
 ## Decision register and next work

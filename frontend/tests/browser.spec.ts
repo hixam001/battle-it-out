@@ -908,6 +908,15 @@ test("bracket links show match results and a recorded coin flip after replay arc
   const before = await page.request.get(path);
   expect(before.ok()).toBe(true);
   const recordedResult = await before.json();
+  const analyticsPath = "/api/v1/tournaments/tied-fixture/analytics";
+  const recordedAnalytics = await (await page.request.get(analyticsPath + "/")).json();
+  expect(recordedAnalytics.totals.coin_flips).toBe(1);
+  const recordedCsv = await page.request.get(analyticsPath + ".csv");
+  expect(recordedCsv.ok()).toBe(true);
+  expect(recordedCsv.headers()["cache-control"]).toBe("private, no-store");
+  const recordedCsvText = await recordedCsv.text();
+  expect(recordedCsvText.split("\r\n")[0]).toBe("team,played,wins,losses,byes,win_rate");
+  expect(recordedCsvText.trim().split("\r\n")).toHaveLength(recordedAnalytics.totals.teams + 1);
   await expect(page.getByRole("heading", { name: "Recorded coin flip" })).toBeVisible();
   await expect(page.getByText(/each team had a 50% chance/i)).toBeVisible();
   const games = page.getByRole("region", { name: "Games in this series" });
@@ -949,6 +958,10 @@ test("bracket links show match results and a recorded coin flip after replay arc
   const after = await page.request.get(path);
   expect(after.ok()).toBe(true);
   expect(await after.json()).toEqual(recordedResult);
+  expect(await (await page.request.get(analyticsPath + "/")).json()).toEqual(recordedAnalytics);
+  const archivedCsv = await page.request.get(analyticsPath + ".csv");
+  expect(archivedCsv.ok()).toBe(true);
+  expect(await archivedCsv.text()).toBe(recordedCsvText);
   await page.getByRole("link", { name: "Back to match" }).click();
   await expect(page).toHaveURL(matchUrl);
   await expect(page.getByRole("heading", { name: "Recorded coin flip" })).toBeVisible();
