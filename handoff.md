@@ -3534,3 +3534,21 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   remains 57 DONE, 33 PARTIAL and 1 TODO. The complete backlog is in
   project memory. Next is removing Organizer assignment list truncation
   using the existing paged API (BIO-404).
+
+### 2026-12-07 — BIO-711 Archived analytics CSV acceptance
+
+- Started from `origin/main` at `17cf31f`. PR #225 (BIO-404) had passed both
+  hosted checks but was still open, so the CN-212 and CN-213 notes, memory
+  and handoff entries will need a trivial append-order merge.
+- Pinned the existing team CSV with disposable PostgreSQL tests: exact
+  header and rows, response headers, byte-identical output after a confirmed
+  archive for the assigned Organizer, team member and Admin, no export after
+  assignment revocation, anonymous access or deletion, and escaping of every
+  formula prefix plus a quoted multi-line name. The Chromium archive case
+  compares the tied fixture's CSV and analytics JSON, with its coin flip.
+- Both new Django cases and the full archive module passed, with the focused
+  Chromium case and the frontend build, on CPython 3.15.2 and PostgreSQL
+  18.7. The complete suite is left to the hosted checks. No product code changed.
+- Coverage remains 57 DONE, 33 PARTIAL and 1 TODO. The CSV still exports
+  only the team table. Owner acceptance of analytics scope and production
+  data and load evidence remain. The complete backlog is in project memory.

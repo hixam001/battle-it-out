@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Confirmed, scoped archive against disposable tournament and replay state."""
+import csv
 import gzip
+import io
 import json
 from unittest.mock import patch
 
@@ -167,3 +169,52 @@ class ArchiveAPI(TestCase):
         self.error(response, 409, 'STATE_CONFLICT')
         self.assertEqual(self.rt.vault.index.snapshot(), before)
         self.assertTrue(self.stored.exists())
+
+
+    def csv_rows(self, response):
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'text/csv')
+        self.assertEqual(response['Cache-Control'], 'private, no-store')
+        self.assertEqual(response['Content-Disposition'], 'attachment; filename="tournament-analytics.csv"')
+        return list(csv.reader(io.StringIO(response.content.decode())))
+
+    def test_archived_analytics_csv_keeps_the_exact_recorded_export_for_current_scope(self):
+        path = '/api/v1/tournaments/cup/analytics.csv'
+        organizer = self.browser(self.org)
+        member = self.browser(self.a)
+        before = organizer[0].get(path)
+        rows = self.csv_rows(before)
+        self.assertEqual(rows[0], ['team', 'played', 'wins', 'losses', 'byes', 'win_rate'])
+        self.assertEqual(sorted(row[0] for row in rows[1:]), ['ta', 'tb'])
+        self.assertEqual(sorted(row[2] for row in rows[1:]), ['0', '1'])
+        self.assertEqual(sorted(row[5] for row in rows[1:]), ['0.0', '1.0'])
+        self.assertEqual(self.post(organizer).json()['replays_deleted'], True)
+        self.assertFalse(self.stored.exists())
+        history = self.rt.flow.store.snapshot()
+        after = organizer[0].get(path)
+        self.assertEqual(after.content, before.content)
+        self.assertEqual(self.csv_rows(member[0].get(path)), rows)
+        self.assertEqual(self.csv_rows(self.browser(self.admin)[0].get(path)), rows)
+        self.assertEqual(self.rt.flow.store.snapshot(), history)
+        self.assertEqual(organizer[0].get('/api/v1/tournaments/cup/analytics/').json()['totals']['completed'], 1)
+
+        OrganizerAssignment.objects.filter(user=self.org).update(active=False)
+        hidden = organizer[0].get(path)
+        self.assertEqual(hidden.status_code, 404)
+        self.assertNotIn(b'team,played', hidden.content)
+        self.assertEqual(self.browser(None)[0].get(path).status_code, 401)
+
+        self.set_status(T.DELETED)
+        self.assertEqual(self.browser(self.admin)[0].get(path).status_code, 404)
+
+    def test_analytics_csv_escapes_spreadsheet_formula_prefixes_in_text_fields(self):
+        client = self.browser(self.admin)[0]
+        prefixes = ('=', '+', '-', '@', '\t', '\r')
+        teams = [{'team': prefix + 'cmd', 'played': 1, 'wins': 1, 'losses': 0, 'byes': 0, 'win_rate': 1.0}
+                 for prefix in prefixes]
+        teams.append({'team': 'safe,"quoted"\nteam', 'played': 0, 'wins': 0, 'losses': 0, 'byes': 1, 'win_rate': None})
+        with patch('backend.webapp.domain.analytics', return_value={'teams': teams}):
+            response = client.get('/api/v1/tournaments/cup/analytics.csv')
+        rows = self.csv_rows(response)[1:]
+        self.assertEqual([row[0] for row in rows[:-1]], ["'" + prefix + 'cmd' for prefix in prefixes])
+        self.assertEqual(rows[-1], ['safe,"quoted"\nteam', '0', '0', '0', '1', ''])
