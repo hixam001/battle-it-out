@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { api, ApiError } from "./api";
+import { api, ApiError, listAll } from "./api";
+import { LIST_PAGE_SIZE, Pager } from "./pager";
 
 type Tournament = { id: string; name: string };
 type Organizer = { id: string; username: string };
@@ -8,7 +9,6 @@ type Loaded = {
   organizers: Organizer[];
   assignments: Assignment[];
   version: number;
-  truncated: boolean;
 };
 
 export function OrganizerAssignments({ tournament, backPath }: { tournament?: Tournament; backPath: string }) {
@@ -22,6 +22,7 @@ function AssignmentManager({ tournament, backPath }: { tournament: Tournament; b
   const path = `/tournaments/${encodeURIComponent(tournament.id)}/organizer-assignments/`;
   const [data, setData] = useState<Loaded>();
   const [revision, setRevision] = useState(0);
+  const [offset, setOffset] = useState(0);
   const [chosen, setChosen] = useState("");
   const [revoking, setRevoking] = useState<Assignment>();
   const [reason, setReason] = useState("");
@@ -39,15 +40,18 @@ function AssignmentManager({ tournament, backPath }: { tournament: Tournament; b
     const controller = new AbortController();
     const { signal } = controller;
     Promise.all([
-      api<{ items: Organizer[]; next_offset: number | null }>("/admin/organizers/?limit=200", { signal }),
-      api<{ items: Assignment[]; access_version: number; next_offset: number | null }>(`${path}?limit=200`, { signal }),
+      listAll<{ items: Organizer[] }>("/admin/organizers/", { signal }),
+      listAll<{ items: Assignment[]; access_version: number }>(path, { signal }, (first, page) => {
+        if (first.access_version !== page.access_version) {
+          throw new Error("Organizer assignments changed while loading. Refresh assignments before making a change.");
+        }
+      }),
     ]).then(([organizers, assignments]) => {
       if (signal.aborted) return;
       setData({
         organizers: organizers.items,
         assignments: assignments.items,
         version: assignments.access_version,
-        truncated: organizers.next_offset !== null || assignments.next_offset !== null,
       });
     }).catch((error: Error) => { if (!signal.aborted) setError(error.message); });
     return () => controller.abort();
@@ -67,7 +71,8 @@ function AssignmentManager({ tournament, backPath }: { tournament: Tournament; b
     clearForm();
     setRevision((value) => value + 1);
   };
-  const name = (id: string) => data?.organizers.find((organizer) => organizer.id === id)?.username ?? `Account ${id}`;
+  const names = new Map(data?.organizers.map(({ id, username }) => [id, username] as const));
+  const name = (id: string) => names.get(id) ?? `Account ${id}`;
 
   const change = async (event: React.FormEvent, target: string, init: RequestInit, done: string) => {
     event.preventDefault();
@@ -88,8 +93,12 @@ function AssignmentManager({ tournament, backPath }: { tournament: Tournament; b
     }
   };
 
-  const assigned = new Set(data?.assignments.map((item) => item.organizer_user_id));
+  const assignments = data?.assignments ?? [];
+  const assigned = new Set(assignments.map((item) => item.organizer_user_id));
   const available = data?.organizers.filter((organizer) => !assigned.has(organizer.id)) ?? [];
+  const lastOffset = Math.max(0, Math.floor((assignments.length - 1) / LIST_PAGE_SIZE) * LIST_PAGE_SIZE);
+  const pageOffset = Math.min(offset, lastOffset);
+  const nextOffset = pageOffset < lastOffset ? pageOffset + LIST_PAGE_SIZE : null;
   const confirmation = (label: string) => (
     <>
       <label>Reason
@@ -121,13 +130,12 @@ function AssignmentManager({ tournament, backPath }: { tournament: Tournament; b
         <>
           <section className="panel" aria-labelledby="current-heading">
             <h2 id="current-heading">Current access</h2>
-            {data.truncated && <p>Only the first 200 accounts are shown.</p>}
-            {data.assignments.length === 0 ? <p>No Organizer is assigned to this tournament.</p> : (
+            {assignments.length === 0 ? <p>No Organizer is assigned to this tournament.</p> : (
               <div className="table-wrap" role="region" aria-label="Current assignments table" tabIndex={0}>
                 <table aria-label="Current assignments">
                   <thead><tr><th scope="col">Organizer</th><th scope="col">Assigned</th><th scope="col">Access</th></tr></thead>
                   <tbody>
-                    {data.assignments.map((item) => (
+                    {assignments.slice(pageOffset, pageOffset + LIST_PAGE_SIZE).map((item) => (
                       <tr key={item.id}>
                         <th scope="row">{name(item.organizer_user_id)}</th>
                         <td>{new Date(item.assigned_at).toLocaleString()}</td>
@@ -142,6 +150,8 @@ function AssignmentManager({ tournament, backPath }: { tournament: Tournament; b
                 </table>
               </div>
             )}
+            <Pager label="Organizer assignment pages" offset={pageOffset} next={nextOffset} busy={busy}
+              onChange={(next) => { clearForm(); setOffset(next); }} />
             {revoking && (
               <form onSubmit={(event) => change(event, `${path}${revoking.id}/`, {
                 method: "DELETE",

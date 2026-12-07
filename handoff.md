@@ -3534,3 +3534,18 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   remains 57 DONE, 33 PARTIAL and 1 TODO. The complete backlog is in
   project memory. Next is removing Organizer assignment list truncation
   using the existing paged API (BIO-404).
+
+### 2026-12-07 — BIO-404 Organizer directory and assignment paging
+
+- Started from `origin/main` at `17cf31f` after PR #224 passed all three
+  hosted checks and merged.
+- The Admin screen loads every page of assignable Organizers and current
+  grants through the shared paged API client. The existing table pager
+  shows 50 grants at a time. A version mismatch between API pages requires
+  refreshing the assignment list before a grant or revocation.
+- The frontend build and three focused Chromium cases passed. The new
+  case reproduced the 200-record ceiling and verifies that a real
+  Organizer can be assigned and revoked beyond the first page.
+- Coverage remains 57 DONE, 33 PARTIAL and 1 TODO. The remaining BIO-404
+  API and production scope is in project memory. Next is local analytics
+  and archived CSV acceptance (BIO-711).

@@ -198,6 +198,10 @@ captain, or listed as **inactive** in the roster report when nobody remains
 - **Notifications:** dashboard notifications are mandatory and independent of email. Email delivery attempts and failures are recorded and retried. Email provider, templates, and which security emails are mandatory are `[DECIDE]`.
 - **Privacy:** other teams' source code stays private throughout. An Organizer assigned to a tournament may view and download that tournament's source; you may too.
 - **Roles and assignments:** Admins can list, grant and revoke Organizer assignments through `/api/v1/tournaments/{id}/organizer-assignments/` ([API_CONTRACT §2.3](API_CONTRACT.md)); each change needs a reason and the current `access_version`. The console screen is on each tournament's **Assigned Organizers** page. Admins list accounts and change an account's single role on **Accounts and roles** (`/admin/accounts`, CN-161), which uses `/api/v1/users/` (CN-157). Pick **Change** beside an active account, choose the new role, give a reason and confirm. If the change is refused, select **Refresh accounts** before trying again. Removing the Organizer role revokes all of that account's assignments, and the last active Admin cannot be removed. An operator still creates and recovers Admin and staff accounts.
+  **Current access** shows 50 assignments per page. Use **Previous** and
+  **Next** to find a grant. The **Organizer** picker includes eligible
+  accounts from every directory page. If the assignment list changes
+  while loading, select **Refresh assignments** to get a current revision.
 - **Account recovery:** participants reset a password with an emailed single-use link (CN-172); Admin and Organizer recovery stays with the operator. Private dispute review is available in the feature console; appeal and outcome-correction policy remain open.
 
 ## 8. Working with the repository today
