@@ -3516,3 +3516,21 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   and 1 TODO. Production email delivery remains open. The complete backlog
   is in project memory. Next is abrupt native worker interruption and
   recovery (BIO-802).
+
+### 2026-12-07 — BIO-802 Abrupt native worker loss and automatic restart
+
+- Started from `origin/main` at `3eb4847` after PR #223 passed all four
+  hosted checks and merged.
+- Added the explicit Django rehearsal using all eight PostgreSQL stores,
+  the pinned native engine and a temporary systemd service. It kills the
+  fixture worker mid-game, checks engine cleanup and automatic restart,
+  exercises both lease expiries, and checks the result and notices after
+  redelivery.
+- The native rehearsal and the existing PostgreSQL worker-loss regression
+  passed in 87.735 seconds on CPython 3.15.2 and PostgreSQL 18.7. The
+  rehearsal uses the worker template's supervision settings with a local
+  user manager and advances lease deadlines in its disposable database.
+- BIO-802 remains open for target-host outages and capacity. Coverage
+  remains 57 DONE, 33 PARTIAL and 1 TODO. The complete backlog is in
+  project memory. Next is removing Organizer assignment list truncation
+  using the existing paged API (BIO-404).

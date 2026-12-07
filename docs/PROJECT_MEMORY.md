@@ -3,7 +3,7 @@ id: battle-it-out-project-memory
 type: project
 status: active
 created: 2026-11-26
-updated: 2026-12-06
+updated: 2026-12-07
 confidence: high
 source: Claude project memory and sessions, repository sources, and GitHub PR status
 tags:
@@ -22,6 +22,10 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-802 / CN-211 adds a reproducible local systemd rehearsal for abrupt
+  loss during a native game. The worker restarts, honors both PostgreSQL
+  leases, records worker loss as a platform failure and preserves one
+  official result on redelivery.
 - BIO-612 / CN-210 publishes committed staff status changes through the
   existing inbox and optional email for verified members of the filing
   team. The event is recorded durably and retries preserve the notification
@@ -832,8 +836,9 @@ provisioning. Target runtime deployment remains BIO-804 work.
    email, alert and web processes; approve/implement real email/Admin adapters;
    target-host restart/outage drills and production database/configuration/TLS.
    CN-203 packages the worker VM with its source revision and image digest.
-   A target image and its deployed runtime configuration remain open. The systemd template is
-   validated syntax, not deployed supervision. One-host/fixed-port assumptions,
+   A target image and its deployed runtime configuration remain open. The
+   systemd template is syntax-checked and its settings are exercised by
+   the local restart rehearsal. One-host/fixed-port assumptions,
    a match-attempt lease that is restarted at game start but not renewed
    during a game (CN-166), and final automatic retry-cap policy remain. CN-138 uses Admin-only manual recovery.
    Live adapter compilation needs the pinned JAR/JDK;
@@ -845,6 +850,9 @@ provisioning. Target runtime deployment remains BIO-804 work.
    CN-123 adds PostgreSQL queue persistence, legacy import and lease recovery.
    CN-092 verifies two queued tournaments on one real worker and isolated archive.
    CN-116 stops that worker during a real game and drains before replacement.
+   CN-211 kills a worker during a native game under local systemd, verifies
+   engine cleanup, automatic restart and both PostgreSQL leases, and checks
+   one official result and notice per team after redelivery.
    CN-097 adds local preflight for the configured runtime, trial map and sandbox.
    CN-136 reuses the web's read-only PostgreSQL probes for configured
    worker dependencies.

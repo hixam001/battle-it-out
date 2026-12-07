@@ -2619,3 +2619,16 @@ list behind CN-154.
   Chromium cases and the native PostgreSQL tournament passed. BIO-612 is
   implemented locally. Production email delivery remains open. Coverage
   remains 57 DONE, 33 PARTIAL and 1 TODO.
+
+## CN-211 — Rehearse abrupt native worker loss and restart (2026-12-07)
+
+- **BIO-802 / BIO-NFR-11:** The opt-in test exercises the configured worker
+  in a transient local systemd service. It kills the fixture worker during
+  an unfinished native game, verifies engine and port cleanup, and checks
+  the automatic restart against the two PostgreSQL leases.
+- After the simulated lease expiries the worker records `worker_lost` as
+  a platform failure, retries the pinned map and bots, and settles the round.
+  Redelivery preserves the official result and one match notice per team.
+- Both the new native rehearsal and the existing PostgreSQL recovery
+  regression passed locally. Capacity and outage measurements on the target
+  host remain open. Coverage remains 57 DONE, 33 PARTIAL and 1 TODO.

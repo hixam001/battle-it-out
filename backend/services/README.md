@@ -293,10 +293,12 @@ Use `journalctl --namespace=battle-it-out -u battle-it-out@worker` to read
 worker service output.
 `KillMode=mixed` signals only the main process at first; `TimeoutStopSec=infinity`
 lets a round drain without systemd killing its bot runners. Forced termination
-requires operator judgment. Runtime supervision/restart on an actual target
-host has not been validated. The local two-tournament integration sends
+requires operator judgment. The local two-tournament integration sends
 SIGTERM during a native game and verifies the first round drains before
-a replacement claims the next round (CN-116).
+a replacement claims the next round (CN-116). A separate local systemd
+rehearsal verifies automatic restart after abrupt loss during a native game
+and recovery across both PostgreSQL leases (CN-211). Target-host acceptance
+remains open. [Run the native restart rehearsal](../webapp/README.md#native-worker-supervision-rehearsal).
 
 ```bash
 backend/.venvs/py3.15/bin/python backend/run_tests.py backend.services

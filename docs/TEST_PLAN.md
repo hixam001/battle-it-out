@@ -598,6 +598,16 @@ unfinished native board is visible. The worker finishes that round and
 leaves the next round unclaimed. A new worker completes the queued round
 exactly once. Target-host supervision and capacity remain open.
 
+CN-211 starts the configured native worker in a transient local systemd
+service with the deployment template's mixed kill and restart settings.
+It kills the main worker during an unfinished game, waits for Java and
+the fixed engine port to clear, and observes one automatic restart. It
+advances the queue lease in the disposable PostgreSQL database and
+checks that the new worker defers until the match lease expires. The
+next attempt retains the map and bot pins and records `worker_lost` as
+a platform failure. Round redelivery keeps the official result and
+each team's result notice. [Run the rehearsal](../backend/webapp/README.md#native-worker-supervision-rehearsal).
+
 The BIO-409 worker preflight (CN-097) runs under the local service account.
 The success and missing-JAR cases verify JSON check results, exit status and
 the absence of new service state. The success case starts the pinned Python
