@@ -22,6 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-404 / CN-212 follows all Organizer directory and assignment pages
+  in the Admin console. The table pages current access and the form
+  requires a consistent access revision across the assignment pages.
 - BIO-802 / CN-211 adds a reproducible local systemd rehearsal for abrupt
   loss during a native game. The worker restarts, honors both PostgreSQL
   leases, records worker loss as a platform failure and preserves one
@@ -819,6 +822,8 @@ provisioning. Target runtime deployment remains BIO-804 work.
    required initialization without taking a writer lock. CN-139 requires
    current Organizer assignments across the shared tournament and roster
    libraries and checks current scope before draft creation retries.
+   CN-212 reads all Organizer directory and assignment pages before
+   an Admin changes a grant, and it refuses mixed assignment revisions.
    CN-042 reads current-role scoped audit across the existing stores.
    CN-194 migrates PostgreSQL tournament audit entries to append-only rows.
    CN-195 applies the same protection to registration, submission and
@@ -1057,7 +1062,8 @@ its final robot and cheese reserve counts. Raw engine point totals depend on
 upstream support. CN-177 completed the focused source review of service logging.
 CN-178 adds library suites on PostgreSQL stores (BIO-403). CN-181 implements
 the application side of the approved 90-day retention for match-attempt logs.
-List paging was finished in CN-175. CN-168 closes house bots. CN-169 takes the
+CN-175 completes paging in the main list APIs. CN-212 applies it throughout
+the Admin Organizer assignment screen. CN-168 closes house bots. CN-169 takes the
 remaining decisions on the assistant's recommendation, now built: the
 qualification draw (CN-173), the source code link (CN-171), password reset
 with verification of pending claims (CN-172), verification resend (CN-184)
