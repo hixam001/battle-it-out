@@ -2643,6 +2643,7 @@ list behind CN-154.
   refresh after a mixed revision and a real grant and revocation beyond
   the first API page. Three focused browser cases and the frontend build
   passed. Coverage remains 57 DONE, 33 PARTIAL and 1 TODO.
+
 ## CN-213 — Archived analytics CSV acceptance (2026-12-07)
 
 - **BIO-711 / BIO-REQ-22:** No product code changed. Disposable PostgreSQL
