@@ -3613,3 +3613,14 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - The two new cases passed on PostgreSQL 18.7. SRD-064 stays PARTIAL for
   production storage, logs and review. Coverage remains 57 DONE, 33 PARTIAL
   and 1 TODO. The complete backlog is in project memory.
+
+### 2026-12-08 — BIO-710 Say what changed between board snapshots
+
+- Started from `origin/main` at `59fc535`; PR #230 passed all three hosted
+  checks and merged first.
+- The live and replay text views list what changed since the previous
+  snapshot (CN-218). The comparison is a pure function with its own case.
+- The frontend build and five board cases passed in local Chromium.
+- A round-by-round event account and formal accessibility acceptance remain.
+  Coverage remains 57 DONE, 33 PARTIAL and 1 TODO. The complete backlog is in
+  project memory.

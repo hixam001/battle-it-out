@@ -22,6 +22,8 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-710 / CN-218 lists, on demand, what changed between two board
+  snapshots on the live and replay text views.
 - BIO-410 / CN-217 sweeps all GET responses per account for private data. No
   leak was found.
 - BIO-206 / CN-216 keeps only exception types for alert failures and rewrites
@@ -1048,7 +1050,8 @@ provisioning. Target runtime deployment remains BIO-804 work.
    sequence while updating. CN-205 verifies the scripted role walkthrough
    and captures a local Orca run. Full accessibility acceptance remains open.
    Branding,
-   formal accessibility and nonvisual play-by-play remain. CN-205 documents
+   formal accessibility remains. CN-218 lists board changes between two
+   snapshots; a round-by-round event account is not built. CN-205 documents
    the local FLOW-01–08 walkthrough. Production capacity, outages,
    concurrency and multiple-host tests,
    target-host backups/recovery, deployment/TLS, supported OS matrix,

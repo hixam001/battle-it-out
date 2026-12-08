@@ -20,8 +20,10 @@ Each scrolling table sits in a named region that takes keyboard focus (CN-160).
 Canvas boards have a descriptive accessible label and score counters remain
 available as text. The match room offers a text snapshot with robot positions,
 health and carried cheese. The tile form reads terrain and occupants at a
-chosen coordinate. Readers choose when to refresh the snapshot. Full nonvisual
-play-by-play remains open.
+chosen coordinate. Readers choose when to refresh the snapshot. A refresh lists
+what changed since the last one in sentences (CN-218). It compares two states,
+so a robot that moved and returned between them is not reported; a round-by-round
+event account and formal assistive technology acceptance remain open.
 
 Typography uses DM Sans, Barlow Condensed and IBM Plex Mono from Google Fonts,
 with local system fallbacks. Controls have labels, visible focus states and

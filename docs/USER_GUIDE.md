@@ -70,7 +70,10 @@ downloads them. Your source, `log()` output and tracebacks are not in a replay.
   board dimensions, robot positions and facing directions. Cyan outlines
   mark cheese mines. Dark ticks show which way robots face. Enter a column
   and row and select **Inspect tile** to read its terrain and occupants.
-  Use **Update snapshot** when ready for the latest board.
+  Use **Update snapshot** when ready for the latest board. It also lists what
+  changed since your last snapshot: team totals, robots that arrived, left,
+  moved or took damage, traps and tiles. It compares the two moments, so
+  something that happened and was undone in between is not listed.
   The live canvas animates single-tile moves between consecutive engine
   rounds. If your device prefers reduced motion, it shows each position
   immediately. Replays show the exact selected frame.
