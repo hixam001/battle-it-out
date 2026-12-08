@@ -224,16 +224,27 @@ class RetryCap(Base):
         out, _ = self.run_job([PLATFORM, BOT_CRASH_B])
         self.assertEqual(out["status"], "completed")
 
+    def test_older_alert_error_text_is_reduced_to_its_type(self):
+        self.create(max_attempts=1)
+        O.run_match_job(self.store, "m1", lambda c: PLATFORM, owner="w1", sleep=self.sleeps.append, now=self.clock)
+        for stored, kept in (("SMTPError: 550 admin@uni.edu\nrejected", "SMTPError"),
+                             ("provider said no", "redacted"), ("TimeoutError", "TimeoutError")):
+            with self.store.transaction() as state:
+                state["incidents"][0]["alert_error"] = stored
+            self.assertEqual(O.deliver_alerts(self.store, None, self.clock), 0)
+            self.assertEqual(self.store.snapshot()["incidents"][0]["alert_error"], kept)
+
     def test_failed_alert_keeps_the_incident_and_is_retried_later(self):
         self.create(max_attempts=1)
         sent = []
 
         def broken(inc):
-            raise ConnectionError("smtp down")
+            raise ConnectionError("smtp down for admin@uni.edu")
         O.run_match_job(self.store, "m1", lambda c: PLATFORM, owner="w1", alert=broken, sleep=self.sleeps.append, now=self.clock)
         inc = self.store.snapshot()["incidents"][0]
         self.assertIsNone(inc["alerted_admin_at"])
-        self.assertIn("smtp down", inc["alert_error"])
+        self.assertEqual(inc["alert_error"], "ConnectionError")
+        self.assertNotIn("admin@uni.edu", str(self.store.snapshot()))
         self.assertEqual(O.deliver_alerts(self.store, sent.append, self.clock), 1)
         self.assertEqual(len(sent), 1)
         self.assertIsNotNone(self.store.snapshot()["incidents"][0]["alerted_admin_at"])

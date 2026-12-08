@@ -36,6 +36,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
+from backend.match_orchestrator.store import error_category
 from backend.notifications.store import NOTIFICATION_DATABASE, SCHEMA, NotificationStore, PostgresNotificationStore
 from backend.registration import registration as G
 from backend.submission_registry import registry as R
@@ -45,6 +46,9 @@ MAX_NOTIFICATIONS, MAX_AUDIT, MAX_RECIPIENTS, MAX_PAGE = 500_000, 200_000, 5_000
 MAX_ATTEMPTS, LEASE, MAX_BATCH = 5, 300.0, 100
 EMAIL_PENDING, EMAIL_SENT, EMAIL_FAILED, EMAIL_DISABLED, EMAIL_NO_ADDRESS = (
     "pending", "sent", "failed", "disabled", "no_address")
+NO_ADDRESS, BAD_ADDRESS = "no email address for this account", "the email address is not valid"
+NO_OUTCOME = "gave up: no recorded outcome after the last attempt"
+FIXED_ERRORS = (NO_ADDRESS, BAD_ADDRESS, NO_OUTCOME)
 
 
 class NotificationError(Exception):
@@ -494,6 +498,9 @@ def deliver_emails(center: Notifications, send: Callable[[dict], str | None],
     t = now()
     jobs = []
     with center.store.transaction() as state:
+        for d in state["deliveries"].values():        # records written before CN-177 may hold provider text
+            if d["last_error"] and d["last_error"] not in FIXED_ERRORS:
+                d["last_error"] = error_category(d["last_error"])
         due = sorted((d for d in state["deliveries"].values()
                       if d["status"] in ("pending", "sending") and d["next_at"] <= t),
                      key=lambda d: (d["next_at"], d["id"]))
@@ -507,7 +514,7 @@ def deliver_emails(center: Notifications, send: Callable[[dict], str | None],
                 _finish(state, d, n, "skipped", EMAIL_DISABLED, t)
                 report["skipped"] += 1
             elif d["attempts"] >= max_attempts:                    # claimed max_attempts times and never recorded
-                _give_up(state, d, n, "gave up: no recorded outcome after the last attempt", t, report)
+                _give_up(state, d, n, NO_OUTCOME, t, report)
             else:
                 d.update({"status": "sending", "attempts": d["attempts"] + 1, "next_at": t + lease, "updated_at": t})
                 jobs.append((d["id"], d["recipient"], n["title"], n["body"], d["attempts"]))
@@ -563,11 +570,11 @@ def _delivery_address(address_of, user: str) -> tuple[str, str]:
     except Exception as e:
         return "retry", _cut(type(e).__name__)
     if address is None:
-        return "no_address", "no email address for this account"
+        return "no_address", NO_ADDRESS
     try:
         return "address", G.normalize_email(address)
     except G.Invalid:
-        return "no_address", "the email address is not valid"
+        return "no_address", BAD_ADDRESS
 
 
 def _send_email(send, did: str, address: str, title: str, body: str) -> tuple[str, str | None]:

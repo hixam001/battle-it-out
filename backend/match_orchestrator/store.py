@@ -39,6 +39,12 @@ def _layout_ok(state) -> bool:
         and isinstance(state.get("matches"), dict) and isinstance(state.get("incidents"), list)
 
 
+def error_category(text: str) -> str:
+    """What may be kept of an error from an outside provider: its exception type, never its message."""
+    head = text.split(":", 1)[0]
+    return head if head.isidentifier() else "redacted"
+
+
 class JsonFileStore:
     # Another kind of store file (the replay index) reuses the lock, atomic write and "never start from a
     # damaged file" rules by replacing these two.

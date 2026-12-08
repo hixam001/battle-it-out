@@ -549,6 +549,18 @@ class DeliveryTests(Base):
         self.assertNotIn("one@uni.edu", saved)
         self.assertNotIn("fixture-secret", saved)
 
+    def test_a_delivery_pass_reduces_older_error_text_to_its_type(self):
+        self.notify(users=["u1"])
+        self.provider.fail = RuntimeError("down")
+        self.deliver()
+        nid = self.feed()["items"][0]["id"]
+        for stored, kept in (("SMTPError: 550 one@uni.edu rejected", "SMTPError"), ("rejected one@uni.edu", "redacted"),
+                             (N.NO_ADDRESS, N.NO_ADDRESS), (N.NO_OUTCOME, N.NO_OUTCOME)):
+            with self.c.store.transaction() as state:
+                state["deliveries"][nid]["last_error"] = stored
+            self.deliver()                               # the retry is not due yet: only the record is rewritten
+            self.assertEqual(N.delivery_status(self.c, ADMIN, nid)["last_error"], kept)
+
     def test_provider_never_runs_while_the_store_is_locked(self):
         self.notify(users=["u1"])
         seen = []
