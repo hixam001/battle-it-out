@@ -36,6 +36,7 @@ urlpatterns = [
     path('api/v1/users/', roles.users),
     path('api/v1/users/<str:user_id>/', roles.user_detail),
     path('api/v1/users/<str:user_id>/roles/', roles.user_roles),
+    path('api/v1/users/<str:user_id>/status/', roles.user_status),
     path('api/v1/me/deletion-request/', deletion.request_view),
     path('api/v1/tournaments/', tournament_lifecycle.tournaments),
     path('api/v1/organizer/approval-notices/', tournament_lifecycle.approval_notices),

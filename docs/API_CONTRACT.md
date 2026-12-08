@@ -387,6 +387,22 @@ Wire names map explicitly to the libraries' lowercase role strings.
 No custom-role creation or permission-editing endpoint is proposed.\
 **Errors:** `401`, `403`.
 
+#### PUT `/users/{user_id}/status/`
+
+**Purpose:** Suspend or reactivate an account (BIO-406 / CN-221). **Admin
+only.**\
+**Request:** `Idempotency-Key` header and
+`{"status": "suspended" | "active", "expected_version": 3, "reason": "…", "confirm": true}`.\
+**Success `200`:** `user_id`, `status`, `access_version`, `audit_event_id`.
+Asking for the current status returns `audit_event_id: null` and changes
+nothing.\
+**Rules:** suspension deletes the account's sessions and stops sign-in. Its
+role, assignments, roster entries and history stay, so reactivation restores
+them. `expected_version` is the account's `access_version`.\
+**Errors:** `400` missing or invalid fields, `401`, `403`, `404` unknown user,
+`409 STATE_CONFLICT` for a stale revision, your own account, the last active
+Admin, an unverified account, or one that is deleted or awaiting deletion.
+
 #### PUT `/users/{user_id}/roles`
 
 **Purpose:** Replace the account's effective role set atomically, after

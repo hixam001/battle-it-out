@@ -23,6 +23,8 @@ export function AccountRoles({ selfId }: { selfId: string }) {
   const [page, setPage] = useState<Page>();
   const [target, setTarget] = useState<Account>();
   const [wanted, setWanted] = useState<Role | "">("");
+  // The account whose access is being suspended or restored; the role form and this one never show together.
+  const [access, setAccess] = useState<Account>();
   const [reason, setReason] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -34,7 +36,7 @@ export function AccountRoles({ selfId }: { selfId: string }) {
 
   // Opening the form and completing a change both move focus to what just appeared.
   useEffect(() => { if (message) heading.current?.focus(); }, [message]);
-  useEffect(() => { if (target) formHeading.current?.focus(); }, [target]);
+  useEffect(() => { if (target || access) formHeading.current?.focus(); }, [target, access]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -47,6 +49,7 @@ export function AccountRoles({ selfId }: { selfId: string }) {
 
   const clearForm = () => {
     setTarget(undefined);
+    setAccess(undefined);
     setWanted("");
     setReason("");
     setConfirmed(false);
@@ -91,6 +94,43 @@ export function AccountRoles({ selfId }: { selfId: string }) {
     }
   };
 
+  const suspending = access?.status === "active";
+  const verb = suspending ? "Suspend" : "Reactivate";
+
+  const changeAccess = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!access) return;
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      await api(`/users/${encodeURIComponent(access.id)}/status/`, {
+        method: "PUT",
+        headers: { "Idempotency-Key": crypto.randomUUID() },
+        body: JSON.stringify({
+          status: suspending ? "suspended" : "active",
+          expected_version: access.access_version, reason, confirm: confirmed,
+        }),
+      });
+      const done = `${access.username} was ${suspending ? "suspended" : "reactivated"}.`;
+      clearForm();
+      setRevision((value) => value + 1);
+      setMessage(done);
+    } catch (error) {
+      setError((error as Error).message);
+      if (error instanceof ApiError && error.status === 409) setStale(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const open = (account: Account, form: (value: Account) => void) => {
+    setError("");
+    setMessage("");
+    clearForm();
+    form(account);
+  };
+
   const current = target?.roles[0];
 
   return (
@@ -122,10 +162,21 @@ export function AccountRoles({ selfId }: { selfId: string }) {
                         <span className="cell-detail">{readable(account.status)}</span>
                       </td>
                       <td>{account.status === "active" ? (
+                        <>
+                          <button className="text-button" disabled={busy}
+                            aria-label={`Change role of ${account.username}`}
+                            onClick={() => open(account, setTarget)}>
+                            Change
+                          </button>
+                          {account.id !== selfId && <button className="text-button" disabled={busy}
+                            aria-label={`Suspend ${account.username}`} onClick={() => open(account, setAccess)}>
+                            Suspend
+                          </button>}
+                        </>
+                      ) : account.status === "suspended" ? (
                         <button className="text-button" disabled={busy}
-                          aria-label={`Change role of ${account.username}`}
-                          onClick={() => { setError(""); setMessage(""); clearForm(); setTarget(account); }}>
-                          Change
+                          aria-label={`Reactivate ${account.username}`} onClick={() => open(account, setAccess)}>
+                          Reactivate
                         </button>
                       ) : "Unavailable"}</td>
                     </tr>
@@ -142,6 +193,30 @@ export function AccountRoles({ selfId }: { selfId: string }) {
             onClick={() => { if (page?.next_offset != null) reload(page.next_offset); }}>Next</button>
         </nav>
       </section>
+      {access && (
+        <section className="panel" aria-labelledby="access-heading">
+          <h2 id="access-heading" ref={formHeading} tabIndex={-1}>{verb} {access.username}</h2>
+          <p>{suspending
+            ? "They are signed out and cannot sign in. Their role, assignments, team place and history stay."
+            : "They can sign in again with the role, assignments and team place they had."}</p>
+          <form onSubmit={changeAccess}>
+            <label>Reason
+              <input required maxLength={500} value={reason} disabled={busy || stale}
+                onChange={(event) => setReason(event.target.value)} />
+            </label>
+            <label className="review-confirm">
+              <input type="checkbox" checked={confirmed} disabled={busy || stale}
+                onChange={(event) => setConfirmed(event.target.checked)} />
+              Confirm {suspending ? "suspending" : "reactivating"} {access.username}
+            </label>
+            <button className="primary" disabled={!confirmed || !reason.trim() || busy || stale}>
+              {busy ? "Saving…" : verb}
+            </button>
+            <button type="button" className="text-button" onClick={clearForm} disabled={busy}>Cancel</button>
+          </form>
+          {stale && <p>Refresh accounts before trying again.</p>}
+        </section>
+      )}
       {target && current && (
         <section className="panel" aria-labelledby="change-heading">
           <h2 id="change-heading" ref={formHeading} tabIndex={-1}>Change role of {target.username}</h2>

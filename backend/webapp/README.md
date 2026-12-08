@@ -202,6 +202,7 @@ Canonical paths use a trailing slash, except the CSV export.
 | POST | `/tournaments/{id}/invitation-codes/{code_id}/revoke/`, `/replace/` | Admin only with session CSRF, confirmation and reason |
 | GET | `/users/`, `/users/{id}/`, `/roles/` | Admin-only account summaries and the fixed role list |
 | PUT | `/users/{id}/roles/` | Admin replaces the single role with revision, reason, confirmation and idempotency key |
+| PUT | `/users/{id}/status/` | Admin suspends or reactivates an account, same safeguards (CN-221) |
 | GET | `/admin/organizers/` | Admin-only list of active Organizer accounts for assignment |
 | GET/POST/DELETE | `/me/deletion-request/` | Participant: show, request and cancel account deletion |
 | POST | `/me/password/` | Signed-in account: replace its own password with the current one (CN-219) |

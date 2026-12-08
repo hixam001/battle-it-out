@@ -2770,3 +2770,20 @@ list behind CN-154.
   and a new case scans the public screens with the font hosts blocked.
 - The new case reproduced the clipping before the change and passes after it.
   Formal accessibility acceptance remains open. Coverage is unchanged.
+
+## CN-221 — Suspend and reactivate accounts (2026-12-08)
+
+- **BIO-406 / BIO-REQ-15:** the data model and account list had a `suspended`
+  status that nothing could set (not built in CN-157/161). Admins now suspend
+  and reactivate accounts through `PUT /api/v1/users/{id}/status/` and
+  **Accounts and roles**.
+- **D1:** suspension changes access only. Role, Organizer assignments, roster
+  entries, submissions and history stay, so reactivation restores them. A
+  suspended participant's team keeps competing.
+- **D2:** the account's stored sessions are deleted, so an old cookie does not
+  work again after reactivation.
+- **D3:** an Admin cannot suspend their own account or the last active Admin,
+  and unverified, deleted and deletion-pending accounts are refused. The change
+  takes the role lock, a revision, a reason and a confirmation, and is audited.
+- Role, permission, privacy and audit cases, the frontend build and the browser
+  suite passed. Coverage is unchanged.

@@ -62,6 +62,8 @@ ROUTES = {
     'api/v1/users/<str:user_id>/': (ADMIN, {'GET': None}),
     'api/v1/users/<str:user_id>/roles/': (ADMIN, {'PUT': {
         **VERSION, 'roles': ['ORGANIZER'], 'reason': 'Matrix fixture', 'confirm': True}}),
+    'api/v1/users/<str:user_id>/status/': (ADMIN, {'PUT': {
+        **VERSION, 'status': 'suspended', 'reason': 'Matrix fixture', 'confirm': True}}),
     'api/v1/me/deletion-request/': (PARTICIPANT, {'GET': None, 'POST': {'confirm': True}, 'DELETE': {}}),
     'api/v1/dependencies/': (PUBLIC, {'GET': None}),
     'api/v1/tournaments/': (SESSION, {'GET': None, 'POST': {
