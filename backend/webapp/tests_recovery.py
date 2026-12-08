@@ -16,6 +16,7 @@ from .models import AccountVerification, AuditEvent, Identity, LoginAttempt
 
 REQUEST = '/api/v1/auth/password-reset/'
 CONFIRM = '/api/v1/auth/password-reset/confirm/'
+CHANGE = '/api/v1/me/password/'
 NEW = 'replacement-fixture-passphrase'
 RESETS = []
 
@@ -176,3 +177,66 @@ class PasswordReset(base.RegistrationHelpers):
         for email, reason in (('nobody@uni.edu', 'x'), (base.EMAIL, ' ')):
             with self.assertRaises(CommandError):
                 call_command('password_reset_link', email, reason=reason)
+
+
+class PasswordChange(base.RegistrationHelpers):
+    """A signed-in account replaces its own password (CN-219)."""
+    OLD = 'test-fixture-passphrase'
+
+    def change(self, browser, current=OLD, new=NEW, **options):
+        return self.post(CHANGE, {'current_password': current, 'new_password': new}, browser=browser, **options)
+
+    def signed_in(self, username, password=OLD):
+        browser, response = self.login(username, password)
+        self.assertEqual(response.status_code, 200, response.content)
+        return browser
+
+    def me(self, browser):
+        return browser.get('/api/v1/me/').status_code
+
+    def test_every_kind_of_account_changes_its_own_password_and_only_that_browser_stays(self):
+        for username in ('captain-a', 'organizer', 'admin'):
+            with self.subTest(account=username):
+                here, elsewhere = self.signed_in(username), self.signed_in(username)
+                response = self.change(here)
+                self.assertEqual((response.status_code, response.json()['status']), (200, 'changed'))
+                self.assertEqual(response['Cache-Control'], 'private, no-store')
+                self.assertEqual((self.me(here), self.me(elsewhere)), (200, 401))
+                self.assertEqual(self.login(username, self.OLD)[1].status_code, 401)
+                self.assertEqual(self.login(username, NEW)[1].status_code, 200)
+                user = get_user_model().objects.get(username=username)
+                event = AuditEvent.objects.get(action='password_changed', actor_id_text=str(user.pk))
+                self.assertEqual(event.detail, {'user_id': str(user.pk)})
+
+    def test_the_returned_token_serves_the_next_request_of_the_same_browser(self):
+        browser = self.signed_in('organizer')
+        token = self.change(browser).json()['csrf']
+        response = browser.post(CHANGE, json.dumps({'current_password': NEW, 'new_password': self.OLD}),
+                                content_type='application/json', HTTP_X_CSRFTOKEN=token)
+        self.assertEqual(response.status_code, 200, response.content)
+
+    def test_refused_requests_change_nothing(self):
+        browser = self.signed_in('captain-a')
+        before = get_user_model().objects.get(username='captain-a').password
+        for current, new in (('not-the-password', NEW), (self.OLD, self.OLD), (self.OLD, 'short'),
+                             (self.OLD, 'password123'), (self.OLD, 'x' * 257), ('', NEW)):
+            with self.subTest(current=current[:20], new=new[:20]):
+                self.assertEqual(self.change(browser, current, new).status_code, 400)
+        self.assertEqual(self.post(CHANGE, {'new_password': NEW}, browser=browser).status_code, 400)
+        self.assertEqual(self.change(browser, csrf=False).status_code, 403)
+        self.assertEqual(self.change(None).status_code, 401)
+        self.assertEqual(get_user_model().objects.get(username='captain-a').password, before)
+        self.assertFalse(AuditEvent.objects.filter(action='password_changed').exists())
+
+    def test_guessing_the_current_password_is_limited(self):
+        browser = self.signed_in('captain-a')
+        statuses = [self.change(browser, 'wrong-guess').status_code for _ in range(attempts.LIMIT + 1)]
+        self.assertEqual(statuses, [400] * attempts.LIMIT + [429])
+        self.assertEqual(self.change(browser).status_code, 429)
+
+    def test_a_change_ends_an_unused_reset_link(self):
+        user = get_user_model().objects.get(username='captain-a')
+        token = recovery.reset_token(user)
+        self.assertEqual(self.change(self.signed_in('captain-a')).status_code, 200)
+        response = self.post(CONFIRM, {'token': token, 'password': 'another-fixture-passphrase'})
+        self.assertEqual(response.status_code, 400)

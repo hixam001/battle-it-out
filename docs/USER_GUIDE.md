@@ -25,6 +25,11 @@ new password signs out your other sessions, and also finishes a registration
 still waiting for verification. Organizer and Admin accounts are recovered by
 the operator.
 
+To change a password you know, open **Account settings** and fill in **Change
+password** with the current one and the new one twice. This works for
+participants, Organizers and Admins. You stay signed in on this device; other
+sessions end and unused reset links stop working (CN-219).
+
 Choose your tournament from **Tournament**. You can see only the tournaments
 where your registration or assignment grants access. **Dashboard** shows the
 tournament status, registration and submission deadlines in your browser's

@@ -22,6 +22,8 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-405 / CN-219 lets every signed-in account change its password. Other
+  sessions end; the current one stays.
 - BIO-710 / CN-218 lists, on demand, what changed between two board
   snapshots on the live and replay text views.
 - BIO-410 / CN-217 sweeps all GET responses per account for private data. No
@@ -809,8 +811,8 @@ provisioning. Target runtime deployment remains BIO-804 work.
 1. **Backend foundation (epic 04):** full schema/migrations and replacement
    of legacy JSON stores; global idempotency/concurrency, remaining core routes and dependency readiness/production health monitoring;
    verification and reset email delivery and the remaining account lifecycle
-   (registration CN-141, deletion CN-146, the role screen CN-161 and password
-   reset CN-172 exist); unified permanent audit
+   (registration CN-141, deletion CN-146, the role screen CN-161, password
+   reset CN-172 and signed-in password change CN-219 exist); unified permanent audit
    and production private file delivery. Django/DRF, PostgreSQL and React/TS are
    approved; hosting/email/object storage and other production choices are not.
    The feature session/scope adapter, operator roster linking, explicit Organizer

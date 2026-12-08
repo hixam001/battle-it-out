@@ -3624,3 +3624,14 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - A round-by-round event account and formal accessibility acceptance remain.
   Coverage remains 57 DONE, 33 PARTIAL and 1 TODO. The complete backlog is in
   project memory.
+
+### 2026-12-08 — BIO-405 Change a password while signed in
+
+- Started from `origin/main` at `32a45ff`; PR #231 passed its hosted checks
+  and merged first.
+- Added the password change route and panel for every account and opened
+  Account settings to staff for it (CN-219).
+- The recovery, permission and privacy cases, the frontend build and all 61
+  browser tests passed on CPython 3.15.2 and PostgreSQL 18.7.
+- Forgotten staff passwords stay with the operator. Coverage remains 57 DONE,
+  33 PARTIAL and 1 TODO. The complete backlog is in project memory.

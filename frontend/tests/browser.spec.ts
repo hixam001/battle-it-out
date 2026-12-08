@@ -427,6 +427,46 @@ test("account settings shares the linked participant's email preference with the
   await expect(toggle).toBeChecked();
 });
 
+test("a signed-in account changes its password and keeps only this session", async ({ page, browser }) => {
+  const signIn = async (target: typeof page, password: string) => {
+    await target.goto("/login");
+    await target.getByLabel("Email or username", { exact: true }).fill("password-fixture");
+    await target.getByLabel("Password", { exact: true }).fill(password);
+    await target.getByRole("button", { name: "Sign in", exact: true }).click();
+  };
+  const context = await browser.newContext();
+  const other = await context.newPage();
+  try {
+    await signIn(page, "test-fixture-passphrase");
+    await signIn(other, "test-fixture-passphrase");
+    await page.goto("/account/settings");
+    const current = page.getByLabel("Current password", { exact: true });
+    const next = page.getByLabel("New password", { exact: true });
+    const repeat = page.getByLabel("Repeat new password", { exact: true });
+    const change = page.getByRole("button", { name: "Change password" });
+    await current.fill("test-fixture-passphrase");
+    await next.fill("replacement-fixture-passphrase");
+    await repeat.fill("replacement-fixture-passphrasf");
+    await change.press("Enter");
+    await expect(page.getByRole("alert").filter({ hasText: "do not match" })).toBeVisible();
+    await repeat.fill("replacement-fixture-passphrase");
+    await change.press("Enter");
+    await expect(page.getByText("Password changed. Other signed-in sessions of this account have ended."))
+      .toBeVisible();
+    await expect(page.getByRole("heading", { name: "Change password" })).toBeFocused();
+    await expect(current).toHaveValue("");
+
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "Change password" })).toBeVisible();
+    await other.reload();
+    await expect(other.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
+    await signIn(other, "replacement-fixture-passphrase");
+    await expect(other.getByRole("button", { name: "Sign in", exact: true })).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
+
 test("private console opens by keyboard and guards a direct Operations link", async ({ page }) => {
   const adminRequests: string[] = [];
   page.on("request", (request) => {
@@ -466,7 +506,9 @@ test("staff notification route is guarded before fetching a participant inbox", 
   await expect(page.getByRole("alert")).toHaveText("Notifications are available to linked participant accounts.");
   await expect(page.getByRole("link", { name: "Notifications", exact: true })).toHaveCount(0);
   await page.goto("/account/settings");
-  await expect(page.getByRole("alert")).toHaveText("Account settings are available to linked participant accounts.");
+  await expect(page.getByRole("heading", { name: "Change password" })).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "Email notifications" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Delete account" })).toHaveCount(0);
   expect(privateRequests).toEqual([]);
 });
 
