@@ -2787,3 +2787,19 @@ list behind CN-154.
   takes the role lock, a revision, a reason and a confirmation, and is audited.
 - Role, permission, privacy and audit cases, the frontend build and the browser
   suite passed. Coverage is unchanged.
+
+## CN-222 — Resolve a tournament block when it clears (2026-12-08)
+
+- **BIO-607 / BIO-REQ-09:** the scheduler opened `tournament_blocked` and never
+  resolved it. Because it also suppressed a new incident while one was open,
+  every later block of that tournament, for any reason, raised no alert, and
+  Operations kept listing the old one.
+- A tick now resolves the incident, as `scheduler`, once it no longer finds the
+  tournament blocked. A different reason closes the open incident and opens a
+  new one, as the scheduler's own description already promised. Numbers in the
+  message do not count as a new reason.
+- Found by reading the code. Incidents already open are resolved by the next
+  tick if their tournament is no longer blocked.
+- The 865 library tests and the PostgreSQL library suite passed. Replay and
+  submission file incidents still have no way to be closed by staff. Coverage
+  is unchanged.

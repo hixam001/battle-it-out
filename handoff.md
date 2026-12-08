@@ -3656,3 +3656,14 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   full browser suite passed on CPython 3.15.2 and PostgreSQL 18.7.
 - Staff account deletion remains. Coverage remains 57 DONE, 33 PARTIAL and
   1 TODO. The complete backlog is in project memory.
+
+### 2026-12-08 — BIO-607 Resolve a tournament block when it clears
+
+- Started from `origin/main` at `58b8729`; PR #234 passed all four hosted
+  checks and merged first.
+- A cleared `tournament_blocked` incident stayed open and silenced every later
+  block of that tournament. Ticks now resolve it, and a new reason alerts
+  again (CN-222).
+- The 865 library tests and the PostgreSQL library suite passed. Closing
+  replay and submission file incidents remains. Coverage remains 57 DONE,
+  33 PARTIAL and 1 TODO. The complete backlog is in project memory.
