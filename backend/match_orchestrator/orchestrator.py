@@ -29,6 +29,7 @@ import fcntl
 import functools
 import os
 import re
+import threading
 import time
 import uuid
 from pathlib import Path
@@ -42,7 +43,8 @@ from backend.match_runner.replay_totals import team_totals
 
 MAP_RE = re.compile(r"^[A-Za-z0-9_.,-]{1,200}$")
 DEFAULT_MAX_ATTEMPTS = 10        # DEC-05 recommendation: 10 attempts in total. Interim, see CN-009.
-DEFAULT_LEASE_SECONDS = 2400     # must exceed the launcher's match timeout (1800 s by default), counted from `start`
+DEFAULT_LEASE_SECONDS = 120      # renewed while the run function runs, so a worker that dies is replaced this soon
+DEFAULT_HOLD_SECONDS = 2400      # renewals end this long after `claim` or `start`; above the launcher timeout (1800 s)
 MAX_TEXT = 500
 OUTCOMES = ("completed", "bot_failure", "platform_failure")
 
@@ -454,33 +456,76 @@ def get_match(store: JsonFileStore, match_id: str) -> dict:
     return _get(store.snapshot(), match_id)
 
 
+class _Heartbeat:
+    """Renew one attempt's lease from a helper thread while its run function runs (CN-214).
+
+    A worker that dies stops renewing, so the match can be taken over one lease later. A worker that is alive but
+    stuck stops being renewed `hold_seconds` after the claim, or after `start` when the game begins.
+    """
+
+    def __init__(self, renew: Callable[[], bool], every: float, hold_seconds: float, now: Callable[[], float]):
+        self._renew, self._every, self._hold, self._now = renew, every, hold_seconds, now
+        self._until = now() + hold_seconds
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._beat, name="bio-attempt-lease", daemon=True)
+
+    def start_game(self) -> bool:
+        held = self._renew()
+        if held:
+            self._until = self._now() + self._hold
+        return held
+
+    def _beat(self) -> None:
+        while not self._stop.wait(self._every):
+            if self._now() >= self._until:
+                continue                        # `start_game` may still open a new window after a long host wait
+            try:
+                if not self._renew():
+                    return                      # the attempt was taken over or has ended
+            except Exception:                   # storage trouble: try again at the next beat, the lease still runs
+                continue
+
+    def __enter__(self) -> "_Heartbeat":
+        self._thread.start()
+        return self
+
+    def __exit__(self, *exc) -> None:
+        self._stop.set()
+        self._thread.join(timeout=5)
+
+
 def default_backoff(failures: int) -> float:
     return min(30.0, 2.0 * failures)
 
 
 def run_match_job(store: JsonFileStore, match_id: str, run_fn: Callable[[AttemptContext], dict], *,
                   owner: str | None = None, alert: Callable[[dict], None] | None = None,
-                  lease_seconds: float = DEFAULT_LEASE_SECONDS,
-                  backoff: Callable[[int], float] = default_backoff, sleep: Callable[[float], None] = time.sleep,
+                  lease_seconds: float = DEFAULT_LEASE_SECONDS, hold_seconds: float = DEFAULT_HOLD_SECONDS,
+                  renew_every: float | None = None, backoff: Callable[[int], float] = default_backoff, sleep: Callable[[float], None] = time.sleep,
                   now: Callable[[], float] = time.time,
                   seed_fn: Callable[[int], int | None] | None = None) -> dict:
     """Run attempts until the match is completed or paused, or another worker has it.
 
-    Safe to call again and from several workers at once: only one gets each attempt. Returns
-    {"status", "ran": number of attempts this call ran, "skipped": reason or None}.
+    Safe to call again and from several workers at once: only one gets each attempt. The attempt's lease is
+    renewed every `renew_every` seconds (a third of the lease) while `run_fn` runs, for at most `hold_seconds`.
+    Returns {"status", "ran": number of attempts this call ran, "skipped": reason or None}.
     """
     owner = owner or f"worker-{os.getpid()}-{uuid.uuid4().hex[:8]}"
+    every = renew_every if renew_every is not None else lease_seconds / 3
     ran = 0
     while True:
         kind, what = claim(store, match_id, owner, now=now, lease_seconds=lease_seconds, seed_fn=seed_fn)
         if kind == "skip":
             deliver_alerts(store, alert, now)
             return {"status": get_match(store, match_id)["status"], "ran": ran, "skipped": what}
-        ctx: AttemptContext = dataclasses.replace(what, start=functools.partial(
-            restart_lease, store, match_id, what.attempt, owner, now=now, lease_seconds=lease_seconds))
+        heartbeat = _Heartbeat(functools.partial(
+            restart_lease, store, match_id, what.attempt, owner, now=now, lease_seconds=lease_seconds),
+            every, hold_seconds, now)
+        ctx: AttemptContext = dataclasses.replace(what, start=heartbeat.start_game)
         ran += 1
         try:
-            result = run_fn(ctx)
+            with heartbeat:
+                result = run_fn(ctx)
         except ConfigurationError as e:
             out = pause_for_configuration(store, match_id, ctx.attempt, owner, str(e), now=now)
             deliver_alerts(store, alert, now)

@@ -3567,3 +3567,17 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Coverage remains 57 DONE, 33 PARTIAL and 1 TODO. The CSV still exports
   only the team table. Owner acceptance of analytics scope and production
   data and load evidence remain. The complete backlog is in project memory.
+
+### 2026-12-08 — BIO-306 Renew the match lease during a game
+
+- Started from `origin/main` at `7907592` (PR #226). The owner asked to keep
+  working through the backlog and partial items, one PR each, merging after
+  checks.
+- The attempt lease is 120 s and renewed while the game runs, with the old
+  2400 s kept as the ceiling for a stuck worker (CN-214). Recovery after a
+  killed worker no longer waits up to 40 minutes.
+- The 861 library tests, the PostgreSQL library suite, the match store cases
+  and the native rehearsal passed locally. The rehearsal now edits no lease
+  and recovered in 146 s.
+- Coverage remains 57 DONE, 33 PARTIAL and 1 TODO. Target-host recovery
+  evidence remains. The complete backlog is in project memory.

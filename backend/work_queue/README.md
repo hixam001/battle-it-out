@@ -54,4 +54,4 @@ BIO_INTEGRATION=1 python3 -m unittest backend.work_queue.tests.test_handlers.Wor
 
 ## Not done
 
-No API or production deployment (the flow queues uploads and verifies pins; CN-027 supplies separate maintenance/email commands and a worker with notifications always enabled); more than one host (the engine port and the JSON stores assume one); a container or image for the worker; a real Admin alert channel; the orchestrator's own per-attempt lease (2400 s) is not renewed, so a single match longer than that is still treated as lost; the database (DEC-11); no independent review.
+No API or production deployment (the flow queues uploads and verifies pins; CN-027 supplies separate maintenance/email commands and a worker with notifications always enabled); more than one host (the engine port and the JSON stores assume one); a deployed worker image (a local VM build exists, CN-203); a real Admin alert channel; production database adoption (DEC-11); no independent review.

@@ -372,6 +372,93 @@ class DuplicateDelivery(Base):
         self.assertEqual((match["status"], match["lease"]["owner"], match["lease"]["attempt"]), ("running", "w2", 2))
         self.assertIsNone(match["result"])
 
+    def renewed(self, at_least, timeout=5.0):
+        """Wait for the helper thread to move the attempt's lease to `at_least` or later."""
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            if self.match()["lease"]["expires_at"] >= at_least:
+                return True
+            time.sleep(0.01)
+        return False
+
+    def test_a_game_longer_than_the_lease_keeps_its_attempt(self):
+        self.create()
+        others = []
+
+        def long_game(ctx):
+            for _ in range(3):                       # 270 s in all, against a lease of 100 s
+                self.clock.t += 90
+                self.assertTrue(self.renewed(self.clock.t + 100))
+                others.append(O.claim(self.store, "m1", "w2", now=self.clock, lease_seconds=100))
+            return NORMAL_A
+
+        out = O.run_match_job(self.store, "m1", long_game, owner="w1", lease_seconds=100, renew_every=0.01,
+                              now=self.clock, sleep=lambda s: None)
+        self.assertEqual((out["status"], others), ("completed", [("skip", "running_elsewhere")] * 3))
+        self.assertEqual([a["status"] for a in self.match()["attempts"]], ["completed"])
+        self.assertNotIn("bio-attempt-lease", [t.name for t in threading.enumerate()])
+
+    def test_a_stuck_attempt_stops_being_renewed_after_the_hold(self):
+        self.create()
+        seen = []
+
+        def stuck(ctx):
+            self.clock.t += 90
+            self.assertTrue(self.renewed(self.clock.t + 100))
+            self.clock.t += 70                       # past the hold of 150 s, still inside the last lease
+            expires = self.match()["lease"]["expires_at"]
+            time.sleep(0.1)
+            seen.append(self.match()["lease"]["expires_at"] == expires)
+            self.clock.t = expires + 1
+            seen.append(O.claim(self.store, "m1", "w2", now=self.clock, lease_seconds=100)[0])
+            return NORMAL_A
+
+        O.run_match_job(self.store, "m1", stuck, owner="w1", lease_seconds=100, hold_seconds=150,
+                        renew_every=0.01, now=self.clock, sleep=lambda s: None)
+        self.assertEqual(seen, [True, "run"])
+        self.assertEqual((self.match()["lease"]["owner"], self.match()["result"]), ("w2", None))
+
+    def test_the_hold_counts_from_the_start_of_the_game(self):
+        self.create()
+
+        def waited(ctx):
+            self.clock.t += 200                      # waiting for the host, past the hold
+            self.assertTrue(ctx.start())
+            self.clock.t += 90
+            self.assertTrue(self.renewed(self.clock.t + 100))
+            return NORMAL_A
+
+        out = O.run_match_job(self.store, "m1", waited, owner="w1", lease_seconds=100, hold_seconds=150,
+                              renew_every=0.01, now=self.clock, sleep=lambda s: None)
+        self.assertEqual(out["status"], "completed")
+
+    def test_a_failed_renewal_is_tried_again(self):
+        self.create()
+        real, failures = O.restart_lease, []
+
+        def flaky(*args, **kwargs):
+            if not failures:
+                failures.append(True)
+                raise OSError("store unavailable")
+            return real(*args, **kwargs)
+
+        def game(ctx):
+            self.clock.t += 90
+            self.assertTrue(self.renewed(self.clock.t + 100))
+            return NORMAL_A
+
+        with mock.patch.object(O, "restart_lease", flaky):
+            out = O.run_match_job(self.store, "m1", game, owner="w1", lease_seconds=100, renew_every=0.01,
+                                  now=self.clock, sleep=lambda s: None)
+        self.assertEqual((out["status"], failures), ("completed", [True]))
+
+    def test_by_default_a_dead_worker_is_replaced_within_two_minutes(self):
+        self.create()
+        O.claim(self.store, "m1", "dead", now=self.clock)
+        self.clock.t += 121
+        out, calls = self.run_job([NORMAL_A], owner="w2")
+        self.assertEqual((out["status"], [c.attempt for c in calls]), ("completed", [2]))
+
     def test_the_launcher_runner_asks_before_playing(self):
         played = []
         run = O.launcher_run_fn(Path("scaffold"), Path("python"), Path("bots"), self.root / "out",

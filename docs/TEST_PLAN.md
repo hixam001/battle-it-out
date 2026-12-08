@@ -602,8 +602,8 @@ CN-211 starts the configured native worker in a transient local systemd
 service with the deployment template's mixed kill and restart settings.
 It kills the main worker during an unfinished game, waits for Java and
 the fixed engine port to clear, and observes one automatic restart. It
-advances the queue lease in the disposable PostgreSQL database and
-checks that the new worker defers until the match lease expires. The
+edits no lease deadline: the queue claim and the attempt lease lapse
+because the dead worker stopped renewing them (CN-214). The
 next attempt retains the map and bot pins and records `worker_lost` as
 a platform failure. Round redelivery keeps the official result and
 each team's result notice. [Run the rehearsal](../backend/webapp/README.md#native-worker-supervision-rehearsal).

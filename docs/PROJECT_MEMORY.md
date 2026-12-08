@@ -3,7 +3,7 @@ id: battle-it-out-project-memory
 type: project
 status: active
 created: 2026-11-26
-updated: 2026-12-07
+updated: 2026-12-08
 confidence: high
 source: Claude project memory and sessions, repository sources, and GitHub PR status
 tags:
@@ -22,6 +22,9 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-306 / CN-214 renews the 120 s match lease while a game runs (ceiling
+  2400 s), so a replacement worker takes over about two minutes after a
+  crash. The native rehearsal recovered in 146 s with no edited deadline.
 - BIO-711 / CN-213 pins the team analytics CSV before and after a confirmed
   archive. Django and Chromium checks cover exact content, headers,
   identical bytes for Organizer, member and Admin, lost access after
@@ -848,9 +851,9 @@ provisioning. Target runtime deployment remains BIO-804 work.
    CN-203 packages the worker VM with its source revision and image digest.
    A target image and its deployed runtime configuration remain open. The
    systemd template is syntax-checked and its settings are exercised by
-   the local restart rehearsal. One-host/fixed-port assumptions,
-   a match-attempt lease that is restarted at game start but not renewed
-   during a game (CN-166), and final automatic retry-cap policy remain. CN-138 uses Admin-only manual recovery.
+   the local restart rehearsal. One-host/fixed-port assumptions
+   and final automatic retry-cap policy remain. CN-214 renews the match
+   lease during a game, so a lost worker is replaced in about two minutes. CN-138 uses Admin-only manual recovery.
    Live adapter compilation needs the pinned JAR/JDK;
    operational failed-email alert receipt retention still needs policy. CN-121
    adds optional PostgreSQL receipt storage and an idempotent import.

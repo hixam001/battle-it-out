@@ -486,7 +486,9 @@ and the local engine port free. The explicit test creates its own transient
 service and uses the worker unit's stop and restart settings. It starts a
 native game, kills the fixture worker and checks automatic restart, port
 release, recovery across both leases and an idempotent round redelivery.
-The test advances the lease deadlines only in its Django test database.
+No lease deadline is edited: both lapse because the killed worker stopped
+renewing them, and the test prints how long recovery took (146 s on the
+development host, CN-214). Allow about five minutes.
 
 ```bash
 backend/.venvs/web/bin/python backend/webapp/manage.py test backend.webapp.worker_supervision_rehearsal --noinput
