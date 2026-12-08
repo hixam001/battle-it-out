@@ -1,0 +1,2 @@
+# The Linux script must keep Unix line endings, also in a Windows clone.
+run-dev.sh text eol=lf
