@@ -83,6 +83,16 @@ link and deliver it to that official address only:
 backend/.venvs/web/bin/python backend/webapp/manage.py verification_link participant@example.org --reason 'Delivered by the Organizer'
 ```
 
+A sign-up that was never verified is removed once nothing can activate it:
+its last link is more than 48 hours old and none of its claimed tournaments is
+still before its draw (CN-215). `expire_pending_accounts` anonymises such
+accounts and records `pending_account_expired`; the official roster is kept.
+`--dry-run` only counts them. Nothing schedules the command yet.
+
+```bash
+backend/.venvs/web/bin/python backend/webapp/manage.py expire_pending_accounts --dry-run
+```
+
 The link is a secret. The command records an audit event without the token.
 The limiter counts the address the web process sees, so a reverse proxy needs
 a trusted client-address configuration before launch.

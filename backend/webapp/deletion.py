@@ -6,6 +6,8 @@ requests: roster entries and the personal inbox are removed, captaincy passes to
 left without one (DEC-07), and the account is anonymised. Results, brackets and audit records keep only
 pseudonymous identifiers.
 """
+from datetime import timedelta
+
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.utils import timezone
@@ -14,6 +16,8 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 
 from backend.notifications import notifications as N
 from backend.registration import registration as G
+from backend.tournaments import tournaments as T
+from .accounts import TOKEN_MAX_AGE
 from .json_input import SafeJSONParser
 from . import domain as D
 from .models import AccountDeletion, AccountVerification, AuditEvent, Identity, Receipt
@@ -148,6 +152,39 @@ def execute(record_id):
         finish(record, AccountDeletion.EXECUTED)
         audit(user.pk, 'account_deleted', actor='system')
     return 'executed'
+
+
+def pending_accounts():
+    """Unverified participant accounts whose last verification link has expired."""
+    cutoff = timezone.now() - timedelta(seconds=TOKEN_MAX_AGE)
+    return AccountVerification.objects.filter(
+        verified_at=None, requested_at__lt=cutoff, user__is_active=False, user__is_staff=False,
+        user__is_superuser=False, user__identity__role='participant')
+
+
+def can_still_verify(rt, user_id):
+    """A claim can be confirmed only while its tournament is not yet running; none ever goes back to that."""
+    places = G.memberships(rt.registration, user_id)
+    tournaments = rt.registration.tournaments.store.snapshot()['tournaments']
+    finished = (T.RUNNING, T.COMPLETED, T.ARCHIVED, T.DELETED, None)
+    return any(tournaments.get(m['tournament_id'], {}).get('status') not in finished for m in places)
+
+
+def expire_pending_account(user_pk, *, dry_run=False):
+    """Anonymise one abandoned sign-up. Returns `expired` or `kept`. The official roster is not changed."""
+    rt = D.runtime()
+    with transaction.atomic():
+        # The same row lock registration and verification take, so neither can finish in between.
+        user = get_user_model().objects.select_for_update().get(pk=user_pk)
+        if not pending_accounts().filter(user=user).exists():
+            return 'kept'
+        identity = Identity.objects.get(user=user)
+        if identity.roster_user_id and can_still_verify(rt, identity.roster_user_id):
+            return 'kept'
+        if not dry_run:
+            anonymise(user)
+            audit(user.pk, 'pending_account_expired', actor='system')
+    return 'expired'
 
 
 def anonymise(user):

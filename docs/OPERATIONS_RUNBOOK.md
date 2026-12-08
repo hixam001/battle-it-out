@@ -119,6 +119,17 @@ backend/.venvs/web/bin/python backend/webapp/manage.py verification_link \
 
 Treat the printed link as a secret and send it only to the official address.
 
+## Abandoned sign-ups
+
+A pending account whose tournaments are all running, finished or deleted can
+never be verified. Count them first, then remove them (CN-215). Removal cannot
+be undone; the roster and the audit history stay.
+
+```bash
+backend/.venvs/web/bin/python backend/webapp/manage.py expire_pending_accounts --dry-run
+backend/.venvs/web/bin/python backend/webapp/manage.py expire_pending_accounts
+```
+
 ## Account deletion processing
 
 Run the processor with the web process's environment and data directory. The

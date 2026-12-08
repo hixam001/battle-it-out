@@ -2681,3 +2681,21 @@ list behind CN-154.
   development host it recovered 146 seconds after the kill. The 861 library
   tests, the PostgreSQL library suite and the match store cases passed.
   Target-host recovery remains unmeasured. Coverage is unchanged.
+
+## CN-215 — Remove sign-ups that can no longer be verified (2026-12-08)
+
+- **BIO-405 / BIO-NFR-10:** `expire_pending_accounts` anonymises a participant
+  account that was never verified, as account deletion does, and records
+  `pending_account_expired`. It closes the abandoned-account gap of CN-141.
+- **D1 (default, reversible before it runs):** an account qualifies only when its
+  last verification request is older than the 48-hour link lifetime and none of
+  its claimed tournaments is still before its draw. Confirming an email requires
+  an open tournament and a running one never reopens, so no such account could
+  have been activated.
+- **D2:** the official roster entry is not changed. It is the tournament's
+  record, and its retention is the same as for a member who never signed up.
+- **D3:** the command is run by an operator; no timer schedules it until the
+  owner has reviewed D1.
+- Five Django cases cover a still-registering claim, a recent link, a dry run,
+  anonymisation, two tournaments, a later sign-up and verified accounts.
+  Coverage is unchanged.

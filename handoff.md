@@ -3581,3 +3581,15 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   and recovered in 146 s.
 - Coverage remains 57 DONE, 33 PARTIAL and 1 TODO. Target-host recovery
   evidence remains. The complete backlog is in project memory.
+
+### 2026-12-08 — BIO-405 Remove sign-ups that can no longer be verified
+
+- Started from `origin/main` at `95c38df` after PR #227 passed all three
+  hosted checks and merged.
+- Added `expire_pending_accounts` with a dry run (CN-215). It anonymises only
+  unverified participant accounts whose link has expired and whose claimed
+  tournaments are past the point where an email can be confirmed.
+- The 33 account and deletion cases passed on PostgreSQL 18.7.
+- The rule is a default for the owner to review; nothing schedules the command.
+  Coverage remains 57 DONE, 33 PARTIAL and 1 TODO. The complete backlog is in
+  project memory.
