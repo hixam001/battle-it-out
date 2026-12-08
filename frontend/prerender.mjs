@@ -1,7 +1,7 @@
 // Finishes the build: index.html gets the landing page as HTML, app.html is the shell for every other
 // address and says noindex. With BIO_SITE_URL set (for example https://battle.example), it also adds the
 // canonical address and sitemap.xml.
-import { readFile, writeFile } from "node:fs/promises";
+import { readdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
 
@@ -22,6 +22,10 @@ function replaceOnce(text, part, replacement) {
   if (text.split(part).length !== 2) throw new Error(`the built page must contain ${part} exactly once`);
   return text.replace(part, () => replacement);
 }
+
+// Source maps would publish the website's source with its comments.
+const maps = (await readdir(dist(""), { recursive: true })).filter((name) => name.endsWith(".map"));
+if (maps.length) throw new Error(`the production build must not contain source maps: ${maps.join(", ")}`);
 
 const vite = await createServer({ root, appType: "custom", logLevel: "error",
   server: { middlewareMode: true, hmr: false, watch: null } });

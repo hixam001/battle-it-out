@@ -3771,3 +3771,9 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Checks: build with and without `BIO_SITE_URL`; built page loaded with and without scripting with no console or
   policy errors; 70 browser tests passed on disposable local services.
 - Open: preview image, event structured data, domain, Lighthouse run, server rule for `app.html`.
+
+### 2026-12-08 — BIO-812 / CN-236: URL and response exposure rules
+
+- Changed: `backend/webapp/` (`tests_exposure.py`, `settings.py`), `frontend/index.html`, `frontend/prerender.mjs`.
+- Found and fixed: `OPTIONS` described every view; no referrer policy on the website.
+- Checks: 13 new tests; web 375 (1 skipped); PostgreSQL library suite 658 (25 skipped); 70 browser tests; build.

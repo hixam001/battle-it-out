@@ -3005,3 +3005,18 @@ No requirement status changed.
   `noindex` through the script.
 
 No requirement status changed.
+
+## CN-236 (2026-12-08): Rules for what addresses and responses may expose
+
+- **BIO-812 / SRD-064:** `backend/webapp/tests_exposure.py` checks the seven
+  rules of the security plan over every classified route: no sensitive data in
+  paths or query strings, reads change nothing but their audit records, a
+  foreign record answers like a missing one, no unlisted methods, no
+  documentation or internal details, and a same-origin referrer policy.
+- Two gaps were found and fixed. `OPTIONS` answered `200` with the name and
+  description of the view on every route; it now answers `405`. The website set
+  no referrer policy; `index.html` now carries one.
+- The build also fails if it contains source maps.
+- This was done ahead of BIO-810, which still waits for the second audit.
+
+No requirement status changed.

@@ -24,6 +24,8 @@ remaining backlog after every task.
 
 - Current workflow (owner, 2026-12-08): branch from `origin/dev`, pull request
   into `dev`, merge there; `main` changes only when the owner asks.
+- BIO-812 / CN-236 tests the URL and response exposure rules; a new route,
+  path parameter or query parameter must pass `tests_exposure.py`.
 - BIO-713 / CN-235 pre-renders the landing page and sets titles and `noindex`.
   Open: preview image, event data, domain, Lighthouse run, the `app.html`
   server rule.
