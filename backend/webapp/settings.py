@@ -118,6 +118,8 @@ LOGGING = {
 REST_FRAMEWORK = {'DEFAULT_AUTHENTICATION_CLASSES': ['rest_framework.authentication.SessionAuthentication'],
                   'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticated'],
                   'DEFAULT_RENDERER_CLASSES': ['rest_framework.renderers.JSONRenderer'],
+                  # OPTIONS is refused instead of describing the view (BIO-812).
+                  'DEFAULT_METADATA_CLASS': None,
                   'DEFAULT_PARSER_CLASSES': ['backend.webapp.json_input.SafeJSONParser',
                                              'rest_framework.parsers.FormParser',
                                              'rest_framework.parsers.MultiPartParser'],
