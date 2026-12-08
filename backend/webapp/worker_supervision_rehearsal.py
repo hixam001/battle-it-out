@@ -131,10 +131,10 @@ class WorkerInterruption(test_runner.ServiceFixture):
         self.assertTrue(self.fixture_engine_pids())
         self.assertTrue(launcher.port_in_use(port))
         original_pid = self.unit_property('MainPID')
-        interrupted = O.get_match(self.flow.store, match_id)
         original_job = self.round_job()
         subprocess.run([*SYSTEMCTL, 'kill', '--kill-whom=main', '--signal=SIGKILL', self.unit],
                        check=True, timeout=15)
+        killed_at = time.monotonic()
         self.wait_for(lambda: not self.fixture_engine_pids() and not launcher.port_in_use(port),
                       timeout=15, description='the old engine and its port to be released')
         self.wait_for(lambda: self.unit_property('MainPID') not in ('0', '', original_pid)
@@ -144,20 +144,15 @@ class WorkerInterruption(test_runner.ServiceFixture):
         self.assertEqual(retained_job['status'], J.RUNNING)
         self.assertEqual(retained_job['attempts'], original_job['attempts'])
         self.assertEqual(retained_job['claim']['worker'], original_job['claim']['worker'])
+        interrupted = O.get_match(self.flow.store, match_id)
+        self.assertEqual(interrupted['status'], O.RUNNING)
 
-        # Advance the fixture's lease deadlines without changing either service default.
-        with self.flow.queue.store.transaction() as state:
-            state['jobs'][original_job['id']]['claim']['expires'] = time.time() - 1
-        self.wait_for(lambda: self.round_job()['status'] == J.QUEUED,
-                      timeout=30, description='round deferral while the match lease is current')
-        self.assertEqual(self.round_job()['failures'], 1)
-        self.assertEqual(O.get_match(self.flow.store, match_id), interrupted)
-        with self.flow.store.transaction() as state:
-            state['matches'][match_id]['lease']['expires_at'] = time.time() - 1
-        with self.flow.queue.store.transaction() as state:
-            state['jobs'][original_job['id']]['not_before'] = time.time() - 1
+        # No deadline is edited: both leases lapse because the dead worker stopped renewing them.
         self.wait_for(lambda: self.round_job()['status'] == J.DONE,
-                      timeout=180, description='the restarted worker to settle the round')
+                      timeout=420, description='the restarted worker to settle the round')
+        recovery_seconds = time.monotonic() - killed_at
+        print(f'Recovered from the killed worker in {recovery_seconds:.0f} s', file=sys.stderr)
+        self.assertGreaterEqual(self.round_job()['failures'], 1)
         self.assertEqual(self.unit_property('NRestarts'), '1')
         subprocess.run([*SYSTEMCTL, 'stop', self.unit], check=True, timeout=25)
 

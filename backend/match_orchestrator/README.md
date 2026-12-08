@@ -82,7 +82,7 @@ O.run_match_job(store, "match-17", run_fn, alert=notify_admin)     # safe to cal
 result = O.take_advancement(store, "match-17")                       # the result, once; None afterwards
 ```
 
-`launcher_run_fn` expects one folder per submission version, `bots_dir/<submission reference>/bot.py`, so the same folder is played in every attempt. Output (replay, logs) goes to `out_root/<match id>/attempt-<n>/`. The lease (`lease_seconds`, default 2400 s) restarts when the host is free and the game is about to begin (CN-166), so it only has to be longer than the launcher timeout (default 1800 s). A worker that was replaced while waiting for the host does not play. A game that outlives its lease can still be taken over; the late worker's answer is then dropped, but the match was played twice.
+`launcher_run_fn` expects one folder per submission version, `bots_dir/<submission reference>/bot.py`, so the same folder is played in every attempt. Output (replay, logs) goes to `out_root/<match id>/attempt-<n>/`. The attempt's lease (`lease_seconds`, default 120 s) is renewed every third of it while the run function runs, so a worker that dies is replaced about two minutes later (CN-214). Renewals end `hold_seconds` (default 2400 s, above the launcher timeout of 1800 s) after the claim, or after the game starts once the host is free (CN-166), so a worker that is alive but stuck is eventually replaced too. A worker that cannot reach the match store for a whole lease can be taken over; its late answer is then dropped, but the match was played twice.
 
 ## Files
 

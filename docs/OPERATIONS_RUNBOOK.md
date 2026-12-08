@@ -56,8 +56,9 @@ release, service account and config path before adopting them on a managed host.
    `journalctl --namespace=battle-it-out -u battle-it-out@worker --since "-30 minutes"`. Substitute
    `maintenance`, `emails` or `alerts` for the relevant service. An approved
    restart sends a graceful stop. The worker may take the remainder of a round
-   to drain, and an interrupted attempt can keep its lease. Check the owned
-   service and engine processes before intervening further.
+   to drain. A killed or interrupted worker stops renewing its leases, so the
+   replacement takes the game over about two minutes later; wait that long
+   before intervening, then check the owned service and engine processes.
 
 ## Paused match or dead job
 

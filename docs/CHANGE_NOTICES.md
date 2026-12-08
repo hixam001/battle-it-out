@@ -2664,3 +2664,20 @@ list behind CN-154.
   passed on CPython 3.15.2 and PostgreSQL 18.7. The frontend build passed.
   Coverage remains 57 DONE, 33 PARTIAL and 1 TODO. Owner acceptance of the
   analytics scope and production data and load evidence remain open.
+
+## CN-214 — The match lease is renewed during the game (2026-12-08)
+
+- **BIO-306 / BIO-802:** an attempt's lease was 2400 seconds and never renewed,
+  so after a worker died its replacement waited up to 40 minutes before it
+  could replay the game, however soon systemd restarted the worker.
+- The lease is now 120 seconds, the same as the queue's, and a helper thread
+  renews it every 40 seconds while the run function runs.
+- **D1:** renewals end 2400 seconds after the claim, or after the game starts
+  once the host is free. A live but stuck worker is replaced as before.
+- **D2:** a worker that cannot reach the match store for a whole lease can now
+  be taken over after two minutes instead of forty. Its late answer is dropped,
+  but the game is played twice; the first recorded result stays the only one.
+- The native supervision rehearsal no longer edits lease deadlines. On the
+  development host it recovered 146 seconds after the kill. The 861 library
+  tests, the PostgreSQL library suite and the match store cases passed.
+  Target-host recovery remains unmeasured. Coverage is unchanged.
