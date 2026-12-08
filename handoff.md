@@ -3645,3 +3645,14 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - The new case and the landing and sign-in checks passed in local Chromium.
   Coverage remains 57 DONE, 33 PARTIAL and 1 TODO. The complete backlog is in
   project memory.
+
+### 2026-12-08 — BIO-406 Suspend and reactivate accounts
+
+- Started from `origin/main` at `7385172`; PR #233 (BIO-708) passed its hosted
+  checks and merged while this branch was open.
+- Added Admin suspension and reactivation with session removal and the
+  console controls (CN-221).
+- The role, permission, privacy and audit cases, the frontend build and the
+  full browser suite passed on CPython 3.15.2 and PostgreSQL 18.7.
+- Staff account deletion remains. Coverage remains 57 DONE, 33 PARTIAL and
+  1 TODO. The complete backlog is in project memory.

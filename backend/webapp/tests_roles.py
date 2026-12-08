@@ -38,6 +38,92 @@ def change(client, user, role, *, version=1, key='change', **overrides):
                           headers={'X-CSRFToken': client.csrf, 'Idempotency-Key': key})
 
 
+def set_status(client, user, status, *, version=1, key='status', **overrides):
+    body = {'status': status, 'expected_version': version, 'reason': 'Fixture staffing', 'confirm': True, **overrides}
+    return client.generic('PUT', f'{USERS}{user.pk}/status/', json.dumps(body), content_type='application/json',
+                          headers={'X-CSRFToken': client.csrf, 'Idempotency-Key': key})
+
+
+class AccountSuspension(TestCase):
+    """CN-220: an Admin stops and restores an account's access without changing what it holds."""
+    @classmethod
+    def setUpTestData(cls):
+        fixtures.FeatureAPI.setUpTestData.__func__(cls)
+
+    def setUp(self):
+        fixture = fixtures.FeatureAPI()
+        fixture.a = self.a
+        fixture.setUp()
+        self.addCleanup(fixture.doCleanups)
+        self.rt = fixture.rt
+        self.root_session = browser(self.admin)
+
+    def summary(self, user):
+        return self.root_session.get(f'{USERS}{user.pk}/').json()
+
+    def events(self):
+        return list(AuditEvent.objects.filter(action__in=('account_suspended', 'account_reactivated'))
+                    .order_by('pk').values_list('action', 'detail'))
+
+    def test_suspension_ends_sessions_and_sign_in_and_reactivation_restores_the_same_access(self):
+        for user in (self.org, self.a):
+            with self.subTest(account=user.username):
+                session = browser(user)
+                before = session.get('/api/v1/me/').json()
+                response = set_status(self.root_session, user, 'suspended', key=f'off-{user.pk}')
+                self.assertEqual((response.status_code, response.json()['status'], response.json()['access_version']),
+                                 (200, 'suspended', 2), response.content)
+                self.assertEqual(session.get('/api/v1/me/').status_code, 401)
+                self.assertFalse(Client().login(username=user.username, password=PASSWORD))
+                self.assertEqual(self.summary(user)['status'], 'suspended')
+
+                response = set_status(self.root_session, user, 'active', version=2, key=f'on-{user.pk}')
+                self.assertEqual((response.status_code, response.json()['access_version']), (200, 3), response.content)
+                self.assertEqual(session.get('/api/v1/me/').status_code, 401)  # the old cookie stays dead
+                self.assertEqual(self.root_session.get('/api/v1/me/').status_code, 200)
+                after = browser(user).get('/api/v1/me/').json()
+                self.assertEqual(after, {**before, 'access_version': 3})
+        self.assertEqual([action for action, _ in self.events()],
+                         ['account_suspended', 'account_reactivated'] * 2)
+        self.assertEqual(self.events()[0][1], {'user_id': str(self.org.pk), 'version': 2,
+                                               'reason': 'Fixture staffing'})
+        self.assertTrue(OrganizerAssignment.objects.filter(user=self.org, tournament_id='cup', active=True).exists())
+
+    def test_retries_repeats_and_stale_revisions(self):
+        first = set_status(self.root_session, self.org, 'suspended')
+        self.assertEqual(set_status(self.root_session, self.org, 'suspended').json(), first.json())
+        repeated = set_status(self.root_session, self.org, 'suspended', version=2, key='again')
+        self.assertEqual((repeated.status_code, repeated.json()['audit_event_id']), (200, None))
+        self.assertEqual(set_status(self.root_session, self.org, 'active', version=1, key='stale').status_code, 409)
+        self.assertEqual(len(self.events()), 1)
+
+    def test_refused_changes_alter_nothing(self):
+        other = get_user_model().objects.create_user('waiting', password=PASSWORD, is_active=False)
+        AccountVerification.objects.create(user=other)
+        leaving = get_user_model().objects.create_user('leaving', password=PASSWORD)
+        AccountDeletion.objects.create(user=leaving)
+        for target, status, code in ((self.admin, 'suspended', 409), (other, 'active', 409),
+                                     (leaving, 'suspended', 409)):
+            with self.subTest(account=target.username):
+                self.assertEqual(set_status(self.root_session, target, status,
+                                            key=f'no-{target.pk}').status_code, code)
+        for number, body in enumerate(({'confirm': False}, {'status': 'deleted'}, {'reason': ''})):
+            with self.subTest(body=body):
+                response = set_status(self.root_session, self.org, 'suspended', key=f'bad-{number}',
+                                      **{k: v for k, v in body.items() if k != 'status'}) if 'status' not in body \
+                    else set_status(self.root_session, self.org, body['status'], key=f'bad-{number}')
+                self.assertEqual(response.status_code, 400, response.content)
+        self.assertEqual(set_status(browser(self.org), self.a, 'suspended', key='organizer').status_code, 403)
+        self.assertEqual(self.events(), [])
+        self.assertTrue(get_user_model().objects.get(pk=self.admin.pk).is_active)
+
+    def test_a_suspended_admin_does_not_count_as_the_remaining_admin(self):
+        second = get_user_model().objects.create_superuser('second-admin', password=PASSWORD)
+        self.assertEqual(set_status(self.root_session, second, 'suspended').status_code, 200)
+        response = change(self.root_session, self.admin, 'ORGANIZER', key='demote-self')
+        self.assertEqual(response.status_code, 409, response.content)
+
+
 class RoleAdministration(TestCase):
     @classmethod
     def setUpTestData(cls):

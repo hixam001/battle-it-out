@@ -1,11 +1,15 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-"""Admin user directory and platform role replacement (BIO-406, CN-026, CN-154).
+"""Admin user directory, platform role replacement and suspension (BIO-406, CN-026, CN-154, CN-220).
 
 An account holds exactly one role. ADMIN is the Django superuser flag; ORGANIZER and PARTICIPANT are the
 identity record. Creating and recovering Admin or staff accounts stays an operator task. A role never changes the
 roster: participant authority still comes only from a verified membership.
+
+Suspension stops an account signing in and deletes its sessions, and nothing else: its role, assignments, roster entry
+and history stay, so reactivation restores what it had.
 """
-from django.contrib.auth import get_user_model
+from django.contrib.auth import SESSION_KEY, get_user_model
+from django.contrib.sessions.models import Session
 from django.db import connection, transaction
 from rest_framework.decorators import api_view, parser_classes
 from rest_framework.exceptions import NotFound, ValidationError
@@ -108,6 +112,71 @@ def user_roles(request, user_id):
         with connection.cursor() as cursor:
             cursor.execute('SELECT pg_advisory_xact_lock(%s)', [ROLE_LOCK])
         return mutate(request, None, action, authorize=require_admin)
+
+
+@api_view(['PUT'])
+@parser_classes([SafeJSONParser])
+def user_status(request, user_id):
+    require_admin(request.user)
+    fields = ('status', 'expected_version', 'reason', 'confirm')
+    body = body_fields(request, fields, fields)
+    if body['confirm'] is not True:
+        raise ValidationError('Confirm the account status change.')
+    wanted = body['status']
+    if wanted not in ('active', 'suspended'):
+        raise ValidationError('status must be active or suspended.')
+    expected, reason = revision(body), text(body, 'reason', 500)
+
+    def action():
+        return replace_status(request.user, user_id, wanted, expected, reason)
+
+    # The role lock too: suspending and demoting must not each leave "the other" Admin.
+    with transaction.atomic():
+        with connection.cursor() as cursor:
+            cursor.execute('SELECT pg_advisory_xact_lock(%s)', [ROLE_LOCK])
+        return mutate(request, None, action, authorize=require_admin)
+
+
+def replace_status(admin, user_id, wanted, expected, reason):
+    """Runs inside the role lock and the request transaction."""
+    User = get_user_model()
+    target = User.objects.select_for_update().get(pk=find(user_id).pk)
+    access, _ = UserAccess.objects.select_for_update().get_or_create(user=target)
+    if access.version != expected:
+        raise StateConflict('This account\'s access changed. Reload before editing.')
+    if AccountVerification.objects.filter(user=target, verified_at=None).exists():
+        raise StateConflict('This account has not verified its email.')
+    if AccountDeletion.objects.filter(user=target).exclude(status=AccountDeletion.CANCELLED).exists():
+        raise StateConflict('This account is deleted or has an unfinished deletion request.')
+    current = 'active' if target.is_active else 'suspended'
+    result = {'user_id': str(target.pk), 'status': wanted, 'access_version': access.version, 'audit_event_id': None}
+    if wanted == current:
+        return result, 200
+    if wanted == 'suspended':
+        if target.pk == admin.pk:
+            raise StateConflict('You cannot suspend your own account.')
+        if target.is_superuser and not User.objects.filter(
+                is_superuser=True, is_active=True).exclude(pk=target.pk).exists():
+            raise StateConflict('The last active Admin cannot be suspended.')
+    target.is_active = wanted == 'active'
+    target.save(update_fields=['is_active'])
+    if wanted == 'suspended':
+        end_sessions(target)
+    access.version += 1
+    access.save(update_fields=['version'])
+    event = AuditEvent.objects.create(
+        actor_id_text=str(admin.pk), tournament_id='',
+        action='account_suspended' if wanted == 'suspended' else 'account_reactivated',
+        detail={'user_id': str(target.pk), 'version': access.version, 'reason': reason})
+    result.update(access_version=access.version, audit_event_id=str(event.pk))
+    return result, 200
+
+
+def end_sessions(user):
+    """Delete the stored sessions. An inactive user is only ignored, so an old cookie would work again later."""
+    ended = [session.pk for session in Session.objects.iterator()
+             if session.get_decoded().get(SESSION_KEY) == str(user.pk)]
+    Session.objects.filter(pk__in=ended).delete()
 
 
 def replace_role(admin, user_id, role, expected, reason):

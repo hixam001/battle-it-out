@@ -2289,6 +2289,36 @@ test("Admin reviews the counts and permanently deletes a tournament", async ({ p
     .toEqual(expect.arrayContaining(["roster_import", "delete", "tournament_data_removed"]));
 });
 
+test("Admin suspends an account and reactivates it", async ({ page, useSession }) => {
+  await useSession(page, "admin");
+  await page.goto("/admin/accounts");
+  const table = page.getByRole("table", { name: "Account list" });
+  const row = table.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "password-fixture" }) });
+  await expect(row).toContainText("active");
+  await expect(page.getByRole("button", { name: "Suspend admin" })).toHaveCount(0);
+
+  const apply = async (verb: "Suspend" | "Reactivate", confirmation: string) => {
+    await page.getByRole("button", { name: `${verb} password-fixture` }).press("Enter");
+    const form = page.getByRole("region", { name: `${verb} password-fixture` });
+    await expect(form.getByRole("heading")).toBeFocused();
+    const submit = form.getByRole("button", { name: verb, exact: true });
+    await form.getByLabel("Reason").fill("Browser fixture access change");
+    await expect(submit).toBeDisabled();
+    await form.getByRole("checkbox", { name: confirmation }).check();
+    await submit.press("Enter");
+  };
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await apply("Suspend", "Confirm suspending password-fixture");
+  await expect(page.getByRole("status").filter({ hasText: "password-fixture was suspended." })).toBeVisible();
+  await expect(row).toContainText("suspended");
+  await expect(page.getByRole("button", { name: "Change role of password-fixture" })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await apply("Reactivate", "Confirm reactivating password-fixture");
+  await expect(page.getByRole("status").filter({ hasText: "password-fixture was reactivated." })).toBeVisible();
+  await expect(row).toContainText("active");
+});
+
 test("Admin changes an account role and keeps the last Admin", async ({ page, browser, useSession }) => {
   await useSession(page, "admin");
   await page.goto("/admin");

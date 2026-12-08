@@ -22,6 +22,8 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-406 / CN-221 lets an Admin suspend and reactivate accounts. Sessions are
+  deleted; role, assignments and roster stay.
 - BIO-708 / CN-220 fixes the public headline clipping at narrow widths when
   web fonts do not load, and makes the accessibility checks deterministic.
 - BIO-405 / CN-219 lets every signed-in account change its password. Other
@@ -814,7 +816,7 @@ provisioning. Target runtime deployment remains BIO-804 work.
    of legacy JSON stores; global idempotency/concurrency, remaining core routes and dependency readiness/production health monitoring;
    verification and reset email delivery and the remaining account lifecycle
    (registration CN-141, deletion CN-146, the role screen CN-161, password
-   reset CN-172 and signed-in password change CN-219 exist); unified permanent audit
+   reset CN-172, signed-in password change CN-219 and suspension CN-221 exist); unified permanent audit
    and production private file delivery. Django/DRF, PostgreSQL and React/TS are
    approved; hosting/email/object storage and other production choices are not.
    The feature session/scope adapter, operator roster linking, explicit Organizer
