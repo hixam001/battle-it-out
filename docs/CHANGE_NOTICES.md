@@ -2818,3 +2818,17 @@ list behind CN-154.
 - The 865 library tests, 62 focused web tests, 64 browser tests and the
   frontend build passed. Submission file incidents are still audit records
   only. Coverage is unchanged.
+
+## CN-224 (2026-12-08): Damaged submission files reach the Admin
+
+- **BIO-409 / BIO-REQ-09:** a missing or changed submission file recorded a
+  "staff incident" that no process alerted, Operations did not list and no
+  count included. Each repeated read added another copy.
+- These incidents are now delivered by the alerts process, counted, listed in
+  Operations and closable with a reason. The alert carries identifiers only,
+  now including `submission_id`.
+- One incident stays open per version. A damaged read after closing opens a
+  new one. Records written earlier gain the missing fields and are alerted on
+  the next pass.
+- The 866 library tests, the PostgreSQL library suite, 85 focused web tests
+  and the frontend build passed. Coverage is unchanged.

@@ -8,6 +8,7 @@ type Incident = {
   incident_type: string;
   job_id: string | null;
   match_id: string | null;
+  submission_id: string | null;
   tournament_id: string | null;
   attempt_count: number | null;
   alerted_admin_at: string | null;
@@ -145,7 +146,7 @@ export function Operations() {
               <tbody>{data.incidents.map((incident) => (
                 <tr key={`${incident.source}/${incident.id}`}>
                   <th scope="row">{readable(incident.incident_type)}</th><td>{incident.source}</td>
-                  <td>{incident.match_id ?? incident.job_id ?? incident.tournament_id ?? incident.id}</td>
+                  <td>{incident.match_id ?? incident.job_id ?? incident.submission_id ?? incident.tournament_id ?? incident.id}</td>
                   <td>{incident.attempt_count ?? "—"}</td>
                   <td>{incident.alerted_admin_at ? <Timestamp value={incident.alerted_admin_at} /> : "Pending"}</td>
                   <td>{incident.can_resume && incident.match_id &&

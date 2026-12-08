@@ -115,7 +115,7 @@ participant addresses; a production account directory must also cover staff.
 
 The email message contains `to`, `subject`, `text`, `idempotency_key`; raise
 `notifications.Permanent` only for a nonretryable failure. Alert summaries
-contain incident ID/type and available job/match/tournament IDs and attempt
+contain incident ID/type and available job/match/submission/tournament IDs and attempt
 count. They exclude free-form incident/provider text and addresses. The Admin
 recipient/channel is the adapter's responsibility. Treat incident ID (with type
 if needed) as its idempotency key. Delivery is **at least once**: a crash after

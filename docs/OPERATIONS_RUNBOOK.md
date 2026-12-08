@@ -68,6 +68,7 @@ release, service account and config path before adopting them on a managed host.
 | Dead submission-check job | Read the job kind and failure count. Check registry bytes, runtime verification, reference bot and disk space. | Select **Revive job** for a check in an open or running tournament. The job keeps its ID and gets a fresh failure count. |
 | Dead round job | Inspect the corresponding bracket, round, active leases and results. | Use **Revive job** for a running round. For a paused round use **Resume match** on the affected game. |
 | Replay unavailable or damaged | Read the match ID. Check the vault, worker output and disk space. | Nothing stores that replay again. Once the cause is fixed and the affected teams are told, select **Close incident** and record why. A failed purge cannot be closed: the next pass retries it. |
+| Damaged submission file | Read the submission ID. Compare the private submissions folder with the latest verified backup and check disk health. | The version is refused until the stored bytes match again. Restore them, or ask the captain to upload again before the deadline, then select **Close incident**. A later damaged read opens a new one. |
 
 Only a current Admin can confirm these actions. If a round still has an
 active job, let it settle before refreshing Operations and retrying. Check
