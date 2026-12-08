@@ -24,6 +24,7 @@ from backend.match_runner import launcher as L, sandbox
 from backend.match_runner.match_log_files import purge_expired_match_logs, purge_expired_trial_logs
 from backend.notifications import notifications as N, sources as NS
 from backend.registration import registration as G
+from backend.services import env_file
 from backend.services.email_alert_receipts import email_alert_receipts
 from backend.services.storage_readiness import service_postgres_targets
 from backend.submission_check.trial import DEFAULT_MAP
@@ -293,4 +294,5 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
+    env_file.load()
     sys.exit(main())

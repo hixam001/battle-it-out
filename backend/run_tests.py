@@ -92,6 +92,8 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--require-no-skips", action="store_true", help="fail if any tests are skipped")
     parser.add_argument("-v", "--verbose", action="store_true")
     args = parser.parse_args(argv)
+    # Processes that tests start must not read a developer's `.env`.
+    os.environ["BIO_ENV_FILE"] = ""
 
     modules = test_modules(args.prefixes)
     if not modules:
