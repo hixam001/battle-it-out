@@ -43,6 +43,10 @@ Print what a role may read from a structured log:
 python3 backend/match_runner/launcher.py logs match-XXXX.events.jsonl --role participant --team A   # or organizer, admin
 ```
 
+## What a bot cannot do in the sandbox (CN-229)
+
+Start another process, open a network socket, map shared memory, write under `/dev` (writing to `/dev/null` works), or resize socket buffers. Threads and `/tmp` work. After 8 MiB of output in one match (interim) further output is dropped and the bot keeps playing. Each runner's memory is also measured from outside its sandbox. See `docs/security/SECURITY_FINDINGS.md` SEC-002, 003, 020 and 021.
+
 ## What `runner_entry.py` changes (the engine package is not modified)
 
 - Imports the engine on Python 3.13+, where its unused opcode table raises `KeyError`, and calls `play()` directly because the engine's `main()` rejects every Python except 3.12.

@@ -32,6 +32,20 @@ For local HTTP only, set `BIO_WEB_DEBUG=1`; production defaults use secure sessi
 and CSRF cookies. Configure `BIO_WEB_HOSTS` and `BIO_WEB_ORIGINS` for the actual
 origin. No deployment topology, TLS or reverse-proxy policy is implied.
 
+Outside debug mode (CN-229) the signing key needs 32 characters or more, the API
+redirects HTTP to HTTPS (health and readiness are exempt) and sends HSTS and a
+`default-src 'none'` content security policy. Optional settings:
+
+| Variable | Use |
+|---|---|
+| `BIO_WEB_TRUSTED_PROXIES` | Comma-separated proxy addresses or networks. Required behind a TLS proxy: only these may supply `X-Forwarded-For` and `X-Forwarded-Proto`, and the proxy must overwrite both |
+| `BIO_WEB_SSL_REDIRECT` | `0` stops the HTTPS redirect, for a host where something else enforces HTTPS |
+| `BIO_WEB_HSTS_SECONDS` | HSTS lifetime, default 3600 |
+| `BIO_PGSSLMODE` | libpq `sslmode` for Django's connection; the `BIO_*_DSN` strings need their own |
+
+Requests above 2 MiB get 413. A team gets 20 uploads, and a user 20 dispute
+actions, in 15 minutes (interim). See [manual actions](../../docs/security/MANUAL_ACTIONS.md).
+
 Set `BIO_SOURCE_URL` to the address where users can get the **source of the
 deployed version** (AGPL-3.0 section 13). The public page and the console then
 show a “Source code” link (CN-171). It must be an `http` or `https` address

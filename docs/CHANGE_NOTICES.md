@@ -2877,3 +2877,33 @@ list behind CN-154.
   failed once in the keyboard walk of the Admin account settings page at phone
   width, a page this change does not touch. Repeating that walk and delaying
   the tournament list did not reproduce it.
+
+## CN-229 (2026-12-08): Security audit and hardening
+
+- **BIO-EPIC-08:** a source audit of the whole repository found 22 issues. Detail,
+  evidence and status are in `docs/security/`; the production verdict is NO-GO
+  until the deployment controls and manual actions there are done.
+- Fixed: bots could read the worker's environment, exhaust host memory, have a
+  lost match awarded to themselves or voided, and fill logs without limit. Smaller
+  fixes cover sign-in limits, request size, upload and dispute limits, proxy
+  addresses and HTTPS defaults.
+- Open: SEC-022 (two narrower ways to force a replay) and the Low and
+  Informational findings.
+
+For owner review, because behaviour changes:
+
+- Bots can no longer start processes, open network sockets, map shared memory,
+  write under `/dev` or resize socket buffers. Threads work.
+- After 8 MiB of output per team per match, further output is dropped and the bot
+  keeps playing. Traceback lines in match logs start with `  | `.
+- A runner's exit status and records can no longer turn its team's failure into a
+  platform failure. This includes engine memory growth while no unit is active,
+  which now forfeits that team (D-06).
+- A runner that leaves after the game has ended is not charged.
+- 20 uploads per team and 20 dispute actions per user in 15 minutes.
+- Outside debug mode the API redirects to HTTPS and refuses signing keys under 32
+  characters. A TLS proxy must be listed in `BIO_WEB_TRUSTED_PROXIES`.
+- Rounds are queued ahead of upload checks.
+
+The numbers are interim. No dependency or database migration changed, and no
+requirement status changed.

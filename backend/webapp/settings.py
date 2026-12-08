@@ -1,21 +1,28 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """PostgreSQL web application; engine workers remain separate."""
+import ipaddress
 import os
 from pathlib import Path
 from urllib.parse import urlsplit
 from django.core.exceptions import ImproperlyConfigured
+from django.utils.csp import CSP
 
 ROOT = Path(__file__).resolve().parents[2]
 DEBUG = os.environ.get('BIO_WEB_DEBUG') == '1'
 SECRET_KEY = os.environ.get('BIO_WEB_SECRET_KEY')
 if not SECRET_KEY:
     raise ImproperlyConfigured('Set BIO_WEB_SECRET_KEY to a private random value')
+if not DEBUG and len(SECRET_KEY) < 32:
+    raise ImproperlyConfigured('BIO_WEB_SECRET_KEY must be a random value of at least 32 characters')
 ALLOWED_HOSTS = os.environ.get('BIO_WEB_HOSTS', 'localhost,127.0.0.1,testserver').split(',')
 ROOT_URLCONF = 'backend.webapp.urls'
 WSGI_APPLICATION = 'backend.webapp.wsgi.application'
 INSTALLED_APPS = ['django.contrib.auth', 'django.contrib.contenttypes', 'django.contrib.sessions',
                   'rest_framework', 'backend.webapp']
 MIDDLEWARE = ['backend.webapp.api_errors.APIResponseMiddleware',
+              'backend.webapp.network.BodyLimitMiddleware',
+              'backend.webapp.network.ClientAddressMiddleware',
+              'django.middleware.csp.ContentSecurityPolicyMiddleware',
               'django.middleware.security.SecurityMiddleware', 'django.contrib.sessions.middleware.SessionMiddleware',
               'django.middleware.common.CommonMiddleware', 'django.middleware.csrf.CsrfViewMiddleware',
               'django.contrib.auth.middleware.AuthenticationMiddleware', 'django.middleware.clickjacking.XFrameOptionsMiddleware']
@@ -23,6 +30,8 @@ DATABASES = {'default': {'ENGINE': 'django.db.backends.postgresql',
     'NAME': os.environ.get('BIO_PGDATABASE', 'battle_it_out'), 'USER': os.environ.get('BIO_PGUSER', 'bio'),
     'PASSWORD': os.environ.get('BIO_PGPASSWORD', ''), 'HOST': os.environ.get('BIO_PGHOST', '127.0.0.1'),
     'PORT': os.environ.get('BIO_PGPORT', '5432'), 'CONN_MAX_AGE': 0}}
+if os.environ.get('BIO_PGSSLMODE'):   # use verify-full when the database is on another host
+    DATABASES['default']['OPTIONS'] = {'sslmode': os.environ['BIO_PGSSLMODE']}
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 USE_TZ = True
 TIME_ZONE = 'UTC'
@@ -56,6 +65,29 @@ CSRF_FAILURE_VIEW = 'backend.webapp.api_errors.csrf_failure'
 CSRF_TRUSTED_ORIGINS = os.environ.get('BIO_WEB_ORIGINS', 'http://localhost:5173,http://127.0.0.1:5173').split(',') if DEBUG else os.environ.get('BIO_WEB_ORIGINS', '').split(',') if os.environ.get('BIO_WEB_ORIGINS') else []
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = 'DENY'
+# This application serves only data, so a browser may run and load nothing from its responses.
+SECURE_CSP = {'default-src': [CSP.NONE], 'base-uri': [CSP.NONE], 'form-action': [CSP.NONE],
+              'frame-ancestors': [CSP.NONE]}
+
+
+def trusted_proxies(value):
+    """BIO_WEB_TRUSTED_PROXIES: comma-separated addresses or CIDR blocks, or `unix` for a unix socket."""
+    items = [item.strip() for item in value.split(',') if item.strip()]
+    try:
+        return tuple(item if item == 'unix' else ipaddress.ip_network(item) for item in items)
+    except ValueError as exc:
+        raise ImproperlyConfigured('BIO_WEB_TRUSTED_PROXIES must list IP addresses, CIDR blocks or unix.') from exc
+
+
+BIO_TRUSTED_PROXIES = trusted_proxies(os.environ.get('BIO_WEB_TRUSTED_PROXIES', ''))
+if BIO_TRUSTED_PROXIES:
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+# Outside debug, insist on HTTPS. A proxy that terminates TLS must be listed above, or every request
+# redirects. HSTS starts short; raise it once HTTPS is proven on the real domain.
+SECURE_SSL_REDIRECT = not DEBUG and os.environ.get('BIO_WEB_SSL_REDIRECT') != '0'
+SECURE_REDIRECT_EXEMPT = [r'^api/v1/(health|ready)/$']
+SECURE_HSTS_SECONDS = 0 if DEBUG else int(os.environ.get('BIO_WEB_HSTS_SECONDS', '3600'))
+BIO_MAX_REQUEST_BYTES = 2 * 1024 * 1024   # the largest upload any route takes is a 1 MiB roster CSV
 DATA_UPLOAD_MAX_MEMORY_SIZE = 512 * 1024
 FILE_UPLOAD_MAX_MEMORY_SIZE = 256 * 1024
 # Replace Django's default console and exception-email handlers. Its runserver

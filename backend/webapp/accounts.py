@@ -31,6 +31,7 @@ from .json_input import storable
 from . import attempts
 from . import domain as D
 from .delivery import hand_over
+from .network import source as client_source
 from .models import AccountVerification, Identity
 
 # The verification link lifetime is an interim default.
@@ -194,7 +195,7 @@ def _register(request, body, email):
 
         try:
             membership = G.claim(D.runtime().registration, tid, email, body['invitation_code'], user_id,
-                                 source=request.META.get('REMOTE_ADDR', ''), admit=admit)
+                                 source=client_source(request), admit=admit)
         except G.Invalid:
             return refusal(400, 'Check the tournament ID and the registration fields.'), None
         except G.Mismatch:

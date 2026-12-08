@@ -3707,3 +3707,17 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Checks: frontend build; 65 browser tests passed in two full runs.
 - Watch: the keyboard walk failed once on `admin /account/settings at 390px` (not reproduced in 5 repeats, a delayed
   list probe or 2 further full runs). If it recurs, keep the full log: it prints the fault list.
+
+### 2026-12-08 — BIO-EPIC-08 / CN-229: security audit and hardening
+
+- Changed: `match_runner/` (`sandbox.py`, `launcher.py`, hostile test bots), `webapp/` (`network.py` new,
+  `settings.py`, `attempts.py`, `views.py`), `work_queue/jobs.py`, a worker limits drop-in,
+  `frontend/vite.config.ts`, `.gitignore`, and eight documents in `docs/security/`.
+- Found: 22 issues. Two Critical (bots read the worker environment; a losing bot could be awarded the match)
+  and two High (host memory; a losing bot could void a match) are fixed and tested locally.
+- Checks: see `docs/security/SECURITY_TEST_RESULTS.md`.
+- Verdict: NO-GO for production until the manual actions and deployment checks are done.
+- Open: SEC-022, the Low and Informational findings, M-01 to M-13, D-01 to D-06. The corrections made after the
+  automated review were not reviewed again.
+- Owner: review the behaviour changes listed in CN-229. If a worker ever ran real bots with real credentials,
+  rotate them (M-01) and check past results (M-13).
