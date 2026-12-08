@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { ApiError, api } from "./api";
 import { AccountDeletion } from "./account-deletion";
 import { PasswordChange } from "./password-change";
+import { AuthenticatorPanel } from "./second-factor";
 import { matchPath } from "./results";
 import { organizerTournamentPath } from "./tournament-management";
 
@@ -348,6 +349,7 @@ export function AccountSettings({ participant }: { participant: boolean }) {
       {participant && (blocked ? <section className="panel"><p role="alert">{NO_ACCESS}</p></section>
         : <EmailPreference onDenied={onDenied} />)}
       <PasswordChange />
+      {!participant && <AuthenticatorPanel />}
       {participant && <AccountDeletion />}
     </>
   );

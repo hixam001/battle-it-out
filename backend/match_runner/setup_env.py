@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import subprocess
 import sys
+import tempfile
 import urllib.request
 from pathlib import Path
 
@@ -51,8 +52,14 @@ def make_env(version: str, lock: dict) -> Path:
     subprocess.run(["uv", "venv", "--quiet", "--allow-existing", "--python", version, str(venv)], check=True)
     py = str(venv / "bin" / "python")
     subprocess.run(["uv", "pip", "install", "--quiet", "--python", py, "--no-deps", str(artifact)], check=True)
-    deps = [f"{k}=={v}" for k, v in lock["dependencies"].items()]
-    subprocess.run(["uv", "pip", "install", "--quiet", "--python", py, *deps], check=True)
+    # Hash-checked, so a changed or substituted file on the index is refused (SEC-015).
+    with tempfile.NamedTemporaryFile("w", suffix=".txt") as requirements:
+        for name, pinned in lock["dependencies"].items():
+            hashes = " ".join(f"--hash=sha256:{digest}" for digest in lock["dependency_sha256"][name])
+            requirements.write(f"{name}=={pinned} {hashes}\n")
+        requirements.flush()
+        subprocess.run(["uv", "pip", "install", "--quiet", "--python", py, "--require-hashes",
+                        "-r", requirements.name], check=True)
     return venv
 
 

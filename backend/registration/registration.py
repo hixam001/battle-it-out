@@ -323,7 +323,7 @@ def _problem(entries: dict, e: dict, elsewhere: set) -> str | None:
         if o["team_key"] == e["team_key"]:
             team.append(o)
     if e["team_key"] in elsewhere:
-        return "this team key belongs to another tournament"
+        return "this team key is not available; choose another"
     if any(o["team_name"] != e["team_name"] for o in team):
         return "the team name differs from the other members of the team"
     if any(o["member_number"] == e["member_number"] for o in team):
@@ -682,14 +682,14 @@ def _blocked(state: dict, email_key: str, source: str, t: float) -> float | None
         waits.append(min(mine) + ATTEMPT_WINDOW - t)
     if len(theirs) >= MAX_FAILS_PER_SOURCE:
         waits.append(min(theirs) + ATTEMPT_WINDOW - t)
-    if len(state["attempts"]) >= MAX_ATTEMPT_RECORDS:      # fail closed, for at most one window
-        waits.append(min(a["at"] for a in state["attempts"]) + ATTEMPT_WINDOW - t)
     return max(waits) if waits else None
 
 
 def _failed(state: dict, email_key: str, source: str, t: float) -> None:
-    if len(state["attempts"]) < MAX_ATTEMPT_RECORDS:
-        state["attempts"].append({"at": t, "email": email_key, "source": source})
+    # A full list forgets its oldest failures. Refusing everybody instead would let a flood close registration
+    # for all (SEC-011); the codes are 100-bit random, so the limiter is not what protects them.
+    state["attempts"].append({"at": t, "email": email_key, "source": source})
+    del state["attempts"][:-MAX_ATTEMPT_RECORDS]
 
 
 def _user(value) -> str:

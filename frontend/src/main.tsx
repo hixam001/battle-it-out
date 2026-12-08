@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { api, listAll, setCsrfToken } from "./api";
+import { api, ApiError, listAll, setCsrfToken } from "./api";
 import { AccountSettings, DisputeNotices, Inbox, StaffNotices, TournamentNotices } from "./notifications";
 import { Submissions, Team } from "./participant";
 import { BracketResults, MatchResult, Replay } from "./results";
@@ -19,11 +19,12 @@ import { MatchLogs } from "./match-logs";
 import { Register, ResendVerification, ResetPassword, VerifyEmail } from "./account";
 import { Mark } from "./mark";
 import { AccountRoles } from "./account-roles";
+import { AuthenticatorSetup } from "./second-factor";
 import { Arena, BoardTextView } from "./arena";
 import type { Board } from "./arena";
 import "./style.css";
 
-type User = { id: number; username: string; admin: boolean };
+type User = { id: number; username: string; admin: boolean; second_factor?: "setup" | "verify" };
 type Cup = {
   id: string;
   name: string;
@@ -405,6 +406,30 @@ function App() {
         back={() => { location.href = "/"; }}
       />
     );
+  if (user.second_factor)
+    return (
+      <main className="login-shell">
+        <div className="login-card">
+          <Mark />
+          <h1>One more step.</h1>
+          {user.second_factor === "setup" ? (
+            <>
+              <p>Admin and Organizer accounts sign in with a password and a code from an authenticator app.</p>
+              <AuthenticatorSetup done={() => setUser({ ...user, second_factor: undefined })} />
+            </>
+          ) : <p>Sign out, then sign in again with your authenticator code.</p>}
+          <button className="text-button" type="button" onClick={async () => {
+            try {
+              await api("/auth/logout/", { method: "POST" });
+              setUser(null);
+            } catch (e) {
+              setError((e as Error).message);
+            }
+          }}>Sign out</button>
+          {error && <p className="error" role="alert">{error}</p>}
+        </div>
+      </main>
+    );
   return (
     <>
       {error && (
@@ -436,6 +461,8 @@ function App() {
 function Login({ done, back }: { done: (u: User) => void; back: () => void }) {
   const [name, setName] = useState(""),
     [password, setPassword] = useState(""),
+    [code, setCode] = useState(""),
+    [askCode, setAskCode] = useState(false),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   return (
@@ -462,12 +489,18 @@ function Login({ done, back }: { done: (u: User) => void; back: () => void }) {
               setCsrfToken(session.csrf);
               const data = await api("/auth/login/", {
                 method: "POST",
-                body: JSON.stringify({ username: name, password }),
+                body: JSON.stringify({ username: name, password, ...(askCode && code ? { code } : {}) }),
               });
               setCsrfToken(data.csrf);
               done(data.user);
             } catch (e) {
-              setError((e as Error).message);
+              if (e instanceof ApiError && e.code === "SECOND_FACTOR_REQUIRED") {
+                setAskCode(true);
+                setError(askCode ? e.message : "");
+                setCode("");
+              } else {
+                setError((e as Error).message);
+              }
             } finally {
               setBusy(false);
             }
@@ -492,6 +525,19 @@ function Login({ done, back }: { done: (u: User) => void; back: () => void }) {
               onChange={(e) => setPassword(e.target.value)}
             />
           </label>
+          {askCode && (
+            <label>
+              Authenticator or backup code
+              <input
+                autoComplete="one-time-code"
+                autoFocus
+                required
+                maxLength={16}
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+              />
+            </label>
+          )}
           {error && (
             <p className="error" role="alert">
               {error}

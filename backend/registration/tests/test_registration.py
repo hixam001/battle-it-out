@@ -193,7 +193,7 @@ class Import(Base):
         self.tournament("t2")
         self.imp([row("a@uni.edu", role="captain")])
         out = G.import_roster(self.reg, ADMIN, "t2", [row("z@uni.edu", role="captain")], now=self.clock)
-        self.assertEqual(out["rejected"][0]["reason"], "this team key belongs to another tournament")
+        self.assertEqual(out["rejected"][0]["reason"], "this team key is not available; choose another")
 
     def test_whole_file_problems_raise(self):
         self.tournament()
@@ -650,7 +650,7 @@ class Limiter(Base):
             self.claim("bob@uni.edu", "AAAAA-AAAAA-AAAAA-AAAAA")
         self.assertEqual(len(self.state()["attempts"]), 1)
 
-    def test_a_full_attempt_list_fails_closed_for_one_window_only(self):
+    def test_a_flood_of_failures_does_not_close_registration_for_others(self):
         codes = self.ready()
         old = G.MAX_ATTEMPT_RECORDS
         G.MAX_ATTEMPT_RECORDS = 3
@@ -658,9 +658,9 @@ class Limiter(Base):
         for i in range(3):
             with self.assertRaises(G.Mismatch):
                 self.claim(f"x{i}@uni.edu", "AAAAA-AAAAA-AAAAA-AAAAA", source=f"s{i}")
-        with self.assertRaises(G.RateLimited):
-            self.claim("cap@uni.edu", codes["cap@uni.edu"])
-        self.clock.t += G.ATTEMPT_WINDOW + 1
+        with self.assertRaises(G.Mismatch):
+            self.claim("x3@uni.edu", "AAAAA-AAAAA-AAAAA-AAAAA", source="s3")
+        self.assertEqual(len(self.state()["attempts"]), 3)      # the oldest was forgotten
         self.claim("cap@uni.edu", codes["cap@uni.edu"])
 
     def test_a_right_pair_is_never_counted(self):
@@ -977,7 +977,7 @@ class AccountRemoval(Base):
         self.remove("u3")
         self.tournament("t2")
         refused = self.imp([row("new@uni.edu", "beta", "Beta", 1, "captain")], tid="t2")
-        self.assertIn("another tournament", refused["rejected"][0]["reason"])
+        self.assertIn("not available", refused["rejected"][0]["reason"])
         self.status(T.DRAFT)
         self.assertEqual(self.imp([row("back@uni.edu", "beta", "Beta", 1, "captain")])["created"], 1)
         self.assertEqual(G.report(self.reg, ADMIN, "t1", now=self.clock)["inactive_teams"], [])

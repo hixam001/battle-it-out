@@ -23,5 +23,15 @@
     "RestrictedPython": "8.1",
     "flatbuffers": "24.3.25"
   },
+  "dependency_sha256": {
+    "RestrictedPython": [
+      "4769449c6cdb10f2071649ba386902befff0eff2a8fd6217989fa7b16aeae926",
+      "4a69304aceacf6bee74bdf153c728221d4e3109b39acbfe00b3494927080d898"
+    ],
+    "flatbuffers": [
+      "8dbdec58f935f3765e4f7f3cf635ac3a77f83568138d6a2311f524ec96364812",
+      "de2ec5b203f21441716617f38443e0a8ebf3d25bf0d9c0bb0ce68fa00ad546a4"
+    ]
+  },
   "crossplay_port": 27185
 }

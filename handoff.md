@@ -3722,6 +3722,15 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Owner: review the behaviour changes listed in CN-229. If a worker ever ran real bots with real credentials,
   rotate them (M-01) and check past results (M-13).
 
+### 2026-12-08 — BIO-406 / CN-230: staff authenticator and open audit findings
+
+- Merged PR #242 on the owner's approval.
+- Changed: `webapp/` (`second_factor.py`, `second_factor_api.py`, `attempts.py`, `views.py`, `deletion.py`,
+  `delivery.py`, migration `0022`, `reset_second_factor`), `match_runner/` (thinking-time budget, hash-checked
+  dependencies), `registration`, `frontend/` (authenticator screens, self-hosted fonts), docs.
+- Owner decisions: staff authenticator approved; the 600 s thinking budget is interim and needs confirmation.
+- Open: SEC-016, SEC-019, engine-crash part of SEC-022, firewall for SEC-004, manual actions. Verdict NO-GO.
+
 ### 2026-12-08 — BIO-501 / CN-231: registration form import and one-step registration
 
 - Changed: `registration/spreadsheet.py` (new, `.xlsx`/`.csv` reader and import plan), `registration.reissue_codes`,
@@ -3733,5 +3742,7 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Decisions (owner): one form response per team; the organizer mails a downloaded sheet; the code proves the email.
 - Risk: whoever holds a code and its address can register it, staff with the sheet included (see CN-231).
 - Open: no email sender, no removal of withdrawn people, not yet tried with the event's own form.
-- Merge order: PR #243 (BIO-406) was open at the time; merge it first, then update this branch.
+- The owner merged PR #243 (BIO-406); `main` was then merged into this branch. On the merged code: web 362
+  (1 skipped), PostgreSQL library suite 658, matrix 902 on each Python, integration 902 and engine acceptance 1 all
+  passed. The browser suite was left to CI because the owner's app was using its ports.
 - Also: personal run scripts are on the `dev` branch only. Never merge `dev` into `main`.

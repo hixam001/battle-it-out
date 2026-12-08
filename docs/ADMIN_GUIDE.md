@@ -278,3 +278,12 @@ Highest impact first: Python patch version and OS matrix (DEC-03, tested: 3.15.2
 ## 10. Quick reference: Admin screens (planned)
 
 `/admin` global status and incidents · `/admin/approvals` approval queue · `/admin/tournaments/{id}` deadline extensions and locked-setting overrides · `/admin/invitations` revoke and replace invitation codes · `/admin/audit` global audit log. Team restore, permanent deletion, and user/role assignment appear in the navigation map but have no route in the inventory yet.
+
+## Signing in with an authenticator app
+
+Admin and Organizer accounts need a code from an authenticator app such as Google
+Authenticator. At your first sign-in the site asks you to set it up: enter your
+password, type the shown key into the app, then enter the six-digit code. Save the
+ten backup codes somewhere safe; each works once if you lose your phone. You can
+replace the authenticator under account settings. With no phone and no codes, ask
+the operator to reset it.

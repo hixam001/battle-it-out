@@ -43,6 +43,12 @@ redirects HTTP to HTTPS (health and readiness are exempt) and sends HSTS and a
 | `BIO_WEB_HSTS_SECONDS` | HSTS lifetime, default 3600 |
 | `BIO_PGSSLMODE` | libpq `sslmode` for Django's connection; the `BIO_*_DSN` strings need their own |
 
+Admin and Organizer accounts must set up an authenticator app at their next
+sign-in and then give its code each time; their sessions end after 12 hours.
+`BIO_WEB_STAFF_SECOND_FACTOR=0` removes the requirement (it is already off with
+`BIO_WEB_DEBUG=1`; set `1` to try it locally). `manage.py reset_second_factor
+<username>` removes a lost authenticator. See CN-230.
+
 Requests above 2 MiB get 413. A team gets 20 uploads, and a user 20 dispute
 actions, in 15 minutes (interim). See [manual actions](../../docs/security/MANUAL_ACTIONS.md).
 

@@ -26,7 +26,7 @@ from backend.match_runner.tests import escape_probe as E
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
 EXAMPLE_BOT = L.DEFAULT_SCAFFOLD / "src" / "examplefuncsplayer_py"
-GOOD = {"turn_wall_seconds": 1, "init_wall_seconds": 2, "memory_rss_mb": 512, "address_space_mb": 4096,
+GOOD = {"team_thinking_seconds": 600, "turn_wall_seconds": 1, "init_wall_seconds": 2, "memory_rss_mb": 512, "address_space_mb": 4096,
         "cpu_seconds": 900, "open_files": 256, "output_bytes": 1 << 24, "max_tasks": 512}
 
 

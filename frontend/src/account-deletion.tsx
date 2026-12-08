@@ -24,6 +24,7 @@ function explain(request: Deletion) {
 export function AccountDeletion() {
   const [request, setRequest] = useState<Deletion>();
   const [confirmed, setConfirmed] = useState(false);
+  const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -46,10 +47,11 @@ export function AccountDeletion() {
     setMessage("");
     try {
       const result = await api<Deletion>(PATH, {
-        method, body: method === "POST" ? JSON.stringify({ confirm: true }) : undefined,
+        method, body: method === "POST" ? JSON.stringify({ confirm: true, password }) : undefined,
       });
       setRequest(result.status === "cancelled" ? { status: "none" } : result);
       setConfirmed(false);
+      setPassword("");
       setMessage(done);
     } catch (error) {
       setError((error as Error).message);
@@ -77,7 +79,11 @@ export function AccountDeletion() {
               onChange={(event) => setConfirmed(event.target.checked)} />
             I want to delete my account
           </label>
-          <button className="primary" disabled={busy || !confirmed}>{busy ? "Saving…" : "Request deletion"}</button>
+          <label>Password to confirm deletion
+            <input type="password" required maxLength={256} autoComplete="current-password" value={password}
+              disabled={busy} onChange={(event) => setPassword(event.target.value)} />
+          </label>
+          <button className="primary" disabled={busy || !confirmed || !password}>{busy ? "Saving…" : "Request deletion"}</button>
         </form>
       ) : (
         <>
