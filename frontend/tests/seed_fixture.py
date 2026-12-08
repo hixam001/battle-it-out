@@ -208,6 +208,8 @@ def main():
             get_user_model().objects.create_user('password-fixture', password='test-fixture-passphrase')
             relief = get_user_model().objects.create_user('relief-organizer', password='test-fixture-passphrase')
             Identity.objects.create(user=relief, role='organizer')
+            coded = get_user_model().objects.create_user('authenticator-fixture', password='test-fixture-passphrase')
+            Identity.objects.create(user=coded, role='organizer')
             fixture.make_cup('zz-team-archive', fixture.now - 3600, fixture.now - 1800)
             fixture.register('zz-team-archive', [('a', 'retiring-team')])
             with fixture.rt.tournaments.store.transaction() as data:

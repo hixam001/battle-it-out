@@ -79,11 +79,11 @@ a `[server:error]` line straight after an `ERROR:` line, is the signature of a f
 
 | ID | Action | Finding |
 |---|---|---|
-| M-07 | Measure limits on the target host and approve them (DEC-04). The sandbox limits, the 6 GiB worker ceiling, the 8 MiB output budget, 20 uploads and 20 dispute actions per 15 minutes are all interim. | SEC-002, 003, 007 |
-| M-08 | Decide whether staff and administrator accounts need a second factor, and how long sessions last. | SEC-012 |
-| M-09 | When an email provider is chosen, send mail from a queue, not inside the request. | SEC-010 |
+| M-07 | Measure limits on the target host and approve them (DEC-04). The sandbox limits, the 600-second thinking budget, the 6 GiB worker ceiling, the 8 MiB output budget, 20 uploads and 20 dispute actions per 15 minutes are all interim. | SEC-002, 003, 007, 022 |
+| M-08 | Have every Admin and Organizer set up an authenticator app before the event and keep the backup codes. A lost phone with no codes: check who is asking, then `manage.py reset_second_factor <username>`. | SEC-012 |
+| M-09 | When an email provider is chosen, check that a failed or lost message can be asked for again. | SEC-010 |
 | M-10 | Set up monitoring and alerts: repeated 429s and 401s, worker OOM kills, `platform_failure` of kind `engine_client_not_ours`, disk use of `BIO_DATA_DIR`. | all |
-| M-11 | Add dependency scanning (`npm audit`, an OSV query) to CI. Changing workflow files needs a token with the `workflow` scope. | SEC-015, 016 |
+| M-11 | Add dependency scanning (`npm audit`, an OSV query) to CI. Changing workflow files needs a token with the `workflow` scope. | SEC-016 |
 | M-12 | Confirm branch protection and secret scanning on the GitHub repository. Not visible from the code. | — |
 
 ## Owner decisions
@@ -91,8 +91,8 @@ a `[server:error]` line straight after an `ERROR:` line, is the signature of a f
 | ID | Decision | Recommendation |
 |---|---|---|
 | D-01 | RestrictedPython 8.1 has two published sandbox escapes. The engine package pins that exact version. | Leave it. Bot code already escapes the engine's restrictions without them, so upgrading changes nothing an attacker can do. Revisit with the next engine release. |
-| D-02 | The site loads fonts from Google, which sees visitor IP addresses. | Self-host the fonts if the privacy notice does not cover it. |
+| D-02 | Done (CN-230): the site serves its own fonts. | — |
 | D-03 | A bot that reaches the output budget keeps playing with its output dropped, rather than forfeiting. | Keep, and publish the budget in the competition rules. |
 | D-04 | Bots can no longer start processes, open network sockets or map shared memory. | Publish this in the competition rules. Threads still work. |
-| D-05 | A slow bot can run a match into the 30-minute timeout, which charges nobody (SEC-022). | Add a total thinking-time budget per team per match, and forfeit a team that spends it. |
+| D-05 | Done (CN-230): each team has a thinking-time budget per match, interim 600 seconds, and forfeits past it. | Confirm the number and publish it in the competition rules. |
 | D-06 | Engine memory growth in a runner while no unit is active now forfeits that team; before, it charged nobody (SEC-021). | Keep: the runner holds one team's bot only, and the old rule let that bot void a match. |

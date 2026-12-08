@@ -2907,3 +2907,25 @@ For owner review, because behaviour changes:
 
 The numbers are interim. No dependency or database migration changed, and no
 requirement status changed.
+
+## CN-230 (2026-12-08): Staff authenticator codes and the open audit findings
+
+- **BIO-406:** Admin and Organizer accounts sign in with a password and an
+  authenticator code (RFC 6238), with ten backup codes. The owner approved this on
+  2026-12-08. Required outside debug; participants are unaffected. Staff sessions
+  end after 12 hours.
+- The owner asked for the remaining findings to be fixed: account email is sent
+  after the response, a browser that has signed in before has its own attempt
+  limit, the readiness answer is reused for five seconds, an account deletion
+  request needs the password, Python dependencies are hash-checked, fonts are
+  served by the site, and the team key refusal no longer names another tournament.
+- Each team now has a total thinking time per match (`team_thinking_seconds`,
+  interim 600). Going over is a limit breach: that team loses.
+
+For owner review:
+
+- The 600-second budget is a competition rule and is not benchmarked.
+- A new database migration (`0022_second_factor`) must be applied.
+- The deletion request body is now `{"confirm": true, "password": "..."}`.
+- Still open: SEC-016, SEC-019, the engine-crash part of SEC-022 (kept by
+  CN-154), and the firewall for SEC-004. The verdict stays NO-GO.

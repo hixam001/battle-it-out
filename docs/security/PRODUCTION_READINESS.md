@@ -17,7 +17,7 @@ Local development and rehearsal with dummy data are not affected by this verdict
 | Tests and builds pass | Met with one exception | see [SECURITY_TEST_RESULTS.md](SECURITY_TEST_RESULTS.md); CI passes; one accessibility browser test fails on the development machine, with and without this change |
 | Deployment controls verified | **Not met** | no host, proxy, TLS certificate, database server or backup destination |
 | Mandatory manual actions done | **Not met** | M-01 to M-06 and M-13 in [MANUAL_ACTIONS.md](MANUAL_ACTIONS.md) |
-| Remaining risks accepted by the owner | **Not met** | SEC-022 and the open Low and Informational findings; decisions D-01 to D-06 |
+| Remaining risks accepted by the owner | **Not met** | SEC-004 until a firewall exists, SEC-016, SEC-019; decisions D-01, D-03, D-04, D-06 |
 
 ## What would change the verdict
 
@@ -27,10 +27,10 @@ Local development and rehearsal with dummy data are not affected by this verdict
 3. Have a person test the bot sandbox on that kernel (M-04), including the corrections made after the
    automated review, which nobody has reviewed.
 4. If any earlier deployment ran real bots, do M-01 and M-13.
-5. Decide D-05 (SEC-022) and accept or schedule the open findings.
+5. Set up an authenticator for every staff account, and accept the open findings.
 
 With 1 to 4 done and no new Critical or High finding, the verdict could become CONDITIONAL GO, with
-SEC-022 and the Low findings accepted in writing.
+the remaining findings accepted in writing.
 
 ## Outside this audit
 

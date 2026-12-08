@@ -71,7 +71,7 @@ test.beforeEach(async ({ page }) => {
 // The fallback fonts are wider than the condensed headline face, so layout must not depend on the download.
 test("public screens reflow when the web fonts cannot be loaded", async ({ page }) => {
   let blocked = 0;
-  await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (route) => {
+  await page.route(/\.woff2?(\?.*)?$/, (route) => {
     blocked += 1;
     return route.abort();
   });
@@ -210,6 +210,7 @@ test("assignment, team deletion and account deletion states pass the automated c
   await expect(request).toBeVisible();
   await scan(page, "account settings");
   await page.getByRole("checkbox", { name: "I want to delete my account" }).check();
+  await page.getByLabel("Password to confirm deletion").fill("test-fixture-passphrase");
   await request.click();
   const cancel = page.getByRole("button", { name: "Cancel deletion request" });
   await expect(cancel).toBeVisible();

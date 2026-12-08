@@ -184,7 +184,7 @@ class HostileMatches(unittest.TestCase):
         cls.tmp = tempfile.TemporaryDirectory()
         cls.bots = Path(cls.tmp.name) / "bots"
         shutil.copytree(EXAMPLE_BOT, cls.bots / "examplefuncsplayer_py")
-        for name in ("forge_result_py", "exit71_py", "selfreport_py", "memhide_py", "chatty_py"):
+        for name in ("forge_result_py", "exit71_py", "selfreport_py", "memhide_py", "chatty_py", "slow_py"):
             shutil.copytree(HERE / "bots" / name, cls.bots / name)
         cls.py = L.resolve_python(None, None, L.load_lock())
 
@@ -214,6 +214,17 @@ class HostileMatches(unittest.TestCase):
         r = self.match("examplefuncsplayer_py", "memhide_py", cgroup=False)
         self.assertEqual((r["classification"], r.get("loser"), r["violation"]["kind"]),
                          ("bot_violation", "B", "memory"), r)
+
+    def test_a_slow_bot_loses_instead_of_running_the_match_into_the_timeout(self):
+        profile = json.loads(L.DEFAULT_LIMITS.read_text())
+        profile["limits"]["team_thinking_seconds"] = 3
+        with tempfile.TemporaryDirectory() as d:
+            limits = Path(d) / "limits.json"
+            limits.write_text(json.dumps(profile))
+            r = self.match("examplefuncsplayer_py", "slow_py", limits_path=limits)
+        self.assertEqual((r["classification"], r.get("loser"), r["violation"]["kind"]),
+                         ("bot_violation", "B", "thinking_time"), r)
+        self.assertLess(r["router"]["thinking_seconds"]["A"], 3)
 
     def test_an_honest_bot_over_the_output_budget_plays_the_same_game(self):
         full = self.match("chatty_py", "examplefuncsplayer_py")

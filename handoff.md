@@ -3721,3 +3721,12 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   automated review were not reviewed again.
 - Owner: review the behaviour changes listed in CN-229. If a worker ever ran real bots with real credentials,
   rotate them (M-01) and check past results (M-13).
+
+### 2026-12-08 — BIO-406 / CN-230: staff authenticator and open audit findings
+
+- Merged PR #242 on the owner's approval.
+- Changed: `webapp/` (`second_factor.py`, `second_factor_api.py`, `attempts.py`, `views.py`, `deletion.py`,
+  `delivery.py`, migration `0022`, `reset_second_factor`), `match_runner/` (thinking-time budget, hash-checked
+  dependencies), `registration`, `frontend/` (authenticator screens, self-hosted fonts), docs.
+- Owner decisions: staff authenticator approved; the 600 s thinking budget is interim and needs confirmation.
+- Open: SEC-016, SEC-019, engine-crash part of SEC-022, firewall for SEC-004, manual actions. Verdict NO-GO.

@@ -18,6 +18,7 @@ from . import assignments
 from . import accounts
 from . import deletion
 from . import roles
+from . import second_factor_api
 from . import tournament_deletion
 from . import staff_notifications
 urlpatterns = [
@@ -32,6 +33,8 @@ urlpatterns = [
     path('api/v1/auth/password-reset/confirm/', recovery.confirm_reset),
     path('api/v1/me/', V.profile),
     path('api/v1/me/password/', recovery.change_password),
+    path('api/v1/me/second-factor/', second_factor_api.status),
+    path('api/v1/me/second-factor/confirm/', second_factor_api.confirm),
     path('api/v1/roles/', roles.roles),
     path('api/v1/users/', roles.users),
     path('api/v1/users/<str:user_id>/', roles.user_detail),
