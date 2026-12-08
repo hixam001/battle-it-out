@@ -5,6 +5,7 @@ import { gunzipSync } from "node:zlib";
 import { execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import { boardChanges } from "../src/board-changes";
 
 type UseSession = (page: Page, username: string) => Promise<void>;
 type Cookies = Awaited<ReturnType<BrowserContext["cookies"]>>;
@@ -810,6 +811,35 @@ test("the match room rechecks access after returning to a hidden tab", async ({ 
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
+test("board changes name movement, damage, arrivals and totals, kings first", () => {
+  const rat = { id: 5, x: 1, y: 1, team: 2, kind: 1, health: 100, cheese: 0, dir: 1 };
+  const before = {
+    width: 9, height: 9, round: 3, delayed: false, finished: false, walls: [], dirt: [], cheese: [{ x: 0, y: 0 }],
+    teams: [{ team: 2, alive_kings: 1, alive_rats: 1, cheese_reserve: 50, cheese_transferred: 0, cat_damage: 0 }],
+    robots: [rat, { ...rat, id: 9, team: 1, kind: 2, health: 500 }],
+  };
+  const after = {
+    ...before, round: 4, cheese: [], dirt: [1, 2, 3, 4, 5].map((x) => ({ x, y: 8 })),
+    traps: [{ x: 3, y: 3, team: 1 as const, kind: 1 as const }],
+    teams: [{ ...before.teams[0], alive_rats: 2, cheese_reserve: 40 }],
+    robots: [
+      { ...rat, x: 2, health: 90, cheese: 5, dir: 3 },
+      { ...rat, id: 9, team: 1, kind: 2, health: 450 },
+      { ...rat, id: 11, x: 7, y: 7 },
+    ],
+  };
+  expect(boardChanges(before, after, ["Alpha", "Beta"])).toEqual([
+    "Beta: rats 1 to 2, cheese in reserve 50 to 40.",
+    "Rat 11 (Beta) appeared at (7, 7).",
+    "Rat king 9 (Alpha): health 500 to 450.",
+    "Rat 5 (Beta): moved from (1, 1) to (2, 1), health 100 to 90, cheese carried 0 to 5.",
+    "Cat trap (Alpha) was placed at (3, 3).",
+    "Dirt appeared at 5 tiles.",
+    "Cheese disappeared at (0, 0).",
+  ]);
+  expect(boardChanges(after, after, ["Alpha", "Beta"])).toEqual([]);
+});
+
 test("the match room offers a stable board text snapshot by keyboard", async ({ page, useSession }) => {
   await useSession(page, "captain-a");
   await page.setViewportSize({ width: 390, height: 844 });
@@ -880,8 +910,19 @@ test("the match room offers a stable board text snapshot by keyboard", async ({ 
   await inspect.press("Enter");
   await expect(contents).toHaveText(`Tile (2, 4) contains rat trap (${teamA}), cat trap (${teamB}).`);
 
+  const changes = page.getByRole("list", { name: "Changes since the last snapshot" });
+  await expect(page.getByText("Update the snapshot after play moves on to read what changed.")).toBeVisible();
+  await expect(changes).toHaveCount(0);
   await update.press("Enter");
   await expect(page.getByText("Snapshot of engine round 12.")).toBeVisible();
+  await expect(page.getByText("4 changes from round 8 to round 12.")).toBeVisible();
+  await expect(changes.getByRole("listitem")).toHaveText([
+    `Rat king 17 (${teamA}) is no longer on the board; last seen at (1, 5).`,
+    "Cat 42 (neutral) is no longer on the board; last seen at (3, 0).",
+    `Rat trap (${teamA}) is gone at (2, 4).`,
+    `Cat trap (${teamB}) is gone at (2, 4).`,
+  ]);
+  await expect(update).toBeFocused();
   await expect(page.getByText("No robots on the board.")).toBeVisible();
   await expect(table).toHaveCount(0);
   await expect(contents).toHaveText("Tile (2, 4) contains open ground.");

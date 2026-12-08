@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { boardChanges, MAX_CHANGES } from "./board-changes";
 
 export type Bot = {
   id: number;
@@ -275,20 +276,39 @@ function BoardTileInspector({ board, teamNames }: { board: Board; teamNames: [st
   );
 }
 
+function BoardChanges({ before, after, teamNames }: { before: Board; after: Board; teamNames: [string, string] }) {
+  const changes = boardChanges(before, after, teamNames);
+  const hidden = changes.length - MAX_CHANGES;
+  const span = `from round ${before.round} to round ${after.round}`;
+  if (changes.length === 0) return <p>No changes {span}.</p>;
+  return (
+    <>
+      <p>{changes.length === 1 ? "1 change" : `${changes.length} changes`} {span}.</p>
+      <ul aria-label="Changes since the last snapshot">
+        {changes.slice(0, MAX_CHANGES).map((change, index) => <li key={index}>{change}</li>)}
+      </ul>
+      {hidden > 0 && <p>{hidden} further changes are not listed. The table below has current positions.</p>}
+    </>
+  );
+}
+
 export function BoardTextView({ board, teamNames }: { board: Board; teamNames: [string, string] }) {
-  const [snapshot, setSnapshot] = useState<Board | null>(null);
+  const [[snapshot, previous], setSnapshots] = useState<[Board | null, Board | null]>([null, null]);
   return (
     <details
       className="panel validation-details live-board-text"
-      onToggle={(event) => setSnapshot(event.currentTarget.open ? board : null)}
+      onToggle={(event) => setSnapshots([event.currentTarget.open ? board : null, null])}
     >
       <summary>Read board as text</summary>
       {snapshot && (
         <>
           <p role="status">Snapshot of engine round {snapshot.round}.</p>
-          <button className="small-button" onClick={() => setSnapshot(board)}>
+          <button className="small-button" onClick={() => setSnapshots([board, snapshot])}>
             Update snapshot
           </button>
+          {previous && previous.round !== snapshot.round
+            ? <BoardChanges before={previous} after={snapshot} teamNames={teamNames} />
+            : <p className="muted">Update the snapshot after play moves on to read what changed.</p>}
           <p>
             {snapshot.width} columns by {snapshot.height} rows. Coordinates start
             at (0, 0) in the lower-left corner.

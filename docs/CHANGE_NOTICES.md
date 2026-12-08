@@ -2728,3 +2728,17 @@ list behind CN-154.
 - No leak was found and no product code changed. The fixture has no stored
   replay or attempt log, so those streams stay covered by their own suites.
   This is not the independent review. Coverage is unchanged.
+
+## CN-218 — Say what changed between board snapshots (2026-12-08)
+
+- **BIO-710 / BIO-NFR-12 / BIO-REQ-20:** the text view of the live and replay
+  boards showed one moment. **Update snapshot** now also lists, in sentences,
+  what differs from the snapshot read before it.
+- **D1:** the account is on demand and compares the two snapshots the reader
+  chose. Announcing every live round would flood a screen reader.
+- Order: team totals, robots that left, robots that arrived, changed robots
+  with rat kings first, traps and tiles. The list stops at 60 entries and says
+  how many were left out.
+- The frontend build and five board browser cases passed. A round-by-round
+  event account and formal accessibility acceptance remain open. Coverage is
+  unchanged.
