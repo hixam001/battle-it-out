@@ -88,7 +88,7 @@ def sandbox_starts(py: Path) -> bool:
         try:
             command = sandbox.build_probe_command(py, "pass", fd)
             return subprocess.run(command, pass_fds=(fd,), timeout=30, stdout=subprocess.DEVNULL,
-                                  stderr=subprocess.DEVNULL).returncode == 0
+                                  stderr=subprocess.DEVNULL, env=sandbox.runner_env()).returncode == 0
         finally:
             os.close(fd)
     except (sandbox.SandboxUnavailable, OSError, subprocess.TimeoutExpired):

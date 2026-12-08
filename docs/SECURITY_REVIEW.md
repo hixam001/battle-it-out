@@ -5,6 +5,10 @@
 - **Method:** reading the source and the installed engine package (`battlecode26` 1.2.2 from release 1.2.6), then confirming each suspicion with a hostile test bot in a real sandboxed match on this machine (Linux x86_64, bubblewrap, Python 3.15.2). Nothing outside this machine was touched. Guidance-mode review with the repository's `security-audit` skill; the skill's full six-phase workflow with report files was **not** run.
 - **Not independent.** The reviewer is the same assistant that wrote most of this code. Treat this as a self-review that found real defects, not as the independent review the plan calls for (handoff step 1(a) stays open for a human or third party).
 
+**Later audit (2026-12-08):** a whole-repository audit and an independent automated review found
+further defects in this component, two of them able to change or void a result. See
+[security/SECURITY_FINDINGS.md](security/SECURITY_FINDINGS.md) (CN-229).
+
 ## Summary
 
 | ID | Finding | Severity | Status |

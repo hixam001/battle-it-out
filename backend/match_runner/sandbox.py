@@ -10,9 +10,12 @@ What each sandboxed process gets:
   * a read-only file system holding only what Python needs: /usr, the interpreter, the venv, this
     directory, and **its own team's bot folder** (read-only). No home directory, no /etc, no
     repository, and not the other team's code (they are different processes now);
-  * a private /tmp (memory-backed, size capped) and nothing else writable;
+  * a private /tmp (memory-backed, size capped) and nothing else writable (/dev is read-only too, and
+    /dev/zero is hidden);
   * a seccomp filter (`seccomp_program`) that denies kernel-attack-surface system calls
-    (ptrace, mount, bpf, io_uring, keyctl, userfaultfd, namespace creation, kexec, module loading...);
+    (ptrace, mount, bpf, io_uring, keyctl, userfaultfd, namespace creation, kexec, module loading...),
+    new processes (threads only), memory that no process-level limit counts (memfd, SysV IPC, shared
+    anonymous mappings, enlarged socket buffers) and every socket family but unix;
   * optionally kernel cgroup limits (memory, tasks) via a transient `systemd-run --user --scope`;
   * one unix socket to the router. The router is the only way out.
 
@@ -35,6 +38,8 @@ import time
 from pathlib import Path
 
 BWRAP = "bwrap"
+SAFE_PATH = "/usr/local/bin:/usr/bin:/bin"
+_USER_MANAGER_ENV = ("XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS")  # what `systemd-run --user` needs
 TMP_SIZE_BYTES = 64 << 20
 MAX_FRAME_BYTES = 8 << 20  # a runner-side frame larger than this ends the match connection
 CONTINUATION = "  | "      # starts every line after the first of any text a runner sends (BIO-206, CN-007)
@@ -42,6 +47,18 @@ CONTINUATION = "  | "      # starts every line after the first of any text a run
 # RC_GET_NUMBER_CAT_TRAPS = 107. The Java server crashes on any other number, which would be reported as
 # a platform failure (SR-03, CN-008), so the router refuses them. A test compares this with the installed engine.
 MIN_METHOD, MAX_METHOD = 1, 107
+# Output a bot makes the engine print or store (SEC-003): log lines, tracebacks, debug drawings and
+# timeline markers end up in the server log and the replay, which nothing else bounds. INTERIM values.
+LOG, THROW_GAME_ACTION_EXCEPTION, THROW_EXCEPTION, GET_ROUND_NUM = 10, 11, 12, 13
+DISTANCE_SQUARED_TO = 2               # a pure query the engine also answers while a unit starts up
+PICK_UP_CHEESE_AMOUNT = 81            # with no positive amount it only adds replay records, with no cooldown
+NO_EFFECT_COST = 1024                 # what such a call costs the budget
+OUTPUT_ONLY_METHODS = {LOG, 100, 101, 102, 103}   # LOG, indicator string/dot/line, timeline marker
+EXCEPTION_METHODS = {THROW_GAME_ACTION_EXCEPTION, THROW_EXCEPTION}
+MAX_TEXT_CHARS = 8192                 # one string in one frame
+TEXT_BUDGET_BYTES = 8 << 20           # per team per match, counted as forwarded frame bytes
+MAX_EXCEPTIONS_PAST_BUDGET = 500_000  # exception reports still change the game, so they cannot be dropped
+TRUNCATED = " [truncated: bot output limit]"
 
 
 class SandboxUnavailable(Exception):
@@ -75,9 +92,18 @@ DENIED_SYSCALLS = {
     "kexec_file_load": 320, "bpf": 321, "userfaultfd": 323, "open_by_handle_at": 304,
     "io_uring_setup": 425, "io_uring_enter": 426, "io_uring_register": 427, "open_tree": 428,
     "move_mount": 429, "fsopen": 430, "fsconfig": 431, "fsmount": 432, "fspick": 433, "mount_setattr": 442,
+    # SEC-002: the memory watchdog measures the runner process only, so nothing may hold memory outside
+    # it: no child processes (`clone` is filtered below) and no anonymous files or SysV IPC objects.
+    "fork": 57, "vfork": 58, "memfd_create": 319, "memfd_secret": 447, "shmget": 29, "semget": 64,
+    "msgget": 68,
 }
 SYS_CLONE, SYS_CLONE3 = 56, 435
+SYS_MMAP, SYS_SOCKET, SYS_SETSOCKOPT = 9, 41, 54
+MAP_SHARED, MAP_ANONYMOUS = 0x01, 0x20
+AF_UNIX, SOL_SOCKET = 1, 1
+BUFFER_SIZE_OPTIONS = (7, 8, 32, 33)      # SO_SNDBUF, SO_RCVBUF and their FORCE forms
 CLONE_NEW_MASK = 0x7E020000  # CLONE_NEWNS|NEWCGROUP|NEWUTS|NEWIPC|NEWUSER|NEWPID|NEWNET
+CLONE_THREAD = 0x00010000
 _LD_W_ABS, _JEQ_K, _JSET_K, _RET_K = 0x20, 0x15, 0x45, 0x06
 
 
@@ -110,8 +136,10 @@ def seccomp_program() -> bytes:
     """Compile the denylist to a `struct sock_filter` array (what `bwrap --seccomp FD` reads).
 
     Wrong architecture: kill. x32 calls and each listed call: EPERM. `clone3` fails with ENOSYS (glibc
-    then falls back to `clone`, whose flags can be inspected). `clone` with any namespace flag: EPERM.
-    Everything else is allowed.
+    then falls back to `clone`, whose flags can be inspected). `clone` is allowed only to start a thread:
+    with any namespace flag, or without CLONE_THREAD (a new process), EPERM. `mmap` of shared anonymous
+    memory, `socket` for any family but unix, and enlarging a socket buffer: EPERM. Everything else is
+    allowed.
     """
     prog: list[tuple] = [
         ("ld", 4), ("jeq", AUDIT_ARCH_X86_64, "arch_ok", None), ("ret", SECCOMP_RET_KILL_PROCESS),
@@ -121,8 +149,18 @@ def seccomp_program() -> bytes:
         prog.append(("jeq", nr, "deny", None))
     prog += [
         ("jeq", SYS_CLONE3, "nosys", None),
-        ("jeq", SYS_CLONE, "clone", "allow"),
-        ("label", "clone"), ("ld", 16), ("jset", CLONE_NEW_MASK, "deny", "allow"),
+        ("jeq", SYS_CLONE, "clone", None),
+        ("jeq", SYS_MMAP, "mmap", None),
+        ("jeq", SYS_SOCKET, "socket", None),
+        ("jeq", SYS_SETSOCKOPT, "setsockopt", "allow"),
+        # argument n starts at byte 16 + 8n of struct seccomp_data; these are all 32-bit values
+        ("label", "clone"), ("ld", 16), ("jset", CLONE_NEW_MASK, "deny", None),
+        ("jset", CLONE_THREAD, "allow", "deny"),
+        ("label", "mmap"), ("ld", 40), ("jset", MAP_ANONYMOUS, None, "allow"), ("jset", MAP_SHARED, "deny", "allow"),
+        ("label", "socket"), ("ld", 16), ("jeq", AF_UNIX, "allow", "deny"),
+        ("label", "setsockopt"), ("ld", 24), ("jeq", SOL_SOCKET, None, "allow"), ("ld", 32),
+        *[("jeq", option, "deny", None) for option in BUFFER_SIZE_OPTIONS],
+        ("ret", SECCOMP_RET_ALLOW),
         ("label", "deny"), ("ret", SECCOMP_RET_ERRNO | EPERM),
         ("label", "nosys"), ("ret", SECCOMP_RET_ERRNO | ENOSYS),
         ("label", "allow"), ("ret", SECCOMP_RET_ALLOW),
@@ -136,6 +174,30 @@ def seccomp_pipe() -> int:
     os.write(w, seccomp_program())
     os.close(w)
     return r
+
+
+# ------------------------------------------------------------------------------------------
+# environment
+# ------------------------------------------------------------------------------------------
+def runner_env(user_manager: bool = False) -> dict[str, str]:
+    """The environment to START a runner process with: nothing of the worker's (SEC-001).
+
+    `--clearenv` is not enough. It clears what the Python runner receives, but bwrap itself stays as
+    PID 1 inside the sandbox with the environment it was started with, and a bot can read that from
+    /proc/1/environ. The worker's environment holds database credentials.
+    """
+    env = {"PATH": SAFE_PATH}
+    if user_manager:
+        env.update({name: os.environ[name] for name in _USER_MANAGER_ENV if name in os.environ})
+    return env
+
+
+def server_env() -> dict[str, str]:
+    """The engine server's environment: the worker's own, less its database and application settings.
+
+    The server runs no bot code, so this is a second line of defence, not the fix for SEC-001.
+    """
+    return {k: v for k, v in os.environ.items() if not k.startswith(("BIO_", "PG", "DJANGO_"))}
 
 
 # ------------------------------------------------------------------------------------------
@@ -179,7 +241,11 @@ def base_args(py: Path, runner_dir: Path, seccomp_fd: int | None) -> list[str]:
         p = Path("/") / link
         if p.is_symlink():
             cmd += ["--symlink", os.readlink(p), str(p)]
-    cmd += ["--proc", "/proc", "--dev", "/dev", "--size", str(TMP_SIZE_BYTES), "--tmpfs", "/tmp"]
+    # bwrap's /dev is a tmpfs of its own, half the host's memory by default, with a writable /dev/shm:
+    # remount it read-only (SEC-002). The device nodes in it stay usable.
+    # Mapping /dev/zero shared is another way to shared anonymous memory, so it is covered up.
+    cmd += ["--proc", "/proc", "--dev", "/dev", "--ro-bind", "/dev/null", "/dev/zero", "--remount-ro", "/dev",
+            "--size", str(TMP_SIZE_BYTES), "--tmpfs", "/tmp"]
     ro_paths = [venv, runner_dir]
     home = _python_home(py)
     if home is not None:
@@ -216,6 +282,28 @@ def build_probe_command(py: Path, code: str, seccomp_fd: int | None = None) -> l
     cmd = base_args(py, Path(__file__).resolve().parent, seccomp_fd)
     cmd += ["--remount-ro", "/", "--chdir", "/tmp", str(py), "-I", "-c", code]
     return cmd
+
+
+# ------------------------------------------------------------------------------------------
+# memory, measured from outside the sandbox
+# ------------------------------------------------------------------------------------------
+def tree_memory_mib(pid: int) -> float:
+    """Resident plus swapped memory of `pid` and its descendants.
+
+    The guard's watchdog runs inside the runner, where bot code can switch it off; this cannot be reached
+    from there. Only each process's main thread is asked for children: the runner cannot start any.
+    """
+    total, todo = 0, [pid]
+    while todo:
+        current = todo.pop()
+        try:
+            with open(f"/proc/{current}/status", "rb") as status:
+                total += sum(int(line.split()[1]) for line in status if line.startswith((b"VmRSS:", b"VmSwap:")))
+            with open(f"/proc/{current}/task/{current}/children", "rb") as children:
+                todo.extend(int(child) for child in children.read().split())
+        except (OSError, ValueError):
+            continue        # it has just exited
+    return total / 1024
 
 
 # ------------------------------------------------------------------------------------------
@@ -315,7 +403,56 @@ def _clean(value, counter: list):
     return value
 
 
-def canonical_runner_frame(body: bytes) -> tuple[bytes, int]:
+def _writes_only(method: int, params: list) -> bool:
+    """A call that changes nothing in the game and only adds to the log or the replay."""
+    if method in OUTPUT_ONLY_METHODS:
+        return True
+    if method != PICK_UP_CHEESE_AMOUNT or len(params) != 2:
+        return False
+    amount = params[1]      # the engine reads anything else as, or clamps it to, zero
+    return not (type(amount) is int and 0 < amount < 2**31)
+
+
+def _truncate(value, limit: int):
+    if isinstance(value, str):
+        return value if len(value) <= limit else value[:limit] + (TRUNCATED if limit else "")
+    if isinstance(value, list):
+        return [_truncate(v, limit) for v in value]
+    if isinstance(value, dict):
+        return {_truncate(k, limit): _truncate(v, limit) for k, v in value.items()}
+    return value
+
+
+class OutputBudget:
+    """One team's allowance of engine output for one match (SEC-003).
+
+    Within it, long strings are cut. Past it, a call that only produces output is replaced by a read-only
+    query, so the runner still gets its answer and nothing is written (`log` also works while a unit
+    starts up, so its replacement must too); an exception report is forwarded
+    without its text, and a team that keeps sending those is stopped.
+    """
+
+    def __init__(self):
+        self.spent = 0
+        self.dropped = 0
+        self.exceptions_past = 0
+
+    def frame(self, method: int, params: list) -> dict:
+        over = self.spent >= TEXT_BUDGET_BYTES
+        if over and _writes_only(method, params):
+            self.dropped += 1
+            if method == LOG:
+                origin = {"type": 2, "x": 0, "y": 0}      # CrossPlayObjectType.MAP_LOCATION
+                return {"method": DISTANCE_SQUARED_TO, "params": [origin, origin]}
+            return {"method": GET_ROUND_NUM, "params": []}
+        if over:
+            self.exceptions_past += 1
+            if self.exceptions_past > MAX_EXCEPTIONS_PAST_BUDGET:
+                raise ProtocolViolation("protocol violation: bot output limit exceeded")
+        return {"method": method, "params": _truncate(params, 0 if over else MAX_TEXT_CHARS)}
+
+
+def canonical_runner_frame(body: bytes, budget: OutputBudget | None = None) -> tuple[bytes, int]:
     """Parse one runner frame and rebuild it. Returns (frame to forward, number of strings rewritten).
 
     The server must see exactly what this function parsed. Forwarding the original bytes would let a
@@ -340,8 +477,17 @@ def canonical_runner_frame(body: bytes) -> tuple[bytes, int]:
         raise ProtocolViolation(f"protocol violation: unknown engine method {method}")
     counter = [0]
     try:
-        clean = {"method": method, "params": _clean(params, counter)}
-        return json.dumps(clean).encode("utf-8"), counter[0]
+        limited = budget is not None and (_writes_only(method, params) or method in EXCEPTION_METHODS)
+        out = budget.frame(method, params) if limited else {"method": method, "params": params}
+        clean = _clean(out["params"], counter)
+        if method in EXCEPTION_METHODS:
+            # The engine prints a traceback at the start of a line of its own, so its first line needs the
+            # marker too, or a bot could write engine lines such as a match result (SEC-020).
+            clean = [CONTINUATION + p if isinstance(p, str) else p for p in clean]
+        frame = json.dumps({"method": out["method"], "params": clean}).encode("utf-8")
+        if limited:
+            budget.spent += max(len(frame), NO_EFFECT_COST if method == PICK_UP_CHEESE_AMOUNT else 0)
+        return frame, counter[0]
     except RecursionError:
         raise MalformedFrame("frame is nested too deeply")
 
@@ -405,7 +551,8 @@ class Router:
         self.port = port
         self.connect_timeout = connect_timeout
         self.stats = {"frames_to_server": 0, "frames_to_runners": 0, "error": None,
-                      "connected": [], "first_end": None, "text_rewrites": {"A": 0, "B": 0}}
+                      "connected": [], "first_end": None, "text_rewrites": {"A": 0, "B": 0},
+                      "output_dropped": {"A": 0, "B": 0}, "end_game_sent": False}
         self._end_lock = threading.Lock()
         self._t0 = time.monotonic()
         self._listeners: dict[str, socket.socket] = {}
@@ -414,6 +561,7 @@ class Router:
         self._up_lock = threading.Lock()
         self._stop = threading.Event()
         self._owner: dict[int, str] = {}
+        self._budgets = {"A": OutputBudget(), "B": OutputBudget()}
         self._state = threading.Lock()      # guards _current, _pending_null, _waiting
         self._current = "A"
         self._pending_null = {"A": 0, "B": 0}
@@ -437,7 +585,7 @@ class Router:
         """
         with self._end_lock:
             if self.stats["first_end"] is None:
-                self.stats["first_end"] = {"leg": leg, "how": how,
+                self.stats["first_end"] = {"leg": leg, "how": how, "after_end_game": self.stats["end_game_sent"],
                                            "after_seconds": round(time.monotonic() - self._t0, 3)}
 
     # -- connection set-up -------------------------------------------------------------
@@ -512,7 +660,7 @@ class Router:
                 body = _read_frame(conn)
                 if body is None:
                     break
-                body, rewrites = canonical_runner_frame(body)   # raises MalformedFrame (a ValueError)
+                body, rewrites = canonical_runner_frame(body, self._budgets[team])   # raises MalformedFrame (a ValueError)
                 with self._state:
                     self._waiting.pop(team, None)
                     reason = check_turn(team, body == b"null", self._current, self._pending_null)
@@ -522,6 +670,8 @@ class Router:
                     raise ProtocolViolation(reason)
                 if rewrites:
                     self.stats["text_rewrites"][team] += rewrites
+                if self._budgets[team].dropped:
+                    self.stats["output_dropped"][team] = self._budgets[team].dropped
                 with self._up_lock:
                     self._up.sendall(struct.pack(">I", len(body)) + body)
                 self.stats["frames_to_server"] += 1
@@ -549,6 +699,7 @@ class Router:
                 with self._state:
                     self._current = current
                     if kind == "end_game":
+                        self.stats["end_game_sent"] = True      # before the runners can react to it
                         self._waiting.clear()
                     else:
                         now = time.monotonic()

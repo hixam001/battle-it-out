@@ -57,6 +57,8 @@ DEFAULT_LIMITS = HERE / "limits.provisional.json"
 # after every bot has finished.
 RESULT_RE = re.compile(r"^\[server\]\s+(\S+)\s+\((A|B)\) wins \(round (\d+)\)\s*$", re.MULTILINE)
 REASON_RE = re.compile(r"^\[server\] Reason: (.+)$", re.MULTILINE)
+# The launcher stops a runner that is this far over the guard's memory limit: the guard acts first when it can.
+HOST_MEMORY_FACTOR = 1.5
 FINISHED_RE = re.compile(r"^\[server\] -+ Match Finished -+\s*$", re.MULTILINE)
 SERVER_ERROR_RE = re.compile(r"^\[server:(?:warning|error)\] (?!\(Stacktrace Error\)$)(.+)$", re.MULTILINE)
 # An uncaught Java exception has no `[server...]` prefix (SR-06). It is kept as staff evidence. It never picks a
@@ -297,11 +299,17 @@ def classify(result: dict, violation: dict | None, runner_exit: int | None, time
 
     Rules, in order (PRD: a bot crash, timeout or limit breach is an automatic loss, no rematch;
     anything else is a platform failure that may be retried):
-      1. The guard recorded a limit breach by a team -> `bot_violation`; with no team -> platform.
+      1. A limit breach by a team (recorded by its guard, or measured by the launcher) -> `bot_violation`;
+         with no team -> platform. `run_match` gives every record from a runner that runner's team.
       2. The wall-clock timeout of the whole match hit -> platform.
       3. The router saw a runner send a frame the protocol forbids at that moment -> `bot_crash` for
          that team, even if the engine had already logged a result (CN-025).
-      3b. The match finished and nothing failed -> `normal`.
+      3b. The engine finished a game but the router never gave either runner any work -> platform: the
+         game was not played with these bots. The engine accepts one client on a port it opens on every
+         interface, so someone else can take that place (SEC-004).
+      3c. The match finished and nothing failed -> `normal`. Once the engine has told the runners the game is
+         over, how a runner leaves changes nothing: its exit status is the bot's to choose, and a runner
+         that goes first after that is never charged (SEC-020, SEC-021).
       4. The match did NOT finish. With router evidence, who ended the connection first decides:
            * a team's runner never connected            -> platform (the platform failed to start it);
            * a team's runner ended it first             -> `bot_crash`: that team loses, unless the engine
@@ -317,7 +325,7 @@ def classify(result: dict, violation: dict | None, runner_exit: int | None, time
     if violation is not None and violation.get("team") in ("A", "B"):
         loser = violation["team"]
         return {"classification": "bot_violation", "loser": loser, "winner_by_forfeit": _other(loser)}
-    if violation is not None or runner_exit in (guard_mod.EXIT_PLATFORM,):
+    if violation is not None:
         return {"classification": "platform_failure", "kind": "limit_breach_no_bot",
                 "detail": "limit breached while no bot was running"}
     if timed_out:
@@ -329,7 +337,13 @@ def classify(result: dict, violation: dict | None, runner_exit: int | None, time
         # had logged a result already makes no difference: a team must not win a game by breaking the
         # protocol, and which side ends first is only timing (found on Python 3.13, 3.14, 3.15; CN-025).
         return _runner_fault(router["first_end"], runner_exits)
-    if router is not None and not finished_ok:
+    if router is not None and finished_ok and router.get("frames_to_runners") == 0:
+        return {"classification": "platform_failure", "kind": "engine_client_not_ours",
+                "detail": "the engine finished a game that never reached either bot runner"}
+    if router is not None and finished_ok and router.get("end_game_sent"):
+        return {"classification": "normal"}
+    left_after_the_end = result["finished"] and bool(((router or {}).get("first_end") or {}).get("after_end_game"))
+    if router is not None and not finished_ok and not left_after_the_end:
         connected = set(router.get("connected") or [])
         missing = sorted({"A", "B"} - connected)
         if missing:
@@ -456,7 +470,9 @@ def run_match(scaffold: Path, py: Path, bots_dir: Path, team_a: str, team_b: str
                                             router.paths[side], limits_path,
                                             [] if socket_tuning else ["--no-socket-tuning"], seccomp_fd=fd)
             if use_cgroup:
-                cmd = sandbox_mod.cgroup_prefix(limits.memory_rss_mb * 2, limits.max_tasks + 32) + cmd
+                # `env -i` drops what systemd-run needed before bwrap starts (SEC-001)
+                cmd = (sandbox_mod.cgroup_prefix(limits.memory_rss_mb * 2, limits.max_tasks + 32)
+                       + ["env", "-i", f"PATH={sandbox_mod.SAFE_PATH}"] + cmd)
         else:
             cmd = build_runner_cmd(py, bots_dir, side, names[side], socket_tuning, limits_path, router.paths[side])
         cmds[side] = cmd
@@ -469,13 +485,15 @@ def run_match(scaffold: Path, py: Path, bots_dir: Path, team_a: str, team_b: str
     early_exit: dict[str, int | None] = {}   # runners that were already dead before we stopped anything
     timed_out = False
     died_at = None
+    over_memory = None      # a violation the launcher measured itself
     start = time.monotonic()
     try:
         with open(runner_logs["A"], "wb") as la, open(runner_logs["B"], "wb") as lb, open(server_log, "wb") as sl:
             for side, log in (("A", la), ("B", lb)):
                 runners[side] = subprocess.Popen(
                     cmds[side], stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
-                    start_new_session=True, cwd=scaffold, pass_fds=tuple(seccomp_fds))
+                    start_new_session=True, cwd=scaffold, pass_fds=tuple(seccomp_fds),
+                    env=sandbox_mod.runner_env(user_manager=use_cgroup))
             for fd in seccomp_fds:      # the children have their own copies
                 os.close(fd)
             seccomp_fds = []
@@ -483,12 +501,18 @@ def run_match(scaffold: Path, py: Path, bots_dir: Path, team_a: str, team_b: str
                 build_gradle_cmd(scaffold, team_a, team_b, maps, replay, offline, class_dir, live_path,
                                  engine_sha256=lock["java_engine"]["artifact_sha256"]),
                 stdin=subprocess.DEVNULL, stdout=sl, stderr=subprocess.STDOUT,
-                start_new_session=True, cwd=scaffold)
+                start_new_session=True, cwd=scaffold, env=sandbox_mod.server_env())
             while gradle.poll() is None:
                 if time.monotonic() - start > timeout:
                     timed_out = True
                     break
                 for side, r in runners.items():
+                    if limits is not None and over_memory is None and r.poll() is None:
+                        used = sandbox_mod.tree_memory_mib(r.pid)
+                        if used > limits.memory_rss_mb * HOST_MEMORY_FACTOR:
+                            over_memory = {"team": side, "kind": "memory", "measured": round(used, 1),
+                                           "limit": limits.memory_rss_mb, "unit": "MiB"}
+                            _stop_group(r)
                     if r.poll() is not None and r.returncode != 0 and side not in died_order:
                         died_order.append(side)
                         died_at = died_at or time.monotonic()
@@ -520,17 +544,17 @@ def run_match(scaffold: Path, py: Path, bots_dir: Path, team_a: str, team_b: str
     result = parse_result(server_log.read_text(errors="replace"))
     per_side = {side: parse_guard_records(runner_logs[side].read_text(errors="replace")) for side in "AB"}
     # Which process wrote a record decides which team it is about: a bot can print any text, so the
-    # team named inside a record is never trusted.
-    violation = None
+    # team named inside a record is never trusted. That includes "no team": a runner holds one team's bot,
+    # and a record blaming nobody would let that bot void a match it is losing (SEC-021).
+    violation = over_memory
     for side in died_order + [s_ for s_ in "AB" if s_ not in died_order]:
         v = per_side[side].get("violation")
-        if v is not None:
+        if violation is None and v is not None:
             v = dict(v)
             if v.get("team") != side:
                 v["claimed_team"] = v.get("team")
-                v["team"] = side if v.get("team") in ("A", "B") else v.get("team")
+                v["team"] = side
             violation = v
-            break
     usage = merge_usage({side: per_side[side].get("usage") or (per_side[side].get("violation") or {}).get("usage")
                          for side in "AB"})
     exits = [e for e in (runner_exit["A"], runner_exit["B"]) if e not in (0, None)]

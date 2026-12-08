@@ -36,6 +36,7 @@ from backend.match_runner.match_log import REF_RE
 SCHEMA = 1
 QUEUED, RUNNING, DONE, DEAD = "queued", "running", "done", "dead"
 CHECK_SUBMISSION, RUN_ROUND = "check_submission", "run_round"
+ROUND_PRIORITY = 10             # checks stay at 0 (SEC-007)
 DEFAULT_LEASE = 120.0           # seconds; the worker renews it while a handler runs
 DEFAULT_MAX_ATTEMPTS = 5        # failures (errors and lost leases) before a job is dead. Interim number.
 MAX_DEFERRALS = 1000            # a job that keeps waiting is not left silent for ever
@@ -183,6 +184,7 @@ def enqueue_check(q: JobQueue, submission_id: str, **kw) -> dict:
 
 
 def enqueue_round(q: JobQueue, bracket_id: str, round_no: int, **kw) -> dict:
+    kw.setdefault("priority", ROUND_PRIORITY)   # an official round goes ahead of any waiting upload check
     return enqueue(q, RUN_ROUND, {"bracket_id": bracket_id, "round_no": round_no}, **kw)
 
 

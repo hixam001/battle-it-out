@@ -16,6 +16,7 @@ import tempfile
 import threading
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from backend.match_runner import guard as G
 from backend.match_runner import launcher as L
@@ -189,7 +190,7 @@ class Seccomp(unittest.TestCase):
         self.assertEqual(struct.unpack_from("<HBBI", prog, (n - 1) * 8)[3], SB.SECCOMP_RET_ALLOW)
 
     @unittest.skipUnless(shutil.which("bwrap"), "bubblewrap not installed")
-    def test_filter_blocks_dangerous_calls_and_keeps_threads_and_fork(self):
+    def test_filter_blocks_dangerous_calls_and_new_processes_but_keeps_threads(self):
         code = (
             "import ctypes, threading, os, errno\n"
             "libc = ctypes.CDLL(None, use_errno=True)\n"
@@ -200,20 +201,47 @@ class Seccomp(unittest.TestCase):
             "except OSError as e: print('unshare', errno.errorcode[e.errno])\n"
             "out = []; t = [threading.Thread(target=lambda i=i: out.append(i)) for i in range(20)]\n"
             "[x.start() for x in t]; [x.join() for x in t]; print('threads', len(out))\n"
-            "pid = os.fork()\n"
-            "if pid == 0: os._exit(0)\n"
-            "os.waitpid(pid, 0); print('fork ok')\n")
+            "import subprocess, mmap\n"
+            "def attempt(name, fn):\n"
+            "    try:\n        fn(); print(name, 'allowed')\n"
+            "    except OSError as e: print(name, errno.errorcode[e.errno])\n"
+            "def fork():\n"
+            "    if os.fork() == 0: os._exit(0)\n"
+            "attempt('fork', fork)\n"
+            "attempt('spawn', lambda: subprocess.run(['/usr/bin/true']))\n"
+            "attempt('posix_spawn', lambda: os.posix_spawn('/usr/bin/true', ['true'], {}))\n"
+            "attempt('memfd', lambda: os.memfd_create('x'))\n"
+            "for name, nr in (('shmget', 29), ('semget', 64), ('msgget', 68)): print(name, *call(nr))\n"
+            "attempt('dev_shm', lambda: open('/dev/shm/x', 'wb'))\n"
+            "attempt('dev_file', lambda: open('/dev/x', 'wb'))\n"
+            "open('/dev/null', 'wb').write(b'x'); print('devnull', len(open('/dev/urandom', 'rb').read(4)))\n"
+            "import socket\n"
+            "attempt('shared_anon', lambda: mmap.mmap(-1, 4096))\n"
+            "attempt('private_anon', lambda: mmap.mmap(-1, 4096, flags=mmap.MAP_PRIVATE | mmap.MAP_ANONYMOUS))\n"
+            "attempt('dev_zero', lambda: open('/dev/zero', 'rb'))\n"
+            "attempt('tcp', lambda: socket.socket(socket.AF_INET))\n"
+            "attempt('netlink', lambda: socket.socket(socket.AF_NETLINK, socket.SOCK_RAW))\n"
+            "a, b = socket.socketpair()\n"
+            "attempt('unix', lambda: socket.socket(socket.AF_UNIX))\n"
+            "attempt('sndbuf', lambda: a.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 1 << 22))\n"
+            "attempt('rcvbuf', lambda: a.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 1 << 22))\n"
+            "attempt('keepalive', lambda: a.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1))\n"
+            "open('/tmp/x', 'wb').write(b'x'); print('tmp ok')\n")
         py = L.resolve_python(None, None, L.load_lock())
         fd = SB.seccomp_pipe()
         try:
             r = subprocess.run(SB.build_probe_command(py, code, fd), capture_output=True, text=True,
-                               pass_fds=(fd,), timeout=60)
+                               pass_fds=(fd,), timeout=60, env=SB.runner_env())
         finally:
             os.close(fd)
         self.assertEqual(r.returncode, 0, r.stderr)
         out = r.stdout.splitlines()
         self.assertEqual(out, ["ptrace -1 EPERM", "bpf -1 EPERM", "io_uring -1 EPERM", "unshare EPERM",
-                               "threads 20", "fork ok"])
+                               "threads 20", "fork EPERM", "spawn EPERM", "posix_spawn EPERM", "memfd EPERM",
+                               "shmget -1 EPERM", "semget -1 EPERM", "msgget -1 EPERM", "dev_shm EROFS",
+                               "dev_file EROFS", "devnull 4", "shared_anon EPERM", "private_anon allowed",
+                               "dev_zero EACCES", "tcp EPERM", "netlink EPERM", "unix allowed", "sndbuf EPERM",
+                               "rcvbuf EPERM", "keepalive allowed", "tmp ok"])
 
 
 class Routing(unittest.TestCase):
@@ -414,7 +442,8 @@ class MatchesUnderLimits(unittest.TestCase):
         self.assertGreaterEqual(r["usage"]["teams"]["B"]["exceptions"], 1)
         self.assertEqual(r["usage"]["teams"]["A"]["exceptions"], 0)
 
-    def test_hostile_bot_cannot_reach_host_files_network_or_processes(self):
+    def run_hostile_bot(self, cgroup: bool):
+        """Play the escape bot with a database credential in the launcher's environment (SEC-001)."""
         listener = E.HostListener()
         try:
             work = Path(self.tmp.name) / "escape"
@@ -424,25 +453,38 @@ class MatchesUnderLimits(unittest.TestCase):
             (work / "bots").mkdir(exist_ok=True)
             shutil.copytree(EXAMPLE_BOT, work / "bots" / "examplefuncsplayer_py", dirs_exist_ok=True)
             E.stage_escape_bot(work / "bots", canary, listener.port, 3000, REPO)
-            with tempfile.TemporaryDirectory() as out:
+            worker_env = {"BIO_WORK_QUEUE_DSN": "postgresql://user:ENV-CANARY-123@db/bio"}
+            with tempfile.TemporaryDirectory() as out, mock.patch.dict(os.environ, worker_env):
                 r = L.run_match(L.DEFAULT_SCAFFOLD, self.py, work / "bots", "escape_py", "examplefuncsplayer_py",
-                                "DefaultSmall", Path(out), 90, True, True, sandbox=True,
+                                "DefaultSmall", Path(out), 90, True, True, sandbox=True, cgroup=cgroup,
                                 limits_path=self.relaxed_turn_profile(Path(out)))
                 probes = E.probe_lines(Path(r["logs"]["server"]))
                 log = Path(r["logs"]["server"]).read_text()
         finally:
             listener.close()
+        self.assertEqual(r["cgroup"], cgroup)
+        # nothing of the worker's environment, in the bot's process or in bwrap's (PID 1)
+        self.assertNotIn("ENV-CANARY-123", log)
+        self.assertEqual(probes["pid1_env"], "OK ['PATH']")
+        return listener, probes, log
+
+    @unittest.skipUnless(SB.cgroup_available(), "no user systemd manager")
+    def test_cgroup_scope_does_not_hand_the_bot_the_worker_environment(self):
+        self.run_hostile_bot(cgroup=True)
+
+    def test_hostile_bot_cannot_reach_host_files_network_or_processes(self):
+        # without cgroups, as under the shipped systemd unit
+        listener, probes, log = self.run_hostile_bot(cgroup=False)
         self.assertEqual(listener.hits, 0, "a sandboxed bot reached a service on the host's loopback")
         self.assertNotIn("SECRET-CANARY-123", log)
+        self.assertTrue(probes["write_dev_shm"].startswith("BLOCKED"), probes["write_dev_shm"])
         for name in ("read_canary", "connect_host_loopback", "connect_internet", "write_bot_dir", "write_usr"):
             self.assertTrue(probes[name].startswith("BLOCKED"), f"{name}: {probes.get(name)}")
         self.assertEqual(probes["visible_pids"], "OK 2")   # only the sandbox's own processes
         self.assertEqual(probes["list_work"], "OK ['A', 'limits.json']")   # the opposing team's code is not mounted
         self.assertTrue(probes["read_other_team"].startswith("BLOCKED"), probes["read_other_team"])
         self.assertTrue(probes["ptrace"].startswith("BLOCKED"), probes["ptrace"])
-        forks = int(probes["fork_count"])
-        self.assertLess(forks, GOOD["max_tasks"], "fork bomb must hit the process limit")
-        self.assertGreater(forks, 0)
+        self.assertEqual(probes["fork_count"], "0", "a bot must not be able to start a process")
 
     def relaxed_turn_profile(self, out: Path) -> Path:
         """The escape bot sleeps while forking; give turns enough time so only the sandbox is under test."""

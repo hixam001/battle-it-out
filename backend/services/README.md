@@ -289,6 +289,12 @@ for that account first. The four instances are `battle-it-out@worker`,
 `battle-it-out@maintenance`, `battle-it-out@emails`, and `battle-it-out@alerts`.
 Install the [journal retention drop-in](journald@battle-it-out.conf.d/50-retention.conf)
 with the units and follow the [retention procedure](../../docs/OPERATIONS_RUNBOOK.md#match-validation-trial-and-service-log-retention).
+Install the [worker limits drop-in](battle-it-out@worker.service.d/10-limits.conf)
+as `/etc/systemd/system/battle-it-out@worker.service.d/10-limits.conf`, then run
+`systemctl daemon-reload`. A system service has no user systemd manager, so the
+launcher cannot create a cgroup per team there (match results report
+`"cgroup": false`); the drop-in is the host's ceiling for the whole worker. Its
+values are interim.
 Use `journalctl --namespace=battle-it-out -u battle-it-out@worker` to read
 worker service output.
 `KillMode=mixed` signals only the main process at first; `TimeoutStopSec=infinity`

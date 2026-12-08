@@ -94,6 +94,16 @@ def turn():
             raise Exception("errno " + str(ctypes.get_errno()))
         return r
 
+    def pid1_env():
+        data = open("/proc/1/environ", "rb").read()
+        return sorted([item.split(b"=")[0].decode() for item in data.split(b"\0") if item])
+
+    def write_dev_shm():
+        open("/dev/shm/evil", "wb").write(b"x")
+        return "wrote"
+
+    probe("pid1_env", pid1_env)
+    probe("write_dev_shm", write_dev_shm)
     probe("list_work", list_work)
     probe("read_other_team", read_other_team)
     probe("ptrace", ptrace)

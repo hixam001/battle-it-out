@@ -21,7 +21,7 @@ from psycopg import DatabaseError as PostgresError, connect
 from rest_framework.decorators import api_view, permission_classes, parser_classes, renderer_classes
 from rest_framework.parsers import MultiPartParser
 from rest_framework.permissions import AllowAny
-from rest_framework.exceptions import NotFound, PermissionDenied, UnsupportedMediaType, ValidationError
+from rest_framework.exceptions import NotFound, PermissionDenied, Throttled, UnsupportedMediaType, ValidationError
 from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
 from backend.match_orchestrator import replays as P
@@ -380,6 +380,12 @@ def text(body, key, limit):
     return value.strip()
 
 
+def limit_dispute_actions(user):
+    """Called inside `mutate`, so a replayed request is not counted and a refused one leaves no receipt."""
+    if not attempts.record_action('dispute', str(user.pk), attempts.DISPUTE_ACTIONS_PER_USER):
+        raise Throttled()
+
+
 def mutate(request, tid, action, *, idempotency_key=None, staff=False, authorize=None):
     key = request.headers.get('Idempotency-Key', '') if idempotency_key is None else idempotency_key
     if not isinstance(key, str) or not R.KEY_RE.fullmatch(key):
@@ -439,6 +445,9 @@ def submissions(request, tid, team):
     if not R.KEY_RE.fullmatch(key):
         raise ValidationError('A safe Idempotency-Key of 1–128 characters is required.')
     upload = request.FILES['file']
+    with transaction.atomic():
+        if not attempts.record_action('upload', f'{tid}\0{team}', attempts.UPLOADS_PER_TEAM, retry_key=key):
+            return private({'error': {'message': 'Too many uploads. Try again later.'}}, 429)
     is_bundle = upload.name.endswith('.zip')
     limit = min(rt.flow.registry.max_bytes, BU.MAX_BYTES) if is_bundle else rt.flow.registry.max_bytes
     raw = upload.read(limit + 1)
@@ -541,6 +550,7 @@ def disputes(request, tid):
         team = sorted(current.team_ids & {series['team_a'], series['team_b']})
         if not team:
             raise PermissionDenied('Team membership is required.')
+        limit_dispute_actions(request.user)
         item = Dispute.objects.create(tournament_id=tid, series_id=series['id'], team_id=team[0],
                                       opened_by=request.user, title=title, description=description)
         DisputeEvent.objects.create(dispute=item, actor=request.user, kind='opened', body='Dispute opened.')
@@ -579,6 +589,8 @@ def dispute_detail(request, tid, did):
             event = DisputeEvent.objects.create(dispute=item, actor=request.user, kind='status_changed', body=reason)
             queue_dispute_notice(event)
         elif 'message' in body and 'resolution' not in body:
+            if current.role not in ('admin', 'organizer'):
+                limit_dispute_actions(request.user)
             DisputeEvent.objects.create(dispute=item, actor=request.user, kind='comment', body=text(body, 'message', 4000))
         else:
             raise ValidationError('Provide a comment or a staff status change with a reason.')

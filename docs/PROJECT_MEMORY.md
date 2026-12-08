@@ -22,6 +22,10 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-EPIC-08 / CN-229 is a repository security audit with fixes. Read
+  `docs/security/` first. Production verdict: NO-GO. SEC-022 is open, the
+  corrections made after the automated review were not reviewed again, and the
+  behaviour changes in CN-229 await owner review.
 - BIO-703 / CN-228 adds the tournament overview address. Watch the keyboard
   walk: it failed once on Admin account settings at 390px and did not recur.
 - BIO-805 / CN-227 removes settled decisions from the open backlog.
@@ -1088,6 +1092,19 @@ provisioning. Target runtime deployment remains BIO-804 work.
    further dependencies, custom runtime policy, richer analytics (the CSV holds
    only the team table; CN-213) and dispute
    outcome/appeal policies need separate work/decisions. Hosting is not approved.
+
+10. **Security (CN-229, `docs/security/`):** SEC-022 (a slow bot can run a match
+    into the 30-minute timeout; a total thinking-time budget needs a decision);
+    open Low and Informational findings SEC-010 to 019 (sign-in timing, account
+    blocking, staff second factor, readiness cost, deletion re-authentication,
+    unhashed Python dependencies, dependency advisories, third-party fonts, team
+    key visibility, host paths visible to bots); blocking manual actions M-01 to
+    M-06 and M-13; M-07 to M-12; owner decisions D-01 to D-06; a human sandbox
+    test; dependency and secret scanning in CI.
+11. **Seen during the audit, not security:** the engine's `set_indicator_dot`
+    and `set_indicator_line` bindings send parameters the engine rejects; one
+    keyboard-walk browser test fails on participant submissions at 390px
+    (`A. Download v1` covered or off screen), also on untouched `main`.
 
 ## Decision register and next work
 

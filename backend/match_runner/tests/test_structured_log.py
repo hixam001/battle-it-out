@@ -71,7 +71,7 @@ class CanonicalFrame(unittest.TestCase):
         body, _ = SB.canonical_runner_frame(b'{"method":10,"method":11,"params":["a"],"params":["b\\n[server]"]}')
         msg = json.loads(body)
         self.assertEqual(msg["method"], 11)
-        self.assertEqual(msg["params"], ["b\n  | [server]"])
+        self.assertEqual(msg["params"], ["  | b\n  | [server]"])   # method 11 is a traceback: line one too
         self.assertEqual(body.count(b'"method"'), 1)
 
     def test_nested_strings_and_keys_are_cleaned(self):
