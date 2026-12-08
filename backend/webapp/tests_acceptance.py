@@ -43,12 +43,6 @@ CAPTAINS = {'alpha': 'alpha@uni.edu', 'beta': 'beta@uni.edu', 'gamma': 'gamma@un
 PLAYING = ('alpha', 'beta', 'gamma')   # delta registers and never uploads
 # Long enough to register and upload; the draw waits for it.
 DEADLINE_SECONDS = 45
-SENT = {}
-
-
-def capture_sender(*, email, token, expires_in):
-    SENT[email] = token
-
 
 class Account:
     """A browser session against the real routes, including CSRF."""
@@ -96,8 +90,7 @@ class TournamentAcceptance(TransactionTestCase):
         self.addCleanup(directory.cleanup)
         self.data = Path(directory.name) / 'state'
         self.addCleanup(self.unlock)
-        override = override_settings(BIO_DATA_DIR=self.data, BIO_ENGINE_JAR=REAL_JARS[0],
-                                     BIO_VERIFICATION_SENDER=__name__ + '.capture_sender')
+        override = override_settings(BIO_DATA_DIR=self.data, BIO_ENGINE_JAR=REAL_JARS[0])
         override.enable()
         self.addCleanup(override.disable)
         self.config = Path(directory.name) / 'service.json'
@@ -110,7 +103,6 @@ class TournamentAcceptance(TransactionTestCase):
             call_command(command, '--empty', stdout=io.StringIO())
         self.assertEqual(len(service_postgres_targets(self.data, include_email_alerts=True)), 8)
         self.assertTrue(self.service('check-worker')['checks']['postgres_stores'])
-        SENT.clear()
 
     def unlock(self):
         for folder in (self.data / 'submissions').glob('*'):
@@ -150,7 +142,7 @@ class TournamentAcceptance(TransactionTestCase):
         version = organizer.get(root + 'map-pool/').json()['version']
         organizer.send('PUT', root + 'map-pool/', {'map_pool_id': 'acceptance-pool', 'expected_version': version})
 
-        # FLOW-03: roster, codes, self-registration and verification.
+        # FLOW-03: roster, codes and self-registration; the code proves the address (CN-231).
         organizer.post(root + 'roster/import/', {'rows': [
             {'email': email, 'team_key': team, 'team_name': team.title(), 'member_number': 1, 'role': 'captain'}
             for team, email in CAPTAINS.items()]})
@@ -162,7 +154,6 @@ class TournamentAcceptance(TransactionTestCase):
             player = Account(self)
             player.post('auth/register/', {'tournament_id': tid, 'email': entry['email'],
                                            'invitation_code': codes[entry['id']], 'password': PASSWORD}, 201)
-            player.post('auth/verify-email/', {'token': SENT[entry['email']], 'password': PASSWORD})
             players[entry['team_key']] = player.login(entry['email'])
         alpha = players['alpha']
         alpha.send('PATCH', 'me/notification-preferences/', {'email_enabled': False})

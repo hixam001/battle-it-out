@@ -3721,3 +3721,17 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   automated review were not reviewed again.
 - Owner: review the behaviour changes listed in CN-229. If a worker ever ran real bots with real credentials,
   rotate them (M-01) and check past results (M-13).
+
+### 2026-12-08 — BIO-501 / CN-231: registration form import and one-step registration
+
+- Changed: `registration/spreadsheet.py` (new, `.xlsx`/`.csv` reader and import plan), `registration.reissue_codes`,
+  `webapp/` (roster spreadsheet route, `accounts.py`, `settings.py`), `frontend/src/sheet-import.tsx` (new),
+  tests, guides, API contract and coverage.
+- Checks: web 351 (1 skipped); PostgreSQL library suite 658 (25 skipped); unit matrix 901 on each of four
+  Pythons (61 skipped); integration 901; engine acceptance 1; browser 66 passed and 1 failed. The failure is the
+  keyboard walk's "A. Download v1" on captain submissions at 390px, which also happens locally without this change.
+- Decisions (owner): one form response per team; the organizer mails a downloaded sheet; the code proves the email.
+- Risk: whoever holds a code and its address can register it, staff with the sheet included (see CN-231).
+- Open: no email sender, no removal of withdrawn people, not yet tried with the event's own form.
+- Merge order: PR #243 (BIO-406) was open at the time; merge it first, then update this branch.
+- Also: personal run scripts are on the `dev` branch only. Never merge `dev` into `main`.

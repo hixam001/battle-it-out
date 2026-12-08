@@ -1893,7 +1893,7 @@ test("Admin creates, edits, directly approves and opens a tournament", async ({ 
   await expect(page.getByRole("button", { name: "Create draft" })).toHaveCount(0);
 });
 
-test("a rostered participant registers with an invitation, verifies and signs in", async ({
+test("a rostered participant registers with an invitation and signs in", async ({
   page, browser, useSession,
 }) => {
   const staff = await browser.newContext({ baseURL: test.info().project.use.baseURL });
@@ -1942,23 +1942,31 @@ test("a rostered participant registers with an invitation, verifies and signs in
     await page.screenshot({ path: test.info().outputPath("register-mobile.png"), fullPage: true });
     await page.getByLabel("Invitation code").fill(code.toLowerCase());
     await page.getByLabel("Invitation code").press("Enter");
-    const outcome = page.getByRole("heading", { name: "One step left." });
-    await expect(outcome).toBeFocused();
-    await expect(page.getByText("no verification email was sent")).toBeVisible();
-    await page.screenshot({ path: test.info().outputPath("register-pending-mobile.png"), fullPage: true });
-    await page.getByRole("link", { name: "Request a new verification link" }).click();
-    await expect(page).toHaveURL("/resend-verification");
-    await page.getByLabel("Official email").fill("signup@uni.edu");
-    await page.getByRole("button", { name: "Request a verification link" }).click();
-    await expect(page.getByRole("heading", { name: "Ask your Organizer." })).toBeFocused();
-    await expect(page.getByText("Ask your Organizer for a verification link.")).toBeVisible();
+    // The code was sent only to this address, so it proves the address: there is no email step.
+    await expect(page.getByRole("heading", { name: "You're in." })).toBeFocused();
+    await page.screenshot({ path: test.info().outputPath("register-complete-mobile.png"), fullPage: true });
   } finally {
     await staff.close();
   }
 
-  // No email sender is configured, so the operator command supplies the link.
-  const verificationLink = await accountLink("verification_link", "signup@uni.edu");
   await page.setViewportSize({ width: 1280, height: 720 });
+  await page.getByRole("link", { name: "Sign in" }).click();
+  await page.getByLabel("Email or username", { exact: true }).fill("Signup@uni.edu");
+  await page.getByLabel("Password", { exact: true }).fill("browser-signup-passphrase");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL("/dashboard");
+  await expect(page.getByRole("heading", { name: "Signup browser fixture" })).toBeVisible();
+});
+
+// Unfinished sign-ups come from the optional email step; the fixture seeds them.
+test("an unfinished sign-up is verified by its link and password", async ({ page }) => {
+  await page.goto("/resend-verification");
+  await page.getByLabel("Official email").fill("verify-pending@uni.edu");
+  await page.getByRole("button", { name: "Request a verification link" }).click();
+  await expect(page.getByRole("heading", { name: "Ask your Organizer." })).toBeFocused();
+  await expect(page.getByText("Ask your Organizer for a verification link.")).toBeVisible();
+  // No email sender is configured, so the operator command supplies the link.
+  const verificationLink = await accountLink("verification_link", "verify-pending@uni.edu");
   await page.goto("/verify-email");
   await expect(page.getByRole("heading", { name: "Open your link." })).toBeVisible();
   await page.goto(verificationLink);
@@ -1966,16 +1974,10 @@ test("a rostered participant registers with an invitation, verifies and signs in
   await page.getByRole("button", { name: "Verify email" }).click();
   await expect(page.getByRole("alert")).toContainText("Enter the password chosen at registration.");
   await page.screenshot({ path: test.info().outputPath("verify-desktop.png"), fullPage: true });
-  await page.getByLabel("Password", { exact: true }).fill("browser-signup-passphrase");
+  await page.getByLabel("Password", { exact: true }).fill("pending-fixture-passphrase");
   await page.getByRole("button", { name: "Verify email" }).click();
   await expect(page.getByRole("heading", { name: "Email verified." })).toBeFocused();
   await expect(page).toHaveURL("/verify-email");
-  await page.getByRole("link", { name: "Sign in" }).click();
-  await page.getByLabel("Email or username", { exact: true }).fill("Signup@uni.edu");
-  await page.getByLabel("Password", { exact: true }).fill("browser-signup-passphrase");
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page).toHaveURL("/dashboard");
-  await expect(page.getByRole("heading", { name: "Signup browser fixture" })).toBeVisible();
 });
 
 test("a participant resets a forgotten password", async ({ page }) => {
@@ -2019,37 +2021,11 @@ test("a participant resets a forgotten password", async ({ page }) => {
   await expect(page).toHaveURL("/dashboard");
 });
 
-test("password recovery verifies a pending registration and opens the dashboard", async ({ page, browser, useSession }) => {
+test("password recovery verifies a pending registration and opens the dashboard", async ({ page }) => {
   const email = "pending-recovery@uni.edu";
-  const tournament = "pending-recovery-fixture";
   const original = "pending-fixture-passphrase";
   const replacement = "verified-fixture-passphrase";
-  const staff = await browser.newContext({ baseURL: test.info().project.use.baseURL });
-  let code = "";
-  try {
-    const admin = await staff.newPage();
-    await useSession(admin, "admin");
-    const csrf = (await (await admin.request.get("/api/v1/auth/session/")).json()).csrf;
-    const root = `/api/v1/tournaments/${tournament}`;
-    const roster = await (await admin.request.get(`${root}/roster/`)).json();
-    const issued = await admin.request.post(`${root}/invitation-codes/`, {
-      data: { roster_entry_ids: [roster.items[0].id] },
-      headers: { "X-CSRFToken": csrf, "Idempotency-Key": crypto.randomUUID() },
-    });
-    expect(issued.ok()).toBe(true);
-    code = (await issued.json()).issued[0].code;
-  } finally {
-    await staff.close();
-  }
-
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(`/register?tournament=${tournament}`);
-  await page.getByLabel("Official email").fill(email);
-  await page.getByLabel("Invitation code").fill(code);
-  await page.getByLabel("Password", { exact: true }).fill(original);
-  await page.getByLabel("Repeat password").fill(original);
-  await page.getByRole("button", { name: "Register", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "One step left." })).toBeFocused();
   const verification = await accountLink("verification_link", email);
 
   await page.goto("/login");
@@ -2558,4 +2534,53 @@ test("roster and invitation lists page, while code issuing still sees the whole 
   await expect(codePages.getByText("Page 2")).toBeVisible();
   await expect(codes.getByRole("row")).toHaveCount(3);
   await expect(codePages.getByRole("button", { name: "Next" })).toBeDisabled();
+});
+
+test("Admin imports a form response sheet and downloads one invitation per person", async ({ page, useSession }) => {
+  await useSession(page, "admin");
+  const csrf = (await (await page.request.get("/api/v1/auth/session/")).json()).csrf;
+  const send = async (path: string, data: object) => {
+    const response = await page.request.post(path, {
+      data, headers: { "X-CSRFToken": csrf, "Idempotency-Key": crypto.randomUUID() },
+    });
+    expect(response.ok(), `${path}: ${await response.text()}`).toBe(true);
+    return response.json();
+  };
+  const days = (count: number) => new Date(Date.now() + count * 86_400_000).toISOString();
+  const cup = await send("/api/v1/tournaments/", {
+    name: "Form import fixture", description: "", registration_deadline: days(2), submission_deadline: days(3),
+  });
+  const approved = await send(`/api/v1/tournaments/${cup.id}/approve/`, { confirm: true, expected_version: cup.version });
+  await send(`/api/v1/tournaments/${cup.id}/open-registration/`, { expected_version: approved.version });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/admin/manage-tournaments/${cup.id}/roster`);
+  const panel = page.getByRole("region", { name: "Import the registration form" });
+  const responses = [
+    "Timestamp,Team name,Captain name,Captain email,Member 2 name,Member 2 email",
+    `today,Sheet Raiders,=SUM(A1),form-cap-${cup.id}@uni.edu,Mate,form-mate-${cup.id}@uni.edu`,
+    "today,Broken,Nobody,not-an-address,,",
+  ].join("\n");
+  await panel.getByLabel("Response sheet").setInputFiles({
+    name: "responses.csv", mimeType: "text/csv", buffer: Buffer.from(responses),
+  });
+  await expect(panel.getByRole("status")).toHaveText("1 team. 2 people to add. 1 response left out.");
+  await expect(panel.getByRole("combobox", { name: "Team name", exact: true })).toHaveValue("1");
+  await expect(panel.getByRole("list", { name: "Responses left out" })).toContainText("Row 3");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: test.info().outputPath("sheet-preview-mobile.png"), fullPage: true });
+
+  const saved = page.waitForEvent("download");
+  await panel.getByRole("button", { name: "Add people and create codes" }).click();
+  const file = await saved;
+  expect(file.suggestedFilename()).toBe(`invitations-${cup.id}.csv`);
+  const sheet = await readFile(await file.path(), "utf8");
+  const lines = sheet.trim().split("\r\n");
+  expect(lines).toHaveLength(3);
+  expect(sheet).toContain(`"'=SUM(A1)","form-cap-${cup.id}@uni.edu","Sheet Raiders"`);
+  expect(sheet).toContain(`/register?tournament=${cup.id}`);
+  await expect(panel.getByRole("heading", { name: "Done" })).toBeFocused();
+  await expect(panel.getByRole("status")).toContainText("Added 2. Codes created: 2.");
+  await expect(page.getByRole("table", { name: "Official roster entries" }).getByRole("row")).toHaveCount(3);
+  await page.screenshot({ path: test.info().outputPath("sheet-done-mobile.png"), fullPage: true });
 });

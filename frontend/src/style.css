@@ -476,6 +476,8 @@ p {
 .login-card p {
   color: #a5a6bc;
   font-size: 0.875rem;
+  /* It can name a long tournament ID. */
+  overflow-wrap: anywhere;
 }
 .login-card .eyebrow {
   margin-top: 2rem;
@@ -844,6 +846,28 @@ textarea {
 .panel > p {
   font-size: 0.875rem;
   color: var(--muted);
+}
+/* A response sheet holds long unbroken text: addresses and team names. */
+.sheet-import,
+.sheet-done {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+  overflow-wrap: anywhere;
+}
+.sheet-import > *,
+.sheet-done > * {
+  margin: 0;
+  max-width: 100%;
+}
+.sheet-import > label:not(.review-confirm),
+.sheet-pair {
+  width: min(100%, 36rem);
+}
+.sheet-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 1rem;
 }
 .notice-layout {
   display: grid;

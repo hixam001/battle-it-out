@@ -86,6 +86,7 @@ class RegistrationHelpers(TestCase):
 
 
 @override_settings(BIO_VERIFICATION_SENDER=__name__ + '.record_sender')
+@override_settings(BIO_CODE_PROVES_EMAIL=False)
 class RegistrationAPI(RegistrationHelpers):
     def test_resend_recovers_an_expired_link_and_keeps_the_registration_password(self):
         self.assertEqual(self.register().status_code, 201)
@@ -400,6 +401,7 @@ class RegistrationAPI(RegistrationHelpers):
 
 
 @override_settings(BIO_VERIFICATION_SENDER=__name__ + '.record_sender')
+@override_settings(BIO_CODE_PROVES_EMAIL=False)
 class AbandonedSignups(RegistrationHelpers):
     """`expire_pending_accounts` removes only sign-ups that nothing can activate any more."""
 

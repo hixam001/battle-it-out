@@ -76,6 +76,7 @@ urlpatterns = [
     path('api/v1/tournaments/<str:tid>/audit-logs/', audit.tournament_audit),
     path('api/v1/tournaments/<str:tid>/roster/', roster.roster),
     path('api/v1/tournaments/<str:tid>/roster/import/', roster.import_roster),
+    path('api/v1/tournaments/<str:tid>/roster/spreadsheet/', roster.import_spreadsheet),
     path('api/v1/tournaments/<str:tid>/roster/report/', roster.report),
     path('api/v1/tournaments/<str:tid>/roster/<str:entry_id>/', roster.correct_entry),
     path('api/v1/tournaments/<str:tid>/invitation-codes/', roster.invitation_codes),

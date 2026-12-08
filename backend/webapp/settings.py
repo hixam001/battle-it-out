@@ -37,6 +37,9 @@ USE_TZ = True
 TIME_ZONE = 'UTC'
 BIO_DATA_DIR = Path(os.environ.get('BIO_DATA_DIR', ROOT / 'backend/webapp/.state'))
 BIO_ENGINE_JAR = Path(os.environ['BIO_ENGINE_JAR']) if os.environ.get('BIO_ENGINE_JAR') else None
+# By default the invitation code, sent only to its own roster address, proves that address, and registration
+# activates the account at once. `1` brings back the separate verification email, which needs a sender.
+BIO_CODE_PROVES_EMAIL = os.environ.get('BIO_WEB_EMAIL_VERIFICATION') != '1'
 # Dotted path of `sender(email=..., token=..., expires_in=...)`. No email provider is chosen; unset sends nothing.
 BIO_VERIFICATION_SENDER = os.environ.get('BIO_VERIFICATION_SENDER') or None
 # Dotted path of `sender(email=..., tournament_id=..., code=..., expires_at=...)`; unset returns codes to staff only.
