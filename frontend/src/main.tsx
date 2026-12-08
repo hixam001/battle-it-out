@@ -744,7 +744,7 @@ function Console({ user, route, navigate, logout, sourceUrl }: {
               tournaments={cups} loadError={error} navigate={navigate} onChange={applyTournament} />
         ) : page === "organizer-roster" || page === "admin-roster" ? (
           loading ? <p role="status">Loading tournament access…</p> : id &&
-            <Roster key={id} tournament={staffTournament} backPath={staffSettingsPath(id)} />
+            <Roster key={id} tournament={staffTournament} backPath={staffSettingsPath(id)} admin={user.admin} />
         ) : page === "organizer-rounds" ? (
           loading ? <p role="status">Loading Organizer access…</p> :
             <RoundControls key={id} tournament={staffTournament} />

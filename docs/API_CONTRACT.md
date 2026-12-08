@@ -148,8 +148,10 @@ the current registration deadline after acquiring its write locks (CN-111).
 
 **Implemented (BIO-405 / BIO-502 / CN-141):** the response also carries
 `verification_delivery` (`sent`, `failed` or `unavailable`) when a link was
-due. An account that already proved the email gets
-`"email_verification_required": false` and `"registration_status": "active"`.
+due. Since CN-231 the code proves the email by default, so a valid request
+returns `"email_verification_required": false` and
+`"registration_status": "active"` with no link. With
+`BIO_WEB_EMAIL_VERIFICATION=1` the response is as above until the link is used.
 A wrong email and code pair always returns `422 ROSTER_MISMATCH`. `409` covers
 a used or revoked code and an existing account whose password was not
 confirmed. Passwords must pass the configured validators. A `429` from the
@@ -723,6 +725,26 @@ redacted `rejected` row numbers and reasons. Rows are assessed individually.
 A retry by the same actor for the same tournament and key reuses the batch
 summary. A different payload under the same key returns `409`. The roster
 store retains the audited summary and discards the file.
+
+### POST `/tournaments/{id}/roster/spreadsheet/`
+
+**Purpose:** Preview or import a registration form response sheet and create
+invitation codes (CN-231).\
+**Access:** Current Admin or explicitly assigned Organizer, session CSRF.\
+**Request:** `multipart/form-data` with `file` (`.xlsx` or `.csv`, up to 1 MiB),
+optional `mapping` (JSON `{"team":1,"members":[{"email":3,"name":2}]}`, column
+numbers from 0, captain first), optional `apply` and `replace_codes`
+(`"true"`/`"false"`). `apply` needs an `Idempotency-Key`. Without `mapping` the
+columns are guessed from their headings.\
+**Success `200`:** `columns`, `mapping`, `applied`, `teams` (row, name, members),
+`new_participants`, `problems` and `notes` (row and reason) and `not_in_sheet`.
+A preview changes nothing. With `apply` it also returns `created`, `rejected`
+(email and reason), `codes` (`entry_id`, `code_id`, `code`, `email`, `name`,
+`team_name`, and `delivery` if a sender is configured), `registered`,
+`already_had_code` and `codes_unavailable` (why no codes could be made, else
+`null`). Code values are returned only here. The file and names are not stored.\
+**Errors:** `400` unreadable file, bad column choice or missing key, `403`
+`replace_codes` by a non-Admin, `404`, `409`, `413`.
 
 ### PATCH `/tournaments/{id}/roster/{entry_id}/`
 

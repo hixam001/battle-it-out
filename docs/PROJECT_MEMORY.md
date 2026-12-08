@@ -22,9 +22,17 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-501 / CN-231 imports the registration form's response sheet (one response
+  per team) and returns an invitation sheet with one code per person. The code
+  now proves the email, so registration is one step;
+  `BIO_WEB_EMAIL_VERIFICATION=1` restores the link (owner decision). Open: no
+  email sender (the organizer mails the sheet), no tool to remove people who
+  withdrew from the form, and the owner has not yet tried it with a real form.
+- The `dev` branch holds the owner's local run scripts (`run-dev.sh`,
+  `run-dev.ps1` through WSL2). Owner rule: never merge `dev` into `main`. The
+  PowerShell script has not been run.
 - BIO-406 / CN-230 adds staff authenticator codes and closes most audit
-  findings. PR #242 (the audit) is merged. The Excel roster import for invite
-  codes is the next task.
+  findings. PR #242 (the audit) is merged.
 - BIO-EPIC-08 / CN-229 is a repository security audit with fixes. Read
   `docs/security/` first. Production verdict: NO-GO. SEC-022 is open, the
   corrections made after the automated review were not reviewed again, and the
@@ -925,7 +933,9 @@ provisioning. Target runtime deployment remains BIO-804 work.
    Representative bots, maps and an approved target worker remain needed.
 4. **Registration/submissions:** invitation and verification-link delivery
    (endpoints added in CN-141, screens in CN-142) and remaining registration API
-   contracts. Locked entries, team size and names, file retention, upload caps
+   contracts. CN-231 imports the form response sheet for manual mail merge and
+   makes email verification optional. Still open there: a real run with the
+   event's own form, removing withdrawn people, and automatic invitation email. Locked entries, team size and names, file retention, upload caps
    and automatic activation are settled (CN-154/169). HTTP
    upload/history/source/bundle delivery and queued checks now exist and use the
    official stored deadline/current roster Actor. CN-044 adds scoped staff

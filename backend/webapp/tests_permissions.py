@@ -113,6 +113,7 @@ ROUTES = {
     T + 'roster/import/': (STAFF, {'POST': {'rows': [{
         'email': 'matrix@uni.edu', 'team_key': 'matrix', 'team_name': 'Matrix', 'member_number': 1,
         'role': 'captain'}]}}),
+    T + 'roster/spreadsheet/': (STAFF, {'POST': 'sheet'}),
     T + 'roster/report/': (STAFF, {'GET': None}),
     T + 'roster/<str:entry_id>/': (STAFF, {'PATCH': {**VERSION, 'member_number': 9}}),
     T + 'invitation-codes/': (STAFF, {'GET': None, 'POST': {'roster_entry_ids': ['matrix']}}),
@@ -227,6 +228,9 @@ class RouteFixture(TestCase):
         if body == 'upload':
             upload = SimpleUploadedFile('bot.py', fixtures.BOT)
             return browser.post(path, {'file': upload}, **headers)
+        if body == 'sheet':
+            upload = SimpleUploadedFile('form.csv', b'Team name,Captain email\nMatrix,matrix@uni.edu\n')
+            return browser.post(path, {'file': upload, 'apply': 'true'}, **headers)
         text = json.dumps(body if body is not None else {})
         text = text.replace('{series}', self.series).replace('{organizer}', str(self.foreign.pk))
         return browser.generic(method, path, text, content_type='application/json', **headers)

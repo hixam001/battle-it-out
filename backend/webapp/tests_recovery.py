@@ -31,6 +31,7 @@ def broken_reset_sender(**message):
 
 @override_settings(BIO_VERIFICATION_SENDER=base.__name__ + '.record_sender',
                    BIO_PASSWORD_RESET_SENDER=__name__ + '.reset_sender')
+@override_settings(BIO_CODE_PROVES_EMAIL=False)
 class PasswordReset(base.RegistrationHelpers):
     def setUp(self):
         super().setUp()

@@ -133,8 +133,8 @@ test("sign-in, registration and verification states pass the automated checks", 
   await scan(page, "registration error");
   await page.getByLabel("Invitation code").fill(code);
   await register.click();
-  await expect(page.getByRole("heading", { name: "One step left." })).toBeVisible();
-  await scan(page, "registration pending");
+  await expect(page.getByRole("heading", { name: "You're in." })).toBeVisible();
+  await scan(page, "registration complete");
 
   await page.goto("/reset-password");
   await scan(page, "password reset request");
