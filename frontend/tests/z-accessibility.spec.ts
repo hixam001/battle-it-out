@@ -307,6 +307,37 @@ test("every route has its landmarks and one top heading", async ({ page }) => {
   }
 });
 
+// BIO-713: only the public page may be indexed, and a title names the kind of page, never its records.
+test("each page has its own title and only the public page can be indexed", async ({ page }) => {
+  const robots = page.locator('meta[name="robots"]');
+  await page.context().clearCookies();
+  for (const path of ["/", "/#rules"]) {
+    await page.goto(path);
+    await expect(page).toHaveTitle("Battle It Out · INNOFEST Python bot competition");
+    await expect(robots).toHaveCount(0);
+  }
+  for (const [path, title] of [["/login", "Sign in"], ["/register", "Register"], ["/verify-email", "Verify your email"],
+    ["/resend-verification", "Request a verification link"], ["/reset-password", "Reset your password"],
+    ["/dashboard", "Sign in"]]) {
+    await page.goto(path);
+    await expect(page).toHaveTitle(`${title} · Battle It Out`);
+    await expect(robots).toHaveAttribute("content", "noindex");
+  }
+  await page.goto("/no-such-page");
+  await expect(robots).toHaveAttribute("content", "noindex");
+
+  await signIn(page, "admin");
+  for (const [path, title] of [["/admin", "Operations"], ["/admin/audit", "Audit log"],
+    ["/admin/manage-tournaments/roster-fixture/roster", "Official roster"]]) {
+    await page.goto(path);
+    await expect(page).toHaveTitle(`${title} · Battle It Out`);
+    await expect(robots).toHaveAttribute("content", "noindex");
+  }
+  const icon = await page.request.get("/favicon.svg");
+  expect(icon.headers()["content-type"]).toContain("image/svg+xml");
+  expect(await (await page.request.get("/robots.txt")).text()).toContain("Disallow: /api/");
+});
+
 test("long audit identifiers leave event details reachable by keyboard", async ({ page }) => {
   await signIn(page, "admin");
   const items = Array.from({ length: 3 }, (_, index) => ({
