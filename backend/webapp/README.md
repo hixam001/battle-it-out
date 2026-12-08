@@ -86,9 +86,12 @@ request once per code, so it should queue. Staff still see each code once.
 ### Participant registration (BIO-405 / CN-141)
 
 A participant registers with the tournament ID, official email, invitation
-code and a new password. The account stays inactive until the verification
-token and that password are submitted. The account name is the lower-case
-email. Participants awaiting verification can request a new link from
+code and a new password. The account name is the lower-case email. The code was
+sent only to that email, so the account is active at once (CN-231).
+
+Set `BIO_WEB_EMAIL_VERIFICATION=1` to keep new accounts inactive until the
+verification token and that password are submitted. The rest of this section
+applies then. Participants awaiting verification can request a new link from
 `/resend-verification` using just their official address. The new link still
 requires the registration password. Requests have the same per-address and
 per-source limits as password reset, counted independently (CN-184).
@@ -217,6 +220,7 @@ Canonical paths use a trailing slash, except the CSV export.
 | POST | `/tournaments/{id}/extend-deadline/`, `/tournaments/{id}/emergency-override/` | Current Admin only, CSRF, confirmation, reason and idempotency key; returns affected account count and notice status |
 | GET | `/tournaments/{id}/roster/`, `/tournaments/{id}/roster/report/` | Admin/assigned Organizer only, official roster and exclusion report |
 | POST | `/tournaments/{id}/roster/import/` | Staff-only bounded CSV or JSON, session CSRF and idempotency key |
+| POST | `/tournaments/{id}/roster/spreadsheet/` | Current staff preview or import a form response sheet and receive new invitation codes; only an Admin replaces codes |
 | PATCH | `/tournaments/{id}/roster/{entry_id}/` | Current staff, exact roster entry version and registration lock |
 | GET/POST | `/tournaments/{id}/invitation-codes/` | Current staff list metadata or issue initial codes for selected roster entries |
 | POST | `/tournaments/{id}/invitation-codes/{code_id}/revoke/`, `/replace/` | Admin only with session CSRF, confirmation and reason |

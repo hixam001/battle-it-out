@@ -130,7 +130,7 @@ These prepare for BIO-801, which still needs an independent reviewer.
 
 | Key | Task | State today | Needs |
 |---|---|---|---|
-| BIO-809 | Second security audit against OWASP ASVS 5.0 Level 2, the API Top 10 and the Top 10 | Planned: [plan](SECURITY_AND_SEO_PLAN.md) §5 | BIO-501 merged; agent budget approved |
+| BIO-809 | Second security audit against OWASP ASVS 5.0 Level 2, the API Top 10 and the Top 10 | Planned: [plan](SECURITY_AND_SEO_PLAN.md) §5 | Agent budget approved |
 | BIO-810 | Fix its findings and the ones still open | Planned: §6 | BIO-809 |
 | BIO-811 | Ignored `.env`, committed example, secret and advisory scanning | Planned: §7 | BIO-810 |
 | BIO-812 | Tested rules for what URLs and API responses may expose | Planned: §8 | BIO-810 |

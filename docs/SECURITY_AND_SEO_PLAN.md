@@ -44,7 +44,7 @@ Each task has its own branch from `main` and its own pull request.
 
 | Order | Key | Task | Needs |
 |---|---|---|---|
-| 1 | BIO-809 | Second security audit | BIO-501 merged; agent budget approved |
+| 1 | BIO-809 | Second security audit | Agent budget approved |
 | 2 | BIO-810 | Fix the findings | BIO-809 |
 | 3 | BIO-811 | Environment file and secret handling | BIO-810 |
 | 4 | BIO-812 | URL and API exposure rules | BIO-810 |

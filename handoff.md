@@ -3731,10 +3731,26 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Owner decisions: staff authenticator approved; the 600 s thinking budget is interim and needs confirmation.
 - Open: SEC-016, SEC-019, engine-crash part of SEC-022, firewall for SEC-004, manual actions. Verdict NO-GO.
 
+### 2026-12-08 — BIO-501 / CN-231: registration form import and one-step registration
+
+- Changed: `registration/spreadsheet.py` (new, `.xlsx`/`.csv` reader and import plan), `registration.reissue_codes`,
+  `webapp/` (roster spreadsheet route, `accounts.py`, `settings.py`), `frontend/src/sheet-import.tsx` (new),
+  tests, guides, API contract and coverage.
+- Checks: web 351 (1 skipped); PostgreSQL library suite 658 (25 skipped); unit matrix 901 on each of four
+  Pythons (61 skipped); integration 901; engine acceptance 1; browser 66 passed and 1 failed. The failure is the
+  keyboard walk's "A. Download v1" on captain submissions at 390px, which also happens locally without this change.
+- Decisions (owner): one form response per team; the organizer mails a downloaded sheet; the code proves the email.
+- Risk: whoever holds a code and its address can register it, staff with the sheet included (see CN-231).
+- Open: no email sender, no removal of withdrawn people, not yet tried with the event's own form.
+- The owner merged PR #243 (BIO-406); `main` was then merged into this branch. On the merged code: web 362
+  (1 skipped), PostgreSQL library suite 658, matrix 902 on each Python, integration 902 and engine acceptance 1 all
+  passed. The browser suite was left to CI because the owner's app was using its ports.
+- Also: personal run scripts are on the `dev` branch only. Never merge `dev` into `main`.
+
 ### 2026-12-08 — BIO-EPIC-08 / CN-232: security and SEO phase plan
 
 - Changed: `docs/SECURITY_AND_SEO_PLAN.md` (new), Jira breakdown, project plan, change notice, project memory.
 - Checks: documents only; no tests run.
 - Owner decisions: keep HTTP methods; deeper audit with independent verification; index public pages only.
 - Noted for the audit: authenticator secrets are stored unencrypted in the database.
-- Next: merge BIO-501 (PR #244), then BIO-809 after the owner agrees to its agent budget.
+- The owner merged BIO-501 (PR #244). Next: BIO-809, after the owner agrees to its agent budget.

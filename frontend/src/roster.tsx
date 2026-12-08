@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import { api, ApiError } from "./api";
 import { LIST_PAGE_SIZE, Pager } from "./pager";
 import { InitialCodes } from "./initial-codes";
+import { SheetImport } from "./sheet-import";
 
 type Tournament = { id: string; name: string; status: string };
 type Fields = {
@@ -24,12 +25,16 @@ type ImportReceipt = {
   created: number; updated: number; unchanged: number; rejected: { row: number; reason: string }[];
 };
 
-export function Roster({ tournament, backPath }: { tournament?: Tournament; backPath: string }) {
+export function Roster({ tournament, backPath, admin }: {
+  tournament?: Tournament; backPath: string; admin: boolean;
+}) {
   if (!tournament) return <section className="empty"><h1>Official roster</h1><p>This tournament is unavailable.</p></section>;
-  return <TournamentRoster tournament={tournament} backPath={backPath} />;
+  return <TournamentRoster tournament={tournament} backPath={backPath} admin={admin} />;
 }
 
-function TournamentRoster({ tournament, backPath }: { tournament: Tournament; backPath: string }) {
+function TournamentRoster({ tournament, backPath, admin }: {
+  tournament: Tournament; backPath: string; admin: boolean;
+}) {
   const path = `/tournaments/${encodeURIComponent(tournament.id)}/roster/`;
   const [records, setRecords] = useState<{ items: Entry[]; next: number | null; report: Report }>();
   const [offset, setOffset] = useState(0);
@@ -86,6 +91,7 @@ function TournamentRoster({ tournament, backPath }: { tournament: Tournament; ba
               {report.teams_without_registered_captain.length > 0 &&
                 <p>Teams awaiting a verified captain: {report.teams_without_registered_captain.join(", ")}.</p>}
             </section>
+            {editable && <SheetImport path={path} tournament={tournament.id} admin={admin} onImport={refresh} />}
             {editable && <RosterImport path={path} onImport={refresh} />}
             {!report.closed && ["approved", "registration_open"].includes(tournament.status) &&
               <InitialCodes tournamentId={tournament.id} reloadKey={revision} />}

@@ -84,6 +84,7 @@ a `[server:error]` line straight after an `ERROR:` line, is the signature of a f
 | M-09 | When an email provider is chosen, check that a failed or lost message can be asked for again. | SEC-010 |
 | M-10 | Set up monitoring and alerts: repeated 429s and 401s, worker OOM kills, `platform_failure` of kind `engine_client_not_ours`, disk use of `BIO_DATA_DIR`. | all |
 | M-11 | Add dependency scanning (`npm audit`, an OSV query) to CI. Changing workflow files needs a token with the `workflow` scope. | SEC-016 |
+| M-14 | Send each invitation code only to its own address, then delete the downloaded invitation sheet. With an email sender, consider `BIO_WEB_EMAIL_VERIFICATION=1`. | CN-231 |
 | M-12 | Confirm branch protection and secret scanning on the GitHub repository. Not visible from the code. | — |
 
 ## Owner decisions

@@ -98,14 +98,16 @@ required.
 
 **Jira:** BIO-EPIC-05
 
-1.  Admin/assigned Organizer imports official roster.
+1.  Admin/assigned Organizer imports the official roster, or uploads the
+    registration form's response sheet and previews it (CN-231).
 2.  System validates rows and shows import summary.
 3.  Staff corrects unregistered roster entries.
 4.  System issues one single-use invitation code per rostered participant.
 5.  Participant opens registration entry point.
 6.  Participant enters official email and code and creates account.
 7.  System checks email/code against roster and deadline.
-8.  Participant verifies email.
+8.  The email is proven by the code sent only to it (CN-231). Where email
+    verification is switched on, the participant also opens its link.
 9.  System marks registration complete and locks email, team assignment,
     member number, and role.
 10. Participant lands on team dashboard.
