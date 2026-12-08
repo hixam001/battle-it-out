@@ -14,7 +14,7 @@ Local development and rehearsal with dummy data are not affected by this verdict
 |---|---|---|
 | No open Critical or High finding | Met | SEC-001, 002, 020, 021 fixed and verified locally |
 | Authentication and authorization verified | Met locally | existing permission tests and a sweep of every API route; not verified through a real proxy |
-| Tests and builds pass | Met with one exception | see [SECURITY_TEST_RESULTS.md](SECURITY_TEST_RESULTS.md); one accessibility browser test fails here and on untouched `main` |
+| Tests and builds pass | Met with one exception | see [SECURITY_TEST_RESULTS.md](SECURITY_TEST_RESULTS.md); CI passes; one accessibility browser test fails on the development machine, with and without this change |
 | Deployment controls verified | **Not met** | no host, proxy, TLS certificate, database server or backup destination |
 | Mandatory manual actions done | **Not met** | M-01 to M-06 and M-13 in [MANUAL_ACTIONS.md](MANUAL_ACTIONS.md) |
 | Remaining risks accepted by the owner | **Not met** | SEC-022 and the open Low and Informational findings; decisions D-01 to D-06 |

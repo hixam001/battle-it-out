@@ -1104,7 +1104,8 @@ provisioning. Target runtime deployment remains BIO-804 work.
 11. **Seen during the audit, not security:** the engine's `set_indicator_dot`
     and `set_indicator_line` bindings send parameters the engine rejects; one
     keyboard-walk browser test fails on participant submissions at 390px
-    (`A. Download v1` covered or off screen), also on untouched `main`.
+    (`A. Download v1` covered or off screen) on the development machine, also on
+    untouched `main`; CI passes.
 
 ## Decision register and next work
 

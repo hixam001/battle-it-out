@@ -15,6 +15,11 @@ Run on 2026-12-08, on one Linux x86_64 development machine, against the working 
 | `check --deploy` | two warnings, W005 and W021 (HSTS subdomains and preload, see M-05) |
 | `npm run build` | passed |
 
+## CI on the pull request
+
+Pull request #242: frontend build, backend unit matrix, engine smoke test, and web and browser tests
+all passed.
+
 ## Browser tests
 
 Run before the last backend corrections; the frontend has not changed since.
@@ -25,8 +30,8 @@ Run before the last backend corrections; the frontend has not changed since.
 | Against the built site with its content security policy | 60 passed, 6 failed |
 
 - The one development-server failure (`focus covered or off screen: A. Download v1`, participant
-  submissions at 390px) also happens on untouched `main`. It is not caused by this change and is not
-  fixed.
+  submissions at 390px) also happens on untouched `main` on this machine, and does not happen in CI.
+  It is not caused by this change and is not fixed.
 - On the built site, five more fail because the accessibility checker injects an inline script, which
   the new policy blocks. A temporary probe visited public and signed-in pages, saw no policy
   violation and confirmed an injected script was blocked. The probe was not kept.
