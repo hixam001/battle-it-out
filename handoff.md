@@ -3688,3 +3688,10 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Changed: `match_runner/launcher.py`, `match_orchestrator/orchestrator.py` (`SUMMARY_KEYS`), two tests, coverage.
 - Checks: 867 library tests (51 skips), real-engine `RealReplay` test.
 - Open: the engine seed stays null (engine limit); earlier attempts keep no engine version.
+
+### 2026-12-08 — BIO-802 / CN-226: measure local single-host match capacity
+
+- Changed: `match_runner/measure_resources.py` (`completed_matches_per_hour`, `concurrent_matches`), its new test,
+  README sample table, coverage (BIO-NFR-11 now PARTIAL) and Jira table.
+- Checks: 868 library tests (51 skips); 30 real sandboxed matches, all completed.
+- Open: target hardware, representative bots/maps, queue overhead, multiple hosts.

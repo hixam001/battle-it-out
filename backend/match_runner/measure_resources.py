@@ -1,5 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-"""Measure repeated sandboxed control matches without changing the limits profile."""
+"""Measure repeated sandboxed control matches without changing the limits profile.
+
+Matches run one at a time: the engine port is fixed, so one host plays one match at once.
+"""
 from __future__ import annotations
 
 import argparse
@@ -31,6 +34,7 @@ def measure(py: Path, repetitions: int, map_name: str) -> dict:
         "runtime": {"engine": lock["engine_version"], "engine_python_package": lock["engine_package"]["metadata_version"],
                     "dependencies": lock["dependencies"]},
         "map": map_name,
+        "concurrent_matches": 1,
         "cases": {},
     }
     with tempfile.TemporaryDirectory(prefix="bio-resource-measurement-") as directory:
@@ -56,9 +60,12 @@ def measure(py: Path, repetitions: int, map_name: str) -> dict:
                 sample["sides"] = dict(zip("AB", sides))
                 samples.append(sample)
             completed = [sample for sample in samples if sample["outcome"] == "completed"]
+            spent = sum(sample["seconds"] for sample in samples)
             report["cases"][case] = {
                 "samples": samples,
                 "completed": len(completed),
+                # Time lost to unfinished games counts against throughput. Queue and publication time do not.
+                "completed_matches_per_hour": round(3600 * len(completed) / spent) if spent else None,
                 "median_completed_seconds": (
                     round(statistics.median(sample["seconds"] for sample in completed), 3) if completed else None
                 ),

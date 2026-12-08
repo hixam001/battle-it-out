@@ -2842,3 +2842,16 @@ list behind CN-154.
   each attempt. Attempts recorded earlier do not gain it.
 - The 867 library tests and a real-engine match through the bracket passed.
   Coverage statuses are unchanged: the engine seed is still always null.
+
+## CN-226 (2026-12-08): Local single-host match capacity is measured
+
+- **BIO-802 / BIO-NFR-11:** the measurement command (CN-087) now reports
+  completed matches per hour and that one host plays one match at a time,
+  because the engine port is fixed.
+- Local sample: 30 of 30 sandboxed control matches completed, at medians of
+  4.5 to 5.6 s on DefaultSmall and 9.2 to 10.5 s on DefaultLarge. The table is
+  in the match runner README. It is not a target-host capacity figure.
+- BIO-NFR-11 moves from TODO to PARTIAL: 57 DONE, 34 PARTIAL, 0 TODO. Target
+  measurements, representative bots, queue overhead and running matches on
+  several hosts remain open.
+- The 868 library tests passed.
