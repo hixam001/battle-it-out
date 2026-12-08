@@ -2758,3 +2758,15 @@ list behind CN-154.
   operator (CN-154 item 11).
 - Recovery, permission and privacy cases, the frontend build and all 61 browser
   tests passed locally. Coverage is unchanged.
+
+## CN-220 — The public headline reflows without the web fonts (2026-12-08)
+
+- **BIO-708 / BIO-NFR-12:** with Google Fonts slow or blocked, the fallback face
+  made the landing and sign-in headline wider than a 320 or 390 pixel screen,
+  and the hidden overflow clipped the whole hero with widened text spacing. The
+  automated check failed only when it ran before the fonts arrived.
+- The hero columns may now shrink, the headline wraps if a word cannot fit, and
+  below 420 pixels it is sized to the screen width. The checks wait for fonts,
+  and a new case scans the public screens with the font hosts blocked.
+- The new case reproduced the clipping before the change and passes after it.
+  Formal accessibility acceptance remains open. Coverage is unchanged.

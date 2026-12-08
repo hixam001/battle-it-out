@@ -3635,3 +3635,13 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   browser tests passed on CPython 3.15.2 and PostgreSQL 18.7.
 - Forgotten staff passwords stay with the operator. Coverage remains 57 DONE,
   33 PARTIAL and 1 TODO. The complete backlog is in project memory.
+
+### 2026-12-08 — BIO-708 Reflow the public headline without web fonts
+
+- Started from `origin/main` at `7385172` after PR #232 passed its hosted
+  checks and merged.
+- An intermittent local accessibility failure was a real reflow defect with
+  fallback fonts (CN-220). It now has a deterministic case.
+- The new case and the landing and sign-in checks passed in local Chromium.
+  Coverage remains 57 DONE, 33 PARTIAL and 1 TODO. The complete backlog is in
+  project memory.
