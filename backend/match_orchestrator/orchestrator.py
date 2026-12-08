@@ -35,7 +35,7 @@ import uuid
 from pathlib import Path
 from typing import Callable
 
-from backend.match_orchestrator.store import JsonFileStore
+from backend.match_orchestrator.store import JsonFileStore, error_category
 from backend.match_runner import launcher as L
 from backend.match_runner.launcher import TEAM_DIR_RE
 from backend.match_runner.match_log import REF_RE
@@ -429,8 +429,12 @@ def deliver_alerts(store: JsonFileStore, alert: Callable[[dict], None] | None,
                    now: Callable[[], float] = time.time) -> int:
     """Send every open incident that was not delivered yet. At least once: a crash between the
     incident and this call, or an exception from `alert`, leaves it pending for the next call.
+    Only the type of an alert channel error is kept, including in records written before CN-216.
     Returns how many were delivered."""
     with store.transaction() as state:
+        for inc in state["incidents"]:
+            if inc.get("alert_error"):
+                inc["alert_error"] = error_category(inc["alert_error"])
         pending = [dict(i) for i in state["incidents"] if i["status"] == "open" and i["alerted_admin_at"] is None]
     delivered = 0
     for inc in pending:
@@ -439,7 +443,7 @@ def deliver_alerts(store: JsonFileStore, alert: Callable[[dict], None] | None,
             if alert is not None:
                 alert(inc)
         except Exception as e:  # the alert channel is outside our control
-            error = f"{type(e).__name__}: {e}"[:MAX_TEXT]
+            error = type(e).__name__
         with store.transaction() as state:
             for cur in state["incidents"]:
                 if cur["id"] == inc["id"] and cur["alerted_admin_at"] is None:

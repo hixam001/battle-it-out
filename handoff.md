@@ -3593,3 +3593,13 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - The rule is a default for the owner to review; nothing schedules the command.
   Coverage remains 57 DONE, 33 PARTIAL and 1 TODO. The complete backlog is in
   project memory.
+
+### 2026-12-08 — BIO-206 Keep provider error text out of stored records
+
+- Started from `origin/main` at `95c38df`; PR #228 passed all three hosted
+  checks and merged first.
+- Failed Admin alerts now record only the exception type, and the alert and
+  email passes reduce older stored text (CN-216).
+- The 863 library tests passed. BIO-NFR-10 stays PARTIAL for deployed logs and
+  worker artifacts. Coverage remains 57 DONE, 33 PARTIAL and 1 TODO. The
+  complete backlog is in project memory.

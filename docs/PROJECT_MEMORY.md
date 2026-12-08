@@ -22,6 +22,8 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-206 / CN-216 keeps only exception types for alert failures and rewrites
+  older alert and email error text on the next pass.
 - BIO-405 / CN-215 adds `expire_pending_accounts` for sign-ups nothing can
   verify any more. It is operator-run; the rule awaits owner review.
 - BIO-306 / CN-214 renews the 120 s match lease while a game runs (ceiling
@@ -981,7 +983,8 @@ provisioning. Target runtime deployment remains BIO-804 work.
    short-lived URLs, deployed purge schedule,
    backups/restore, the indicator-text disclosure option (reviewed, CN-156), durable log retention and
    complete end-to-end privacy verification. CN-177 hardens Django service logs
-   and new email delivery error records. CN-201 adds 90-day retention to the
+   and new email delivery error records; CN-216 does the same for alert
+   failures and reduces older email error text. CN-201 adds 90-day retention to the
    reviewable systemd units in a dedicated journal. Target-host adoption,
    proxy and separately hosted web process logs, and standalone worker
    artifacts remain open.

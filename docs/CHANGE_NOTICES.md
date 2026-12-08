@@ -2699,3 +2699,17 @@ list behind CN-154.
 - Five Django cases cover a still-registering claim, a recent link, a dry run,
   anonymisation, two tournaments, a later sign-up and verified accounts.
   Coverage is unchanged.
+
+## CN-216 — Keep provider error text out of stored records (2026-12-08)
+
+- **BIO-206 / BIO-NFR-10:** CN-177 kept only the exception type for new email
+  failures. A failed Admin alert still stored the channel's whole message with
+  the match, queue, replay and tournament incidents, and email records written
+  before CN-177 could hold provider text.
+- Alert failures now store the exception type. The next alert pass and the next
+  email pass reduce older values to their type, or to `redacted` when there is
+  none. The three fixed email diagnostics are unchanged.
+- Incident openings, resolutions and the append-only history are not touched.
+  Handler and engine diagnostics that we write ourselves are kept for the Admin.
+- The library suite (863 tests) passed. Deployed logging and private worker
+  artifacts remain open for BIO-NFR-10. Coverage is unchanged.
