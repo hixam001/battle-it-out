@@ -58,7 +58,7 @@ class AccountDeletionAPI(TestCase):
                                HTTP_X_CSRFTOKEN=token)
 
     def ask(self, browser):
-        response = self.send(browser, 'POST', {'confirm': True})
+        response = self.send(browser, 'POST', {'confirm': True, 'password': PASSWORD})
         self.assertEqual(response.status_code, 200, response.content)
         return response.json()
 
@@ -192,7 +192,9 @@ class AccountDeletionAPI(TestCase):
         for user in (self.admin, self.org):
             browser = self.session(user)
             self.assertEqual(browser.get(URL).status_code, 403)
-            self.assertEqual(self.send(browser, 'POST', {'confirm': True}).status_code, 403)
-        for body in ({}, {'confirm': False}, {'confirm': 'yes'}, {'confirm': True, 'user_id': 1}):
+            self.assertEqual(self.send(browser, 'POST', {'confirm': True, 'password': PASSWORD}).status_code, 403)
+        for body in ({}, {'confirm': False, 'password': PASSWORD}, {'confirm': 'yes', 'password': PASSWORD},
+                     {'confirm': True}, {'confirm': True, 'password': 'wrong-fixture'},
+                     {'confirm': True, 'password': PASSWORD, 'user_id': 1}):
             self.assertEqual(self.send(self.session(self.mate), 'POST', body).status_code, 400, body)
         self.assertFalse(AccountDeletion.objects.exists())

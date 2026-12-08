@@ -1352,3 +1352,17 @@ roster links and Organizer assignments provide current scope for these routes;
 public account registration/recovery, global role APIs and the full CN-026
 administration/concurrency contract are still open. No full BIO-403 migration,
 production hosting, provider integration or complete backend is claimed.
+
+## Staff authenticator codes (CN-230)
+
+- POST `/auth/login/` also accepts `code`. An enrolled Admin or Organizer without a
+  right code gets `401` `SECOND_FACTOR_REQUIRED` and no session.
+- The session and login responses carry `user.second_factor`: `setup` or `verify`
+  when the account must still act. Until then other routes answer `403`
+  `SECOND_FACTOR_REQUIRED`.
+- GET `/me/second-factor/` returns `applies`, `enabled`, `required`, `pending` and
+  `backup_codes_left`. POST `{"password":"..."}` (staff only) returns a new
+  `secret` and `uri`.
+- POST `/me/second-factor/confirm/` `{"code":"123456"}` turns it on and returns
+  `backup_codes` once, with a new `csrf`.
+- POST `/me/deletion-request/` now needs `{"confirm":true,"password":"..."}`.

@@ -7,6 +7,7 @@ import math
 import os
 import re
 import stat
+import threading
 import time
 from datetime import UTC, datetime
 from django.apps import apps
@@ -16,6 +17,7 @@ from django.db import connections, transaction
 from django.http import FileResponse, JsonResponse, HttpResponse
 from django.middleware.csrf import get_token
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
+from django.views.decorators.debug import sensitive_variables
 from django.views.decorators.http import require_http_methods
 from psycopg import DatabaseError as PostgresError, connect
 from rest_framework.decorators import api_view, permission_classes, parser_classes, renderer_classes
@@ -39,6 +41,7 @@ from . import attempts
 from . import domain as D
 from . import paging
 from . import results as Results
+from . import second_factor as SF
 from .models import (
     AuditEvent, Dispute, DisputeEvent, IncidentAuditEvent, NotificationAuditEvent, Receipt, RegistrationAuditEvent,
     SeriesAuditEvent, SubmissionAuditEvent, TournamentAuditEvent, UserAccess,
@@ -57,9 +60,29 @@ def health(request):
     return JsonResponse({'status': 'ok'})
 
 
+_ready = {'until': 0.0, 'status': 503}
+_ready_lock = threading.Lock()
+
+
 @require_http_methods(['GET', 'HEAD'])
 def readiness(request):
-    """Check the application schema and configured PostgreSQL service stores."""
+    """Check the application schema and configured PostgreSQL service stores. Anyone may ask, so one probe's answer
+    is reused for a few seconds rather than letting every request open database connections (SEC-013)."""
+    seconds = settings.BIO_READY_CACHE_SECONDS
+    if not seconds:
+        return _readiness_response(_probe_ready())
+    with _ready_lock:
+        if time.monotonic() >= _ready['until']:
+            _ready['status'] = _probe_ready()
+            _ready['until'] = time.monotonic() + seconds
+        return _readiness_response(_ready['status'])
+
+
+def _readiness_response(status):
+    return JsonResponse({'status': 'ready'} if status == 200 else {}, status=status)
+
+
+def _probe_ready():
     params = connections['default'].get_connection_params()
     options = params.get('options') or ''
     params.update(connect_timeout=3, options=f'{options} -c statement_timeout=2000', autocommit=True)
@@ -86,26 +109,31 @@ def readiness(request):
                 ))) FROM expected
             ''', (history_tables, tables))
             if not cursor.fetchone()[0]:
-                return JsonResponse({}, status=503)
+                return 503
     except PostgresError:
-        return JsonResponse({}, status=503)
+        return 503
     targets = service_postgres_targets(settings.BIO_DATA_DIR, include_email_alerts=True)
-    if not postgres_targets_ready(targets):
-        return JsonResponse({}, status=503)
-    return JsonResponse({'status': 'ready'})
+    return 200 if postgres_targets_ready(targets) else 503
 
 
 @ensure_csrf_cookie
 @require_http_methods(['GET'])
 def session(request):
     user = request.user
+    signed_in = user.is_authenticated and user.is_active
     response = JsonResponse({'csrf': get_token(request), 'source_url': settings.BIO_SOURCE_URL,
-                             'user': {'id': user.pk, 'username': user.username, 'admin': user.is_superuser}
-                             if user.is_authenticated and user.is_active else None})
+                             'user': signed_in_user(request, user) if signed_in else None})
     response['Cache-Control'] = 'private, no-store'
     return response
 
 
+def signed_in_user(request, user):
+    waiting = SF.pending(request)
+    return {'id': user.pk, 'username': user.username, 'admin': user.is_superuser,
+            **({'second_factor': waiting} if waiting else {})}
+
+
+@sensitive_variables()
 @csrf_protect
 @require_http_methods(['POST'])
 def login_view(request):
@@ -113,27 +141,43 @@ def login_view(request):
         return JsonResponse({'error': {}}, status=415)
     try:
         body = json.loads(request.body)
-        if not isinstance(body, dict) or set(body) != {'username', 'password'} \
+        if not isinstance(body, dict) or set(body) - {'code'} != {'username', 'password'} \
                 or not all(isinstance(v, str) and 0 < len(v) <= 256 for v in body.values()) or not storable(body):
             raise ValueError()
     except (ValueError, UnicodeError, RecursionError):
         return JsonResponse({'error': {'message': 'Enter a username and password.'}}, status=400)
-    keys = attempts.keys(request, body['username'])
+    users = get_user_model().objects
+    username = body['username']
+    # Registration stores the official email in lower case as the username.
+    if '@' in username and not users.filter(username=username).exists():
+        username = username.strip().lower()
+    keys = attempts.sign_in_keys(request, body['username'], users.filter(username=username).first())
+    factor = None
     with transaction.atomic():
         attempts.lock(keys)
         if attempts.limited(keys):
             return JsonResponse({'error': {'message': 'Too many attempts. Try again later.'}}, status=429)
-        username = body['username']
-        # Registration stores the official email in lower case as the username.
-        if '@' in username and not get_user_model().objects.filter(username=username).exists():
-            username = username.strip().lower()
         user = authenticate(request, username=username, password=body['password'])
         if user is None:
             attempts.failed(keys)
             return JsonResponse({'error': {'message': 'Invalid username or password.'}}, status=401)
+        if SF.is_staff_account(user) and SF.enrolled(user):
+            if 'code' not in body:
+                return JsonResponse({'error': {'message': 'Enter the code from your authenticator app.',
+                                               'code': 'SECOND_FACTOR_REQUIRED'}}, status=401)
+            factor = SF.spend(user, body['code'])
+            if factor is None:
+                attempts.failed(keys)
+                return JsonResponse({'error': {'message': 'That code is not right or was already used.',
+                                               'code': 'SECOND_FACTOR_REQUIRED'}}, status=401)
     login(request, user)
-    response = JsonResponse({'csrf': get_token(request), 'user': {'id': user.pk, 'username': user.username, 'admin': user.is_superuser}})
+    if SF.is_staff_account(user):
+        request.session.set_expiry(settings.BIO_STAFF_SESSION_SECONDS)
+    if factor is not None:
+        SF.mark_checked(request, factor)
+    response = JsonResponse({'csrf': get_token(request), 'user': signed_in_user(request, user)})
     response['Cache-Control'] = 'private, no-store'
+    attempts.remember_device(response, user)
     return response
 
 

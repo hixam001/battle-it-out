@@ -55,6 +55,8 @@ def error_body(status, body, request_id):
             code = 'ROSTER_MISMATCH'
         if status == 410 and error.get('code') == 'VERIFICATION_EXPIRED':
             code = 'VERIFICATION_EXPIRED'
+        if status in (401, 403) and error.get('code') == 'SECOND_FACTOR_REQUIRED':
+            code = 'SECOND_FACTOR_REQUIRED'
     if message.startswith('CSRF Failed:'):
         message = 'CSRF verification failed. Refresh the page and try again.'
         details = {}

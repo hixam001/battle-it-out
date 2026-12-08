@@ -30,7 +30,7 @@ from backend.registration import registration as G
 from .json_input import storable
 from . import attempts
 from . import domain as D
-from .delivery import hand_over
+from .delivery import hand_over, later
 from .network import source as client_source
 from .models import AccountVerification, Identity
 
@@ -118,7 +118,7 @@ def request_account_link(request, *, purpose, account_for, token_for, sender, ex
     except UNAVAILABLE:
         return refusal(503, unavailable)
     if message:
-        hand_over(sender, email=message[0], token=message[1], expires_in=expires_in)
+        later(sender, email=message[0], token=message[1], expires_in=expires_in)
     return JsonResponse({'status': 'requested', 'delivery': 'queued' if sender else 'unavailable'}, status=202)
 
 

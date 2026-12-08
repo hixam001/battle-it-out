@@ -1,10 +1,14 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """PostgreSQL limits for sign-in, account email requests, uploads and disputes. Only digests are stored."""
 import hashlib
+import secrets
 from datetime import timedelta
 
+from django.conf import settings
+from django.core import signing
 from django.db import connection
 from django.utils import timezone
+from django.utils.crypto import constant_time_compare, salted_hmac
 
 from .models import LoginAttempt
 from .network import source as client_source
@@ -28,6 +32,36 @@ def account_key(account):
 
 def keys(request, account):
     return sorted((digest('source\0' + client_source(request)), account_key(account)))
+
+
+DEVICE_COOKIE = 'bio_device'
+DEVICE_SALT = 'bio.known-device'
+DEVICE_MAX_AGE = 180 * 24 * 60 * 60
+
+
+def remember_device(response, user):
+    """Mark a browser that has just proved this account's password."""
+    value = signing.dumps({'u': user.pk, 'p': _password_mark(user), 'n': secrets.token_hex(16)}, salt=DEVICE_SALT)
+    response.set_cookie(DEVICE_COOKIE, value, max_age=DEVICE_MAX_AGE, httponly=True, samesite='Lax',
+                        secure=settings.SESSION_COOKIE_SECURE, path='/api/v1/auth/')
+
+
+def _password_mark(user):
+    return salted_hmac(DEVICE_SALT, user.password, algorithm='sha256').hexdigest()[:32]
+
+
+def sign_in_keys(request, account, user):
+    """A known browser is limited on its own, so neither somebody guessing at the same account nor a shared
+    campus address can lock its owner out (SEC-011). Everybody else shares the account and source limits."""
+    value = request.COOKIES.get(DEVICE_COOKIE)
+    if value and user is not None:
+        try:
+            data = signing.loads(value, salt=DEVICE_SALT, max_age=DEVICE_MAX_AGE)
+            if data['u'] == user.pk and constant_time_compare(data['p'], _password_mark(user)):
+                return [digest('device\0' + data['n'])]
+        except (signing.BadSignature, KeyError, TypeError):
+            pass
+    return keys(request, account)
 
 
 def lock(items):

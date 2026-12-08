@@ -6,6 +6,7 @@ import { execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { boardChanges } from "../src/board-changes";
+import { createHmac } from "node:crypto";
 
 type UseSession = (page: Page, username: string) => Promise<void>;
 type Cookies = Awaited<ReturnType<BrowserContext["cookies"]>>;
@@ -2135,6 +2136,7 @@ test("a competing participant queues account deletion by keyboard and cancels it
   await expect(request).toBeDisabled();
   await panel.getByRole("checkbox", { name: "I want to delete my account" }).focus();
   await page.keyboard.press("Space");
+  await panel.getByLabel("Password to confirm deletion").fill("test-fixture-passphrase");
   await request.focus();
   await page.keyboard.press("Enter");
   await expect(panel.getByRole("status")).toHaveText("Deletion requested.");
@@ -2158,6 +2160,7 @@ test("a competing participant queues account deletion by keyboard and cancels it
   await panel.getByRole("button", { name: "Cancel deletion request" }).click();
   await expect(panel.getByRole("status")).toHaveText("Deletion request cancelled.");
   await expect(request).toBeDisabled();
+  await expect(panel.getByLabel("Password to confirm deletion")).toHaveValue("");
 });
 
 test("Admin assigns and revokes a tournament Organizer with a reason", async ({ page, browser, useSession }) => {
@@ -2558,4 +2561,47 @@ test("roster and invitation lists page, while code issuing still sees the whole 
   await expect(codePages.getByText("Page 2")).toBeVisible();
   await expect(codes.getByRole("row")).toHaveCount(3);
   await expect(codePages.getByRole("button", { name: "Next" })).toBeDisabled();
+});
+
+/** The same six-digit code an authenticator app shows (RFC 6238). */
+function appCode(key: string, stepsAgo = 0) {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  const bits = [...key.replaceAll(" ", "")].map((c) => alphabet.indexOf(c).toString(2).padStart(5, "0")).join("");
+  const secret = Buffer.from(bits.match(/.{8}/g)!.map((byte) => parseInt(byte, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000) - stepsAgo));
+  const mac = createHmac("sha1", secret).update(counter).digest();
+  const value = mac.readUInt32BE(mac[mac.length - 1] & 15) & 0x7fffffff;
+  return String(value % 1_000_000).padStart(6, "0");
+}
+
+test("an Organizer sets up an authenticator and then needs its code to sign in", async ({ page }) => {
+  const signIn = async () => {
+    await page.goto("/login");
+    await page.getByLabel("Email or username").fill("authenticator-fixture");
+    await page.getByLabel("Password").fill("test-fixture-passphrase");
+    await page.getByRole("button", { name: "Sign in" }).click();
+  };
+  await signIn();
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+  await page.goto("/account/settings");
+  const panel = page.getByRole("region", { name: "Authenticator app" });
+  await panel.getByRole("button", { name: "Set up authenticator" }).click();
+  await panel.getByLabel("Your password").fill("test-fixture-passphrase");
+  await panel.getByRole("button", { name: "Start set-up" }).click();
+  const key = await panel.getByRole("status", { name: "Setup key" }).textContent();
+  await panel.getByLabel("Six-digit code from the app").fill(appCode(key!, 1));
+  await panel.getByRole("button", { name: "Turn on" }).click();
+  await expect(panel.getByRole("list", { name: "Backup codes" }).getByRole("listitem")).toHaveCount(10);
+  await panel.getByRole("button", { name: "I have saved these codes" }).click();
+  await expect(panel.getByText(/^On\. Signing in asks for a code\./)).toBeVisible();
+
+  await page.context().clearCookies();
+  await signIn();
+  const code = page.getByLabel("Authenticator or backup code");
+  await expect(code).toBeFocused();
+  await code.fill(appCode(key!));
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByLabel("Authenticator or backup code")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
 });

@@ -25,7 +25,9 @@ MIDDLEWARE = ['backend.webapp.api_errors.APIResponseMiddleware',
               'django.middleware.csp.ContentSecurityPolicyMiddleware',
               'django.middleware.security.SecurityMiddleware', 'django.contrib.sessions.middleware.SessionMiddleware',
               'django.middleware.common.CommonMiddleware', 'django.middleware.csrf.CsrfViewMiddleware',
-              'django.contrib.auth.middleware.AuthenticationMiddleware', 'django.middleware.clickjacking.XFrameOptionsMiddleware']
+              'django.contrib.auth.middleware.AuthenticationMiddleware',
+              'backend.webapp.second_factor.SecondFactorMiddleware',
+              'django.middleware.clickjacking.XFrameOptionsMiddleware']
 DATABASES = {'default': {'ENGINE': 'django.db.backends.postgresql',
     'NAME': os.environ.get('BIO_PGDATABASE', 'battle_it_out'), 'USER': os.environ.get('BIO_PGUSER', 'bio'),
     'PASSWORD': os.environ.get('BIO_PGPASSWORD', ''), 'HOST': os.environ.get('BIO_PGHOST', '127.0.0.1'),
@@ -57,6 +59,14 @@ def source_url(value):
 
 
 BIO_SOURCE_URL = source_url(os.environ.get('BIO_SOURCE_URL'))
+# Admin and Organizer accounts need an authenticator code outside debug. `0` turns the requirement off; an
+# account that has set a code up is always asked for it.
+BIO_STAFF_SECOND_FACTOR = os.environ.get('BIO_WEB_STAFF_SECOND_FACTOR', '0' if DEBUG else '1') != '0'
+BIO_STAFF_SESSION_SECONDS = 12 * 60 * 60
+# Outside debug, account emails are handed over after the response, so timing does not reveal accounts, and the
+# readiness probe is reused for a few seconds.
+BIO_BACKGROUND_DELIVERY = not DEBUG
+BIO_READY_CACHE_SECONDS = 0 if DEBUG else 5
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = 'Lax'
 SESSION_COOKIE_SECURE = not DEBUG

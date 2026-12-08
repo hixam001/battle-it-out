@@ -544,15 +544,17 @@ class Router:
     """
 
     def __init__(self, directory: Path, port: int, connect_timeout: float = 600.0,
-                 turn_deadline: float | None = None):
+                 turn_deadline: float | None = None, thinking_budget: float | None = None):
         self.dir = Path(directory)
+        self.thinking_budget = thinking_budget   # seconds one team may spend answering, over the whole match
         self.turn_deadline = turn_deadline   # seconds a runner may stay silent after the router handed it work
         self.paths = {"A": self.dir / "a.sock", "B": self.dir / "b.sock"}
         self.port = port
         self.connect_timeout = connect_timeout
         self.stats = {"frames_to_server": 0, "frames_to_runners": 0, "error": None,
                       "connected": [], "first_end": None, "text_rewrites": {"A": 0, "B": 0},
-                      "output_dropped": {"A": 0, "B": 0}, "end_game_sent": False}
+                      "output_dropped": {"A": 0, "B": 0}, "end_game_sent": False,
+                      "thinking_seconds": {"A": 0.0, "B": 0.0}, "over_thinking": None}
         self._end_lock = threading.Lock()
         self._t0 = time.monotonic()
         self._listeners: dict[str, socket.socket] = {}
@@ -632,7 +634,7 @@ class Router:
             return
         for team in ("A", "B"):
             threading.Thread(target=self._from_runner, args=(team,), daemon=True).start()
-        if self.turn_deadline:
+        if self.turn_deadline or self.thinking_budget:
             threading.Thread(target=self._watchdog, daemon=True, name="bio-router-deadline").start()
         self._from_server()
 
@@ -643,7 +645,21 @@ class Router:
         while not self._stop.wait(0.1):
             now = time.monotonic()
             with self._state:
-                late = sorted(t for t, t0 in self._waiting.items() if now - t0 > self.turn_deadline)
+                late = sorted(t for t, t0 in self._waiting.items()
+                              if self.turn_deadline and now - t0 > self.turn_deadline)
+                spent = {t: self.stats["thinking_seconds"][t] + (now - self._waiting[t] if t in self._waiting else 0)
+                         for t in "AB"}
+            over = sorted((t for t in "AB" if self.thinking_budget and spent[t] > self.thinking_budget),
+                          key=lambda t: -spent[t])
+            if over:
+                # A bot that answers just inside every turn limit could otherwise run the match into the overall
+                # timeout, which charges nobody (SEC-022).
+                team = over[0]
+                self.stats["over_thinking"] = {"team": team, "seconds": round(spent[team], 1)}
+                self._note_end(f"runner:{team}", "thinking time used up")
+                self.stats["error"] = self.stats["error"] or f"runner {team}: thinking time used up"
+                self._shutdown()
+                return
             if late:
                 team = late[0]
                 how = f"deadline: no frame within {self.turn_deadline:g}s"
@@ -662,7 +678,9 @@ class Router:
                     break
                 body, rewrites = canonical_runner_frame(body, self._budgets[team])   # raises MalformedFrame (a ValueError)
                 with self._state:
-                    self._waiting.pop(team, None)
+                    since = self._waiting.pop(team, None)
+                    if since is not None:
+                        self.stats["thinking_seconds"][team] += time.monotonic() - since
                     reason = check_turn(team, body == b"null", self._current, self._pending_null)
                     if reason is None and body == b"null" and self._pending_null[team] > 0:
                         self._pending_null[team] -= 1

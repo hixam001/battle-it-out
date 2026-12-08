@@ -459,7 +459,8 @@ def run_match(scaffold: Path, py: Path, bots_dir: Path, team_a: str, team_b: str
 
     names = {"A": team_a, "B": team_b}
     sock_dir = Path(tempfile.mkdtemp(prefix="bio-ipc-"))  # short path: unix socket paths are limited
-    router = sandbox_mod.Router(sock_dir, port, turn_deadline=turn_deadline)
+    router = sandbox_mod.Router(sock_dir, port, turn_deadline=turn_deadline,
+                                thinking_budget=limits.team_thinking_seconds if limits else None)
     seccomp_fds: list[int] = []
     cmds: dict[str, list[str]] = {}
     for side in ("A", "B"):
@@ -547,6 +548,10 @@ def run_match(scaffold: Path, py: Path, bots_dir: Path, team_a: str, team_b: str
     # team named inside a record is never trusted. That includes "no team": a runner holds one team's bot,
     # and a record blaming nobody would let that bot void a match it is losing (SEC-021).
     violation = over_memory
+    over = router.stats["over_thinking"]
+    if violation is None and over is not None:
+        violation = {"team": over["team"], "kind": "thinking_time", "measured": over["seconds"],
+                     "limit": limits.team_thinking_seconds, "unit": "s"}
     for side in died_order + [s_ for s_ in "AB" if s_ not in died_order]:
         v = per_side[side].get("violation")
         if violation is None and v is not None:
