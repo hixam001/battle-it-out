@@ -2713,3 +2713,18 @@ list behind CN-154.
   Handler and engine diagnostics that we write ourselves are kept for the Admin.
 - The library suite (863 tests) passed. Deployed logging and private worker
   artifacts remain open for BIO-NFR-10. Coverage is unchanged.
+
+## CN-217 — Sweep every readable response for private data (2026-12-08)
+
+- **BIO-410 / BIO-801 / SRD-064:** `tests_privacy.py` reads each GET route of
+  the permission matrix as an anonymous visitor, an unrelated account, another
+  Organizer, both captains, the assigned Organizer and an Admin, for both teams'
+  records. It searches bodies and headers for password hashes, invitation code
+  digests, host paths, official emails, bot source, dispute text and inbox
+  notices outside the account's scope.
+- A new route must be classified in the matrix, so it is swept as well. The
+  owners of those values are checked to receive them, and a planted value made
+  the sweep fail on every route that carries it.
+- No leak was found and no product code changed. The fixture has no stored
+  replay or attempt log, so those streams stay covered by their own suites.
+  This is not the independent review. Coverage is unchanged.

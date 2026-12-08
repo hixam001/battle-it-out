@@ -22,6 +22,8 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-410 / CN-217 sweeps all GET responses per account for private data. No
+  leak was found.
 - BIO-206 / CN-216 keeps only exception types for alert failures and rewrites
   older alert and email error text on the next pass.
 - BIO-405 / CN-215 adds `expire_pending_accounts` for sign-ups nothing can
@@ -982,7 +984,8 @@ provisioning. Target runtime deployment remains BIO-804 work.
 7. **Replays/logs/privacy:** object storage,
    short-lived URLs, deployed purge schedule,
    backups/restore, the indicator-text disclosure option (reviewed, CN-156), durable log retention and
-   complete end-to-end privacy verification. CN-177 hardens Django service logs
+   complete end-to-end privacy verification (CN-217 sweeps every GET
+   route per account; production storage and logs remain). CN-177 hardens Django service logs
    and new email delivery error records; CN-216 does the same for alert
    failures and reduces older email error text. CN-201 adds 90-day retention to the
    reviewable systemd units in a dedicated journal. Target-host adoption,

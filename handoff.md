@@ -3603,3 +3603,13 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - The 863 library tests passed. BIO-NFR-10 stays PARTIAL for deployed logs and
   worker artifacts. Coverage remains 57 DONE, 33 PARTIAL and 1 TODO. The
   complete backlog is in project memory.
+
+### 2026-12-08 — BIO-410 Sweep every readable response for private data
+
+- Started from `origin/main` at `1e84119`; PR #229 passed all three hosted
+  checks and merged first.
+- Added a response sweep over every GET route for seven kinds of account and
+  both teams (CN-217). It found no leak; a planted value was reported.
+- The two new cases passed on PostgreSQL 18.7. SRD-064 stays PARTIAL for
+  production storage, logs and review. Coverage remains 57 DONE, 33 PARTIAL
+  and 1 TODO. The complete backlog is in project memory.
