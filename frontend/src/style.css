@@ -160,6 +160,13 @@ a {
   letter-spacing: -0.015em;
   margin: 1.6rem 0 1.8rem;
 }
+/* A wide fallback face must wrap inside the column rather than widen it past the screen. */
+.hero > * {
+  min-width: 0;
+}
+.hero h1 {
+  overflow-wrap: anywhere;
+}
 .hero h1 em {
   font-style: normal;
   color: var(--lime);
@@ -1555,6 +1562,10 @@ p code {
     flex: 1;
     max-width: none;
     min-width: 0;
+  }
+  /* Small enough that the longest headline word stays whole in a fallback face with widened letter spacing. */
+  .hero h1 {
+    font-size: 12vw;
   }
 }
 @media (prefers-reduced-motion: reduce) {

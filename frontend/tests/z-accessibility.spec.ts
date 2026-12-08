@@ -15,6 +15,7 @@ const SPACING = `* { line-height: 1.5 !important; letter-spacing: 0.12em !import
 async function scan(page: Page, state: string) {
   for (const [width, height] of SIZES) {
     await page.setViewportSize({ width, height });
+    await page.evaluate(() => document.fonts.ready);  // measure the layout a reader ends up with
     await page.addScriptTag({ path: axe });
     const violations = await page.evaluate(async (tags) => {
       const result = await (window as any).axe.run(document, { runOnly: { type: "tag", values: tags } });
@@ -65,6 +66,21 @@ async function signIn(page: Page, username: string) {
 
 test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
+});
+
+// The fallback fonts are wider than the condensed headline face, so layout must not depend on the download.
+test("public screens reflow when the web fonts cannot be loaded", async ({ page }) => {
+  let blocked = 0;
+  await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (route) => {
+    blocked += 1;
+    return route.abort();
+  });
+  for (const path of ["/", "/login", "/register", "/verify-email", "/reset-password"]) {
+    await page.goto(path);
+    await expect(page.locator("h1").first()).toBeVisible();
+    await scan(page, `${path} without web fonts`);
+  }
+  expect(blocked).toBeGreaterThan(0);
 });
 
 test("sign-in, registration and verification states pass the automated checks", async ({ page }) => {

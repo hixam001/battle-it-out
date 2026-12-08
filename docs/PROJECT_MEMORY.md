@@ -22,6 +22,8 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-708 / CN-220 fixes the public headline clipping at narrow widths when
+  web fonts do not load, and makes the accessibility checks deterministic.
 - BIO-405 / CN-219 lets every signed-in account change its password. Other
   sessions end; the current one stays.
 - BIO-710 / CN-218 lists, on demand, what changed between two board
