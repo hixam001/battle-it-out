@@ -122,6 +122,14 @@ The full backend suite ran locally on Python 3.12, 3.13, 3.14 and 3.15 on 2026-1
 
 The [local tracker](JIRA_BREAKDOWN.md) records the remaining work and dependencies. Legacy-store migration, public account and registration flows, lifecycle screens, and full usability and reliability evidence remain. The execution gate needs the target benchmark and independent review, plus the engine-seed, house-bot and qualification-draw decisions. Production launch depends on provider selection, target-host evidence and reviewed pilot and recovery plans.
 
+### 6.3 Security and SEO phase (CN-232, planned 2026-12-08)
+
+The owner's next phase is a second security audit and its fixes, environment
+file and secret handling, rules for what URLs and API responses may expose,
+semantic page structure and search engine optimisation: BIO-809 to BIO-812 and
+BIO-712 to BIO-713. Scope, order, decisions and completion criteria are in the
+[phase plan](SECURITY_AND_SEO_PLAN.md).
+
 ## 7. Decisions needed before work can proceed
 
 | Needed before | Decision | Source |
@@ -178,4 +186,5 @@ Progress is tracked in `handoff.md` (task log, next steps) and in pull requests.
 | Code, build, database, API reference | `TECHNICAL_DOCUMENTATION.md`, `API_CONTRACT.md`, `DATA_MODEL.md` |
 | How users and screens behave | `APP_FLOW.md`, `USER_GUIDE.md`, `ADMIN_GUIDE.md` |
 | How it is verified | `TEST_PLAN.md` |
+| The security and SEO phase | `SECURITY_AND_SEO_PLAN.md`, `security/` |
 | Current state and history | `handoff.md`, `../CHANGELOG.md`, `../README.md` |

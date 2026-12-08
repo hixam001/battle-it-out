@@ -2958,3 +2958,15 @@ owner and ends every session on it.
 
 Limits (interim): 1 MiB file, 5,000 rows, 100 columns, 10 members per team. No
 dependency or database migration changed.
+
+## CN-232 (2026-12-08): Security and SEO phase planned
+
+- **BIO-EPIC-08 / BIO-EPIC-07:** the owner asked for a second complete security
+  audit, security features, hardened endpoints, an ignored environment file and
+  a semantic, search-friendly website. The plan is in
+  `SECURITY_AND_SEO_PLAN.md` as BIO-809 to BIO-812 and BIO-712 to BIO-713.
+- **Owner decisions:** keep normal HTTP methods instead of sending every request
+  as POST, and keep sensitive data out of URLs; run the deeper audit with
+  independent verification; let search engines index public pages only.
+
+Planning only: no behaviour or requirement status changed.

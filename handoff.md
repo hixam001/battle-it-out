@@ -3746,3 +3746,11 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   (1 skipped), PostgreSQL library suite 658, matrix 902 on each Python, integration 902 and engine acceptance 1 all
   passed. The browser suite was left to CI because the owner's app was using its ports.
 - Also: personal run scripts are on the `dev` branch only. Never merge `dev` into `main`.
+
+### 2026-12-08 — BIO-EPIC-08 / CN-232: security and SEO phase plan
+
+- Changed: `docs/SECURITY_AND_SEO_PLAN.md` (new), Jira breakdown, project plan, change notice, project memory.
+- Checks: documents only; no tests run.
+- Owner decisions: keep HTTP methods; deeper audit with independent verification; index public pages only.
+- Noted for the audit: authenticator secrets are stored unencrypted in the database.
+- The owner merged BIO-501 (PR #244). Next: BIO-809, after the owner agrees to its agent budget.

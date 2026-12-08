@@ -10,7 +10,7 @@ PRD §10 and PROJECT_PLAN §6 define the tasks of BIO-EPIC-00 to BIO-EPIC-03 and
 ## How to read this
 
 - **Covers** lists requirement IDs (`SRD-nnn`, `BIO-REQ-nn`, `BIO-NFR-nn`) of `REQUIREMENTS_COVERAGE.md`, and the test cases of `TEST_PLAN.md`. A requirement is closed only when its row in the coverage matrix says so.
-- **State today** records repository evidence. The table has 59 proposed keys, with 37 locally implemented scopes and 22 open items:
+- **State today** records repository evidence. The table has 65 proposed keys, with 37 locally implemented scopes and 28 open items:
   - **Library done**: the rules exist as a tested library with JSON-file stores (`backend/...`, named by its change notice). What remains is the layer around it. It is not accepted by the owner or reviewed independently.
   - **Not started**: no code exists.
   - **Owner first**: an open decision (`DEC-nn`) must be answered before the task can be finished. Nothing is invented here; the default in force is named where one exists.
@@ -100,6 +100,13 @@ These keep their original keys. They are listed because later epics wait for the
 | BIO-708 | Usability and end-to-end acceptance for FLOW-01 to FLOW-08, accessibility checks and notice copy review | BIO-NFR-12; TEST_PLAN §5 | **Implemented locally (CN-144/160/167/204/205).** The role walkthrough covers FLOW-01–08 with the native worker and browser fixtures. Automated checks cover desktop and mobile layouts, text spacing and keyboard focus. Local Orca checks cover sign-in, participant replay, Organizer scope and Admin controls. Four notice templates have clearer wording. Formal accessibility acceptance remains open | BIO-702 to BIO-707 |
 | BIO-709 | Public landing page | BIO-REQ-19 | **Active, local implementation (CN-028):** React page with responsive/keyboard checks; public deployment/branding acceptance remain open | Owner activated; hosting remains open |
 
+### Search and page structure (CN-232)
+
+| Key | Task | State today | Needs |
+|---|---|---|---|
+| BIO-712 | Semantic page structure on every route | Planned: [plan](SECURITY_AND_SEO_PLAN.md) §9 | — |
+| BIO-713 | Search engine optimisation of the public pages: titles, meta and social tags, `robots.txt`, sitemap, pre-built landing page | Planned: [plan](SECURITY_AND_SEO_PLAN.md) §10 | BIO-712; domain name |
+
 ## BIO-EPIC-08 --- QA, pilot and production (P0 launch gate)
 
 **Exit gate (PRD):** the go-live checklist is signed off; no open Blocker or Critical defect (TEST_PLAN §7).
@@ -116,6 +123,17 @@ These keep their original keys. They are listed because later epics wait for the
 | BIO-808 | Go-live checklist and sign-off: all P0 acceptance tests, security and recovery tests, pilot reviewed, runbooks tested | TEST_PLAN §5, §7 | Not started | all of the above |
 
 ---
+
+### Security phase (CN-232)
+
+These prepare for BIO-801, which still needs an independent reviewer.
+
+| Key | Task | State today | Needs |
+|---|---|---|---|
+| BIO-809 | Second security audit against OWASP ASVS 5.0 Level 2, the API Top 10 and the Top 10 | Planned: [plan](SECURITY_AND_SEO_PLAN.md) §5 | Agent budget approved |
+| BIO-810 | Fix its findings and the ones still open | Planned: §6 | BIO-809 |
+| BIO-811 | Ignored `.env`, committed example, secret and advisory scanning | Planned: §7 | BIO-810 |
+| BIO-812 | Tested rules for what URLs and API responses may expose | Planned: §8 | BIO-810 |
 
 ## Order that the dependencies allow
 
