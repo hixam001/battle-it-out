@@ -67,6 +67,7 @@ release, service account and config path before adopting them on a managed host.
 | `retry_cap_reached` and paused match | Read the incident and exact match/attempt IDs. Check the pinned engine, shared host lock, map, pinned submissions, sandbox prerequisites and engine logs. | Once the cause is fixed, select **Resume match**, record a reason and confirm. The same game gets 10 additional attempts and the round returns to the queue. |
 | Dead submission-check job | Read the job kind and failure count. Check registry bytes, runtime verification, reference bot and disk space. | Select **Revive job** for a check in an open or running tournament. The job keeps its ID and gets a fresh failure count. |
 | Dead round job | Inspect the corresponding bracket, round, active leases and results. | Use **Revive job** for a running round. For a paused round use **Resume match** on the affected game. |
+| Replay unavailable or damaged | Read the match ID. Check the vault, worker output and disk space. | Nothing stores that replay again. Once the cause is fixed and the affected teams are told, select **Close incident** and record why. A failed purge cannot be closed: the next pass retries it. |
 
 Only a current Admin can confirm these actions. If a round still has an
 active job, let it settle before refreshing Operations and retrying. Check

@@ -6,7 +6,7 @@ from unittest.mock import patch
 from django.test import Client, TestCase, override_settings
 
 from backend.match_orchestrator import bracket as B, maps as M
-from backend.match_orchestrator import orchestrator as O
+from backend.match_orchestrator import orchestrator as O, replays as P
 from backend.match_orchestrator.store import JsonFileStore, StoreUnavailable
 from backend.match_orchestrator.tests.test_maps import ENGINE, FILES, GOOD, make_jar
 from backend.match_orchestrator.tests.test_tiebreak import PLATFORM, won
@@ -253,6 +253,53 @@ class RoundActionsAPI(TestCase):
         dead, = admin.get(base).json()['dead_jobs']
         self.assertNotEqual(dead['revive_incident_id'], body['incident_id'])
         self.assertEqual(revive({**body, 'incident_id': dead['revive_incident_id']}).status_code, 200)
+
+    def test_admin_closes_only_incidents_that_nothing_else_resolves(self):
+        organizer = self.session(self.org)
+        self.select(organizer)
+        self.close_window()
+        self.assertEqual(self.draw(organizer).status_code, 200)
+        B.start_round(self.rt.flow.store, self.tid, 1, 'fixture-organizer')
+        queue = self.rt.flow.queue
+        J.enqueue_round(queue, self.tid, 1)
+        J.fail(queue, J.claim_next(queue, 'fixture-worker'), 'Fixture failure', permanent=True)
+        P.register_from_result(self.rt.vault, self.tid, 'lost-game', {'replay': '/nonexistent/lost.bc26'})
+        with self.rt.vault.index.transaction() as state:
+            P._incident(state, 'purge_failed', self.tid, None, 'Fixture purge failure', 0)
+        admin = self.session(self.admin)
+        base = '/api/v1/admin/operations/'
+        listed = {item['incident_type']: item for item in admin.get(base).json()['incidents']}
+        self.assertEqual({kind: item['can_close'] for kind, item in listed.items()},
+                         {'job_dead': False, 'replay_unavailable': True, 'purge_failed': False})
+        body = {'confirm': True, 'reason': 'The source file is gone for good.'}
+
+        def close(incident_id, data=body, session=admin):
+            return session.post(f'{base}incidents/{incident_id}/close/', data, content_type='application/json',
+                                HTTP_X_CSRFTOKEN=session.csrftoken)
+
+        lost = listed['replay_unavailable']['id']
+        self.assertEqual(close(lost, session=organizer).status_code, 403)
+        self.assertEqual(close(lost, {**body, 'confirm': False}).status_code, 400)
+        self.assertEqual(close(lost, {**body, 'reason': ' '}).status_code, 400)
+        self.assertEqual(close('0' * 32).status_code, 404)
+        for kind in ('job_dead', 'purge_failed'):
+            self.assertEqual(close(listed[kind]['id']).status_code, 409, kind)
+        replays = self.rt.vault.index.snapshot()['replays']
+        self.assertEqual(close(lost).json(), {'incident_id': lost, 'status': 'resolved'})
+        self.assertEqual(close(lost).status_code, 409)
+        self.assertEqual(self.rt.vault.index.snapshot()['replays'], replays)
+
+        # Once the tournament can no longer run the round, its dead job cannot be revived and may be closed.
+        with self.rt.tournaments.store.transaction() as state:
+            state['tournaments'][self.tid]['status'] = T.ARCHIVED
+        self.assertEqual(close(listed['job_dead']['id']).status_code, 200)
+        snapshot = admin.get(base).json()
+        self.assertEqual([item['incident_type'] for item in snapshot['incidents']], ['purge_failed'])
+        self.assertEqual(snapshot['status']['open_incidents'], 1)
+        resolutions = [item for item in admin.get('/api/v1/admin/audit-logs/').json()['items']
+                       if item['action'] == 'incident_resolved']
+        self.assertEqual([(item['actor_id'], item['detail']['resolution_reason']) for item in resolutions],
+                         [(str(self.admin.pk), body['reason'])] * 2)
 
     def test_round_start_can_retry_after_restoring_the_pinned_maps(self):
         organizer = self.session(self.org)

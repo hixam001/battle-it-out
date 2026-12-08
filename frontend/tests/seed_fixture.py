@@ -104,6 +104,9 @@ def main():
             jobs.complete(queue, jobs.claim_next(queue, 'fixture-worker'), {})
             jobs.enqueue(queue, jobs.RUN_ROUND, {'bracket_id': 'operations-fixture', 'round_no': 1})
             jobs.fail(queue, jobs.claim_next(queue, 'fixture-worker'), 'Fixture dead job', permanent=True)
+            # A replay that never arrived: nothing resolves its incident, so an Admin closes it.
+            replays.register_from_result(fixture.rt.vault, 'operations-fixture', 'close-fixture',
+                                         {'replay': str(fixture.root / 'never-written.bc26')})
             bracket.create_bracket(store, 'tied-fixture', teams(2), MAPS)
             with store.transaction() as data:
                 data['brackets']['tied-fixture']['tournament_id'] = 'tied-fixture'

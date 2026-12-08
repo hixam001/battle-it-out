@@ -425,6 +425,19 @@ def _resume_in(state, match_id, actor, extra_attempts, t, *, incident_id=None, r
     return match["status"]
 
 
+def close_incident(store, incident_id: str, actor: str, reason: str, *,
+                   allowed: Callable[[dict], bool] = lambda incident: True,
+                   now: Callable[[], float] = time.time) -> None:
+    """Trusted operator action: record that an open incident was dealt with by hand. It changes no match, job
+    or replay. `allowed` is checked under the same lock, on any store that has an `incidents` list."""
+    with store.transaction() as state:
+        for inc in state["incidents"]:
+            if inc["id"] == incident_id and inc["status"] == "open" and allowed(inc):
+                inc.update(status="resolved", resolved_at=_now_iso(now()), resolved_by=actor, resolution_reason=reason)
+                return
+    raise OrchestratorError("The incident is no longer open for closing.")
+
+
 def deliver_alerts(store: JsonFileStore, alert: Callable[[dict], None] | None,
                    now: Callable[[], float] = time.time) -> int:
     """Send every open incident that was not delivered yet. At least once: a crash between the

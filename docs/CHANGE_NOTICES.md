@@ -2803,3 +2803,18 @@ list behind CN-154.
 - The 865 library tests and the PostgreSQL library suite passed. Replay and
   submission file incidents still have no way to be closed by staff. Coverage
   is unchanged.
+
+## CN-223 (2026-12-08): An Admin can close incidents that nothing else resolves
+
+- **BIO-607 / BIO-REQ-09 / BIO-REQ-15:** replay incidents, and incidents for
+  dead jobs whose work can no longer run, had no way to be resolved. They
+  stayed in Operations and in the open incident counts for good.
+- `POST /api/v1/admin/operations/incidents/{id}/close/` and **Close incident**
+  record the Admin, time and reason. Closing changes no match, job or replay.
+- Not closable: a failed purge (its retry resolves it), a job that can still
+  be revived (revival needs the incident) and match incidents (resume and the
+  scheduler resolve them).
+- The Admin audit feed now shows the reason for replay resolutions too.
+- The 865 library tests, 62 focused web tests, 64 browser tests and the
+  frontend build passed. Submission file incidents are still audit records
+  only. Coverage is unchanged.

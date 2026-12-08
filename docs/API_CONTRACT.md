@@ -1338,6 +1338,13 @@ Canonical new paths use a trailing slash except `analytics.csv`.
   the original job with status `queued`. An unknown target returns `404`.
   A stale incident, ineligible target or competing live job returns `409`.
   The Admin audit feed records the resolution actor, time and reason.
+- POST `/admin/operations/incidents/{id}/close/` requires a current Admin
+  session, CSRF and JSON with `confirm: true` and a single-line `reason`. It
+  returns `incident_id` and `status: resolved` and changes no match, job or
+  replay. It accepts a replay incident other than `purge_failed`, and a dead
+  job incident whose job can no longer be revived; incident rows carry
+  `can_close`. Anything else, including a closed incident and every match
+  incident, returns `409`. An unknown ID returns `404` (CN-223).
 
 Existing core stores remain JSON. Native Django accounts/sessions plus operator
 roster links and Organizer assignments provide current scope for these routes;

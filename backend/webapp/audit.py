@@ -168,7 +168,7 @@ def _incident_rows(incidents, source, resolve_tournament, tid):
         if incident.get('resolved_at'):
             key, item = _item('incident', f'{incident_id}-1', parse_datetime(incident['resolved_at']), event_tid,
                               'incident_resolved', incident.get('resolved_by'), detail)
-            if source in ('match', 'queue') and isinstance(incident.get('resolution_reason'), str):
+            if source != 'submission' and isinstance(incident.get('resolution_reason'), str):
                 item['detail']['resolution_reason'] = incident['resolution_reason']
             yield key, item
 

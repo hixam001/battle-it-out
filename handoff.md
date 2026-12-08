@@ -3667,3 +3667,11 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - The 865 library tests and the PostgreSQL library suite passed. Closing
   replay and submission file incidents remains. Coverage remains 57 DONE,
   33 PARTIAL and 1 TODO. The complete backlog is in project memory.
+
+### 2026-12-08 — BIO-607 / CN-223: close incidents that nothing else resolves
+
+- Changed: `match_orchestrator/orchestrator.py` (`close_incident`), `webapp/operations.py`, `urls.py`, `audit.py`,
+  `frontend/src/operations.tsx`, tests, browser fixture and docs.
+- Checks: 865 library tests (51 skips), 62 focused web tests, 64 browser tests, frontend build.
+- Decision to review: closing is limited to incidents with no other way out, and it repairs nothing.
+- Open: submission file incidents are not listed in Operations and have no resolved state.
