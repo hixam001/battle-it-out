@@ -3730,3 +3730,11 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   dependencies), `registration`, `frontend/` (authenticator screens, self-hosted fonts), docs.
 - Owner decisions: staff authenticator approved; the 600 s thinking budget is interim and needs confirmation.
 - Open: SEC-016, SEC-019, engine-crash part of SEC-022, firewall for SEC-004, manual actions. Verdict NO-GO.
+
+### 2026-12-08 — BIO-EPIC-08 / CN-232: security and SEO phase plan
+
+- Changed: `docs/SECURITY_AND_SEO_PLAN.md` (new), Jira breakdown, project plan, change notice, project memory.
+- Checks: documents only; no tests run.
+- Owner decisions: keep HTTP methods; deeper audit with independent verification; index public pages only.
+- Noted for the audit: authenticator secrets are stored unencrypted in the database.
+- Next: merge BIO-501 (PR #244), then BIO-809 after the owner agrees to its agent budget.

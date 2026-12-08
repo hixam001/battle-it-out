@@ -22,6 +22,10 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- CN-232 plans the next phase in `SECURITY_AND_SEO_PLAN.md`: BIO-809 to BIO-812
+  (second audit, fixes, `.env`, URL and API exposure) and BIO-712 to BIO-713
+  (semantic pages, SEO). Nothing is started. Owner decided against sending
+  every request as POST.
 - BIO-406 / CN-230 adds staff authenticator codes and closes most audit
   findings. PR #242 (the audit) is merged. The Excel roster import for invite
   codes is the next task.
@@ -1107,6 +1111,10 @@ provisioning. Target runtime deployment remains BIO-804 work.
     keyboard-walk browser test fails on participant submissions at 390px
     (`A. Download v1` covered or off screen) on the development machine, also on
     untouched `main`; CI passes.
+
+**Security and SEO phase (CN-232, not started):** BIO-809 to BIO-812 and BIO-712
+to BIO-713. Waiting on the owner: the audit's agent budget, a domain name, event
+facts and artwork, and a server.
 
 ## Decision register and next work
 

@@ -2929,3 +2929,15 @@ For owner review:
 - The deletion request body is now `{"confirm": true, "password": "..."}`.
 - Still open: SEC-016, SEC-019, the engine-crash part of SEC-022 (kept by
   CN-154), and the firewall for SEC-004. The verdict stays NO-GO.
+
+## CN-232 (2026-12-08): Security and SEO phase planned
+
+- **BIO-EPIC-08 / BIO-EPIC-07:** the owner asked for a second complete security
+  audit, security features, hardened endpoints, an ignored environment file and
+  a semantic, search-friendly website. The plan is in
+  `SECURITY_AND_SEO_PLAN.md` as BIO-809 to BIO-812 and BIO-712 to BIO-713.
+- **Owner decisions:** keep normal HTTP methods instead of sending every request
+  as POST, and keep sensitive data out of URLs; run the deeper audit with
+  independent verification; let search engines index public pages only.
+
+Planning only: no behaviour or requirement status changed.
