@@ -22,6 +22,8 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-607 / CN-223 adds an Admin close action for replay incidents and for dead
+  jobs that can no longer be revived.
 - BIO-607 / CN-222 resolves cleared tournament-block incidents, so a later or
   different block alerts again.
 - BIO-406 / CN-221 lets an Admin suspend and reactivate accounts. Sessions are
@@ -1041,9 +1043,8 @@ provisioning. Target runtime deployment remains BIO-804 work.
    rechecks while open and the native download available to authorized
    users. Production retention of other worker-side artifacts remains open.
 8. **Website and launch:** remaining account screens,
-   incident controls (replay and submission
-   file incidents cannot be closed; CN-222 resolves cleared tournament
-   blocks) and remaining Admin mutation screens. Public landing and the private
+   submission file incidents (audit records only: not listed in Operations
+   and never resolved) and remaining Admin mutation screens. Public landing and the private
    live/analytics/submission/dispute/operations console now exist. CN-053 adds
    direct team and submission routes, bracket standing and validation details.
    CN-063 adds the equivalent assigned Organizer team and source view.

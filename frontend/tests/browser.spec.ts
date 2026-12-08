@@ -266,6 +266,13 @@ test("Admin sees paused-match incidents, dead jobs and recent audit", async ({
   await page.getByRole("button", { name: "Confirm revival" }).click();
   await expect(page.getByText(/Job j\d+ returned to the queue/)).toBeVisible();
   await expect(page.getByText("No dead jobs.")).toBeVisible();
+
+  const lost = page.getByRole("table", { name: "Open incidents" }).getByRole("row", { name: /close-fixture/ });
+  await lost.getByRole("button", { name: "Close incident" }).click();
+  await page.getByRole("textbox", { name: "Closing reason" }).fill("The fixture replay is gone for good.");
+  await page.getByRole("button", { name: "Confirm closing" }).click();
+  await expect(page.getByText("Incident closed.")).toBeVisible();
+  await expect(lost).toHaveCount(0);
 });
 
 test("participant sees tournament notices and manages a private inbox on mobile", async ({ page, browser }) => {

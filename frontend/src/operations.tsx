@@ -13,6 +13,7 @@ type Incident = {
   alerted_admin_at: string | null;
   can_resume?: boolean;
   round_number?: number;
+  can_close?: boolean;
 };
 type OperationsSnapshot = {
   status: {
@@ -29,7 +30,13 @@ type OperationsSnapshot = {
   };
   audit: { action: string; tournament_id: string; created_at: string }[];
 };
-type Recovery = { type: "match" | "job"; id: string; incident: string };
+type Recovery = { type: "match" | "job" | "incident"; id: string; incident: string };
+
+const actions = {
+  match: { route: "matches", action: "resume", title: "Resume match", confirm: "Confirm resume", label: "Recovery reason" },
+  job: { route: "jobs", action: "revive", title: "Revive job", confirm: "Confirm revival", label: "Recovery reason" },
+  incident: { route: "incidents", action: "close", title: "Close incident", confirm: "Confirm closing", label: "Closing reason" },
+};
 
 const readable = (value: string) => value.replaceAll("_", " ");
 
@@ -72,18 +79,19 @@ export function Operations() {
     if (!recovery || saving) return;
     const reason = String(new FormData(event.currentTarget).get("reason")).trim();
     if (!reason) {
-      setRecoveryError("Enter a reason for recovery.");
+      setRecoveryError("Enter a reason.");
       return;
     }
     setSaving(true);
     setRecoveryError("");
-    const route = recovery.type === "match" ? "matches" : "jobs";
-    const action = recovery.type === "match" ? "resume" : "revive";
+    const { route, action } = actions[recovery.type];
+    const target = recovery.type === "incident" ? {} : { incident_id: recovery.incident };
     try {
       const result = await api<{ job_id: string }>(`/admin/operations/${route}/${encodeURIComponent(recovery.id)}/${action}/`, {
-        method: "POST", body: JSON.stringify({ confirm: true, incident_id: recovery.incident, reason }),
+        method: "POST", body: JSON.stringify({ confirm: true, reason, ...target }),
       });
-      setReceipt(recovery.type === "match" ? `Round queued as job ${result.job_id}.` : `Job ${result.job_id} returned to the queue.`);
+      setReceipt(recovery.type === "match" ? `Round queued as job ${result.job_id}.`
+        : recovery.type === "job" ? `Job ${result.job_id} returned to the queue.` : "Incident closed.");
       setRecovery(undefined);
       refresh();
     } catch (error) {
@@ -104,14 +112,15 @@ export function Operations() {
       {error && <p className="error" role="alert">{error}</p>}
       {loading && <p role="status">Loading service state…</p>}
       {recovery && <section className="panel" aria-labelledby="operation-recovery">
-        <h2 id="operation-recovery">{recovery.type === "match" ? "Resume match" : "Revive job"} {recovery.id}</h2>
+        <h2 id="operation-recovery">{actions[recovery.type].title} {recovery.id}</h2>
+        {recovery.type === "incident" && <p>Closing records that you dealt with it. It repairs nothing.</p>}
         <form onSubmit={recover} key={`${recovery.type}/${recovery.id}`}>
-          <label htmlFor="recovery-reason">Recovery reason</label>
+          <label htmlFor="recovery-reason">{actions[recovery.type].label}</label>
           <input id="recovery-reason" name="reason" ref={reasonField} required maxLength={500} disabled={saving} />
           {recoveryError && <p className="error" role="alert">{recoveryError}</p>}
           <div className="panel-toolbar">
             <button className="text-button" type="submit" disabled={saving}>
-              {recovery.type === "match" ? "Confirm resume" : "Confirm revival"}
+              {actions[recovery.type].confirm}
             </button>
             <button className="text-button" type="button" disabled={saving} onClick={() => {
               setRecovery(undefined);
@@ -143,6 +152,10 @@ export function Operations() {
                     <button className="text-button" disabled={saving} onClick={(event) => choose({
                       type: "match", id: incident.match_id!, incident: incident.id,
                     }, event.currentTarget)}>Resume match</button>}
+                    {incident.can_close &&
+                    <button className="text-button" disabled={saving} onClick={(event) => choose({
+                      type: "incident", id: incident.id, incident: incident.id,
+                    }, event.currentTarget)}>Close incident</button>}
                     {incident.can_resume && <div>{incident.tournament_id} · Round {incident.round_number}</div>}</td>
                 </tr>
               ))}</tbody>

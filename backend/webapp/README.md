@@ -233,6 +233,7 @@ Canonical paths use a trailing slash, except the CSV export.
 | GET | `/admin/operations/` | Admin-only counts, safe incident metadata, dead jobs, recent feature audit events and unfinished account deletion requests |
 | POST | `/admin/operations/matches/{id}/resume/` | Admin confirms a paused game incident and queues its round for another attempt |
 | POST | `/admin/operations/jobs/{id}/revive/` | Admin confirms a dead job incident and returns the same job to the queue |
+| POST | `/admin/operations/incidents/{id}/close/` | Admin closes an incident that nothing else resolves, with a reason |
 | GET | `/tournaments/{id}/audit-logs/` | Current tournament scope, role-specific redacted audit, bounded pages |
 | GET | `/admin/audit-logs/` | Admin-only audit with bounded pages and optional tournament filter, including deleted tournament history |
 

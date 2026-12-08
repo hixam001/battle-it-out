@@ -22,18 +22,24 @@ def require_admin(user):
         raise PermissionDenied('Admin access is required.')
 
 
-def recovery_fields(request):
-    fields = ('confirm', 'incident_id', 'reason')
-    body = body_fields(request, fields, fields)
-    incident_id, reason = body['incident_id'], body['reason']
+def confirmed_reason(body, action):
+    reason = body['reason']
     if body['confirm'] is not True:
-        raise ValidationError('Confirm the recovery action.')
-    if not isinstance(incident_id, str) or not re.fullmatch(r'[0-9a-f]{32}', incident_id):
-        raise ValidationError('Select the current incident.')
+        raise ValidationError(f'Confirm the {action} action.')
     if (not isinstance(reason, str) or not 1 <= len(reason.strip()) <= 500
             or re.search(r'[\x00-\x1f\x7f\ud800-\udfff]', reason)):
         raise ValidationError('Enter a single-line reason of 1–500 characters.')
-    return incident_id, reason.strip()
+    return reason.strip()
+
+
+def recovery_fields(request):
+    fields = ('confirm', 'incident_id', 'reason')
+    body = body_fields(request, fields, fields)
+    incident_id = body['incident_id']
+    reason = confirmed_reason(body, 'recovery')
+    if not isinstance(incident_id, str) or not re.fullmatch(r'[0-9a-f]{32}', incident_id):
+        raise ValidationError('Select the current incident.')
+    return incident_id, reason
 
 
 def open_incidents(state):
@@ -71,6 +77,17 @@ def can_revive(job, tournaments, matches, submissions):
     return False
 
 
+def replay_closable(incident):
+    """The purge retry resolves its own incident; nothing resolves the other replay incidents."""
+    return incident['incident_type'] != 'purge_failed'
+
+
+def job_closable(incident, queue, tournaments, matches, submissions):
+    """A dead job that can still be revived keeps its incident, which revival needs."""
+    job = queue['jobs'].get(incident['job_id'])
+    return job is None or not can_revive(job, tournaments, matches, submissions)
+
+
 @api_view(['GET'])
 def operations(request):
     require_admin(request.user)
@@ -79,6 +96,7 @@ def operations(request):
     queue_state = rt.flow.queue.store.snapshot()
     tournaments = rt.tournaments.store.snapshot()['tournaments']
     recoverable = recovery_matches(match_state, tournaments)
+    submissions = rt.flow.registry.store.snapshot()['submissions']
     incidents, queue_incidents = [], {}
     for kind, state in (('matches', match_state), ('queue', queue_state), ('replays', rt.vault.index.snapshot())):
         for incident in open_incidents(state):
@@ -88,9 +106,11 @@ def operations(request):
                 item.update(can_resume=True, tournament_id=target[1], round_number=target[2])
             elif kind == 'queue':
                 queue_incidents[incident['job_id']] = incident['id']
+                item['can_close'] = job_closable(incident, queue_state, tournaments, match_state, submissions)
+            elif kind == 'replays':
+                item['can_close'] = replay_closable(incident)
             incidents.append(item)
     dead_jobs = []
-    submissions = rt.flow.registry.store.snapshot()['submissions']
     for job in queue_state['jobs'].values():
         if job['status'] != J.DEAD:
             continue
@@ -139,3 +159,39 @@ def recover(request, target, operation):
         except (B.BracketError, F.FlowError, O.OrchestratorError, J.QueueError) as exc:
             return private({'error': {'message': str(exc)}}, 409)
     return private(result)
+
+
+@api_view(['POST'])
+@parser_classes([SafeJSONParser])
+def close(request, target):
+    require_admin(request.user)
+    fields = ('confirm', 'reason')
+    reason = confirmed_reason(body_fields(request, fields, fields), 'close')
+    with transaction.atomic():
+        user = get_user_model().objects.select_for_update().filter(pk=request.user.pk).first()
+        require_admin(user)
+        rt = D.runtime()
+        queue = rt.flow.queue.store.snapshot()
+        matches = rt.flow.store.snapshot()
+        tournaments = rt.tournaments.store.snapshot()['tournaments']
+        submissions = rt.flow.registry.store.snapshot()['submissions']
+
+        def known(state):
+            return any(incident['id'] == target for incident in state['incidents'])
+
+        if known(rt.vault.index.snapshot()):
+            store, allowed = rt.vault.index, replay_closable
+        elif known(queue):
+            store = rt.flow.queue.store
+
+            def allowed(incident):
+                return job_closable(incident, queue, tournaments, matches, submissions)
+        elif known(matches):
+            return private({'error': {'message': 'Match incidents close through recovery or the scheduler.'}}, 409)
+        else:
+            raise NotFound()
+        try:
+            O.close_incident(store, target, str(user.pk), reason, allowed=allowed)
+        except O.OrchestratorError as exc:
+            return private({'error': {'message': str(exc)}}, 409)
+    return private({'incident_id': target, 'status': 'resolved'})

@@ -52,6 +52,7 @@ urlpatterns = [
     path('api/v1/dependencies/', V.dependencies), path('api/v1/admin/operations/', operations.operations),
     path('api/v1/admin/operations/matches/<str:target>/resume/', operations.recover, {'operation': 'resume'}),
     path('api/v1/admin/operations/jobs/<str:target>/revive/', operations.recover, {'operation': 'revive'}),
+    path('api/v1/admin/operations/incidents/<str:target>/close/', operations.close),
     path('api/v1/admin/audit-logs/', audit.admin_audit),
     path('api/v1/admin/organizers/', assignments.organizers),
     path('api/v1/matches/<str:mid>/replay/', V.replay),
