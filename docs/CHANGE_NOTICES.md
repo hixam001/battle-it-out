@@ -2855,3 +2855,13 @@ list behind CN-154.
   measurements, representative bots, queue overhead and running matches on
   several hosts remain open.
 - The 868 library tests passed.
+
+## CN-227 (2026-12-08): Status documents match the recorded decisions
+
+- **BIO-805:** the coverage table and project memory still listed choices that
+  CN-154 and CN-169 had settled: the retry cap, the SR-07 default, the seed
+  retry waiver, locked roster entries, team size and names, bot file retention,
+  upload caps and activation.
+- The coverage file's derived backlog still listed house bots, a replay player
+  and upload endpoints as unbuilt. It is replaced by the current open items.
+- Documentation only. No requirement status, code or decision changed.

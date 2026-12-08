@@ -28,7 +28,7 @@ These keep their original keys. They are listed because later epics wait for the
 | BIO-203 | Independent review of the sandbox (SR-06) | Self-review only | A reviewer outside the project |
 | BIO-303 | The qualification cutoff draw (SRD-027) | **Implemented locally (CN-168/173):** no house bot is placed; staff-recorded one-time draw with a secure random source, shown to members and audited | |
 | BIO-304 | Re-verify the pinned map pool before each round | **Implemented (CN-080/104/109):** round start and the configured worker check stored map pins. Damaged catalogues give structured failures, and the worker verifies the configured Java JAR digest. The real tournament and map cases passed with no skips | Production JAR configuration is tracked in BIO-804 |
-| BIO-306 | New random seed on a retry (TC-04); a real Admin alert channel | Seed is not controllable in the engine; alert is a function | Engine change or an accepted waiver; BIO-409 for the channel |
+| BIO-306 | New random seed on a retry (TC-04); a real Admin alert channel | Seed is not controllable in the engine; alert is a function | Seed retry waived (CN-154); BIO-409 for the channel |
 | BIO-305 | Replay endpoint, object storage, player | Vault (CN-012), private download (BIO-605 / CN-032) and browser playback (BIO-705 / CN-200) | Production object storage is tracked in BIO-408 |
 | BIO-102 | Verify clean development setup on Python 3.13 and 3.15 | **Implemented (CN-025/113/118):** reproducible local launchers and exact hosted Python 3.12–3.15 checks. All 803 full integration cases passed without skips on each exact hosted patch | Production patch approval and supported OSes are tracked in BIO-804 and DEC-03 |
 

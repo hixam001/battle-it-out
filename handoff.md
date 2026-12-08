@@ -3695,3 +3695,8 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   README sample table, coverage (BIO-NFR-11 now PARTIAL) and Jira table.
 - Checks: 868 library tests (51 skips); 30 real sandboxed matches, all completed.
 - Open: target hardware, representative bots/maps, queue overhead, multiple hosts.
+
+### 2026-12-08 — BIO-805 / CN-227: status documents match the recorded decisions
+
+- Changed: coverage table and its derived backlog, project memory backlog, Jira table.
+- Documentation only; no tests run. No status or decision changed.

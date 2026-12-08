@@ -22,6 +22,7 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-805 / CN-227 removes settled decisions from the open backlog.
 - BIO-802 / CN-226 records local single-host match throughput. Coverage is 57
   DONE, 34 PARTIAL and 0 TODO.
 - BIO-306 / CN-225 keeps the engine version in each match attempt, beyond the
@@ -876,8 +877,8 @@ provisioning. Target runtime deployment remains BIO-804 work.
    CN-203 packages the worker VM with its source revision and image digest.
    A target image and its deployed runtime configuration remain open. The
    systemd template is syntax-checked and its settings are exercised by
-   the local restart rehearsal. One-host/fixed-port assumptions
-   and final automatic retry-cap policy remain. CN-214 renews the match
+   the local restart rehearsal. One match at a time per host is the launch
+   position (CN-169); the retry cap is approved (DEC-05). CN-214 renews the match
    lease during a game, so a lost worker is replaced in about two minutes. CN-138 uses Admin-only manual recovery.
    Live adapter compilation needs the pinned JAR/JDK;
    operational failed-email alert receipt retention still needs policy. CN-121
@@ -903,9 +904,8 @@ provisioning. Target runtime deployment remains BIO-804 work.
    native worker drain, restart and archive with all PostgreSQL adapters
    enabled in routine CI.
 3. **Execution gates:** realistic target-hardware limits benchmark (DEC-04),
-   independent sandbox/security review, the SR-07 policy choice (retry or charge
-   the engine-named team after a bad parameter, CN-153), engine seed control or accepted TC-04 waiver,
-   and target-host acceptance of TC-05. The local native worker path, scoped
+   independent sandbox/security review and target-host acceptance of TC-05.
+   The SR-07 default stands and the TC-04 seed retry is waived (CN-154). The local native worker path, scoped
    result publication and durable coin-flip audit pass (CN-185). The round-start route and
    configured worker re-verify pinned map pools (CN-080). The shared catalogue reader
    reports damage as a failed preflight check (CN-104). Custom-map safety,
@@ -915,9 +915,9 @@ provisioning. Target runtime deployment remains BIO-804 work.
    CN-087 supplies a local control command and verified usage report.
    Representative bots, maps and an approved target worker remain needed.
 4. **Registration/submissions:** invitation and verification-link delivery
-   (endpoints added in CN-141, screens in CN-142); remaining registration API contracts; locked-entry
-   Admin exception; team size/name/captain policy, source retention/deletion,
-   approved upload/version/limiter caps and manual-activation decision. HTTP
+   (endpoints added in CN-141, screens in CN-142) and remaining registration API
+   contracts. Locked entries, team size and names, file retention, upload caps
+   and automatic activation are settled (CN-154/169). HTTP
    upload/history/source/bundle delivery and queued checks now exist and use the
    official stored deadline/current roster Actor. CN-044 adds scoped staff
    roster reads, import, correction and exclusions. CN-061 adds the Organizer
