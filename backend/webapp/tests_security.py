@@ -7,6 +7,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from pathlib import Path
@@ -262,6 +263,15 @@ class AuthenticatorCodes(TestCase):
         Identity.objects.create(user=cls.organizer, role='organizer')
         cls.participant = users.create_user('player', password=PASSWORD)
         Identity.objects.create(user=cls.participant, role='participant')
+
+    def setUp(self):
+        # Signed-in pages build the service runtime. The configured data directory must stay untouched:
+        # CI seeds the browser tests into it after these tests.
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        settings_override = override_settings(BIO_DATA_DIR=Path(directory.name))
+        settings_override.enable()
+        self.addCleanup(settings_override.disable)
 
     def test_the_code_matches_the_published_test_vectors(self):
         secret = base64.b32encode(b'12345678901234567890').decode()
