@@ -2,12 +2,12 @@ name: Frontend build
 
 on:
   pull_request:
-    branches: [main]
+    branches: [dev, main]
     paths:
       - frontend/**
       - .github/workflows/frontend.yml
   push:
-    branches: [main]
+    branches: [dev, main]
     paths:
       - frontend/**
       - .github/workflows/frontend.yml

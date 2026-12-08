@@ -3754,3 +3754,11 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Owner decisions: keep HTTP methods; deeper audit with independent verification; index public pages only.
 - Noted for the audit: authenticator secrets are stored unencrypted in the database.
 - The owner merged BIO-501 (PR #244). Next: BIO-809, after the owner agrees to its agent budget.
+
+### 2026-12-08 — BIO-813 / CN-233: CI/CD pipeline and merging into `dev`
+
+- Owner's new workflow: branch from `dev`, pull request into `dev`, merge it; `main` only on their instruction.
+- Changed: `.github/workflows/` (`dev` added, new `security.yml` and `delivery.yml`, full integration on every
+  pull request into `main`), new `backend/ci/`, `docs/CI_CD.md`, CN-233 and status documents.
+- Checks: 17 pipeline tests, secret scan over tree and history, OSV check of 9 pins, `npm audit` (0 findings).
+- Open: branch protection; no deployment target; Java and build-tool advisories are not scanned.

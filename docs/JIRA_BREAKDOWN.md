@@ -134,6 +134,7 @@ These prepare for BIO-801, which still needs an independent reviewer.
 | BIO-810 | Fix its findings and the ones still open | Planned: §6 | BIO-809 |
 | BIO-811 | Ignored `.env`, committed example, secret and advisory scanning | Planned: §7 | BIO-810 |
 | BIO-812 | Tested rules for what URLs and API responses may expose | Planned: §8 | BIO-810 |
+| BIO-813 | CI/CD pipeline: checks on `dev` and `main`, secret and advisory scanning, packaged delivery, promotion gate | **Implemented (CN-233):** see [pipeline](CI_CD.md). Deployment is not set up | Branch protection (owner); a target host for BIO-804 |
 
 ## Order that the dependencies allow
 

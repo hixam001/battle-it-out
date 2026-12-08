@@ -22,6 +22,13 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- **Current workflow (owner, 2026-12-08, CN-233):** cut task branches from
+  `origin/dev`, open pull requests into `dev` and merge them once checks pass.
+  `main` changes only when the owner asks. See `CI_CD.md`, including how to
+  promote without the dev-only run scripts. This replaces older notes about
+  starting from and targeting `main`.
+- BIO-813 / CN-233 adds the pipeline. Open: branch protection, deployment
+  (no host chosen).
 - CN-232 plans the next phase in `SECURITY_AND_SEO_PLAN.md`: BIO-809 to BIO-812
   (second audit, fixes, `.env`, URL and API exposure) and BIO-712 to BIO-713
   (semantic pages, SEO). Nothing is started. Owner decided against sending

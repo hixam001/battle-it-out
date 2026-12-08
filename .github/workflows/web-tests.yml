@@ -2,13 +2,13 @@ name: Web and browser tests
 
 on:
   pull_request:
-    branches: [main]
+    branches: [dev, main]
     paths:
       - backend/**
       - frontend/**
       - .github/workflows/web-tests.yml
   push:
-    branches: [main]
+    branches: [dev, main]
     paths:
       - backend/**
       - frontend/**
