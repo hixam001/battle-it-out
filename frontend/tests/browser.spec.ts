@@ -68,7 +68,7 @@ test("public landing is responsive, keyboard accessible and clearly labels its i
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(
-    page.getByRole("button", { name: "Competition console", exact: true }),
+    page.getByRole("link", { name: "Competition console", exact: true }),
   ).toBeVisible();
   expect(
     await page.evaluate(
@@ -107,7 +107,7 @@ test("participant signs in, sees recorded analytics and opens a match dispute", 
   await expect(
     page
       .getByRole("table", { name: "Team performance" })
-      .getByRole("cell", { name: "ta", exact: true }),
+      .getByRole("rowheader", { name: "ta", exact: true }),
   ).toBeVisible();
   await page.screenshot({
     path: test.info().outputPath("analytics-desktop.png"),
@@ -445,8 +445,11 @@ test("a signed-in account changes its password and keeps only this session", asy
   const context = await browser.newContext();
   const other = await context.newPage();
   try {
-    await signIn(page, "test-fixture-passphrase");
-    await signIn(other, "test-fixture-passphrase");
+    for (const target of [page, other]) {
+      await signIn(target, "test-fixture-passphrase");
+      // Leaving the page before sign-in answers would cancel it.
+      await expect(target).toHaveURL(/\/dashboard$/);
+    }
     await page.goto("/account/settings");
     const current = page.getByLabel("Current password", { exact: true });
     const next = page.getByLabel("New password", { exact: true });

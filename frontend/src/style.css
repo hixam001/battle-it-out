@@ -116,7 +116,7 @@ a {
   gap: 2rem;
   font-size: 0.875rem;
 }
-.public-nav nav > a {
+.public-nav nav > a:not(.small-button) {
   text-decoration: none;
   color: #d1d0de;
 }
@@ -129,6 +129,7 @@ a {
   font-weight: 600;
   text-decoration: none;
   display: inline-block;
+  text-align: center;
 }
 .public-nav .small-button {
   border-color: #686779;
@@ -195,6 +196,7 @@ a {
   font-size: 0.875rem;
   padding: 1rem 1.25rem;
   display: inline-block;
+  text-align: center;
   text-decoration: none;
   transition: background 0.2s;
 }
@@ -207,7 +209,7 @@ a {
   gap: 1.5rem;
   margin: 2rem 0;
 }
-.hero-actions > a {
+.hero-actions > a:not(.primary) {
   font-size: 0.875rem;
   text-underline-offset: 5px;
 }
@@ -298,6 +300,8 @@ a {
   margin-top: 0.4rem;
 }
 .format-strip {
+  list-style: none;
+  margin: 0;
   padding: 1.5rem 6%;
   background: #e9eaf2;
   display: flex;
@@ -310,8 +314,9 @@ a {
   letter-spacing: 0.07em;
   color: #5a5a72;
 }
-.format-strip b {
+.format-strip .separator {
   color: #b1b0c6;
+  font-weight: bold;
 }
 .how-section {
   padding: 6rem 6%;
@@ -339,6 +344,11 @@ p {
   max-width: 250px;
 }
 .steps {
+  list-style: none;
+  margin: 0;
+  padding-left: 0;
+  padding-right: 0;
+  padding-bottom: 0;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 2rem;
@@ -828,17 +838,15 @@ textarea {
   border-radius: 5px;
   padding: 1.4rem;
 }
-.stats span {
+.stats dt {
   font-size: 0.75rem;
   color: var(--muted);
-  display: block;
 }
-.stats strong {
+.stats dd {
   font:
     600 2.7rem "Barlow Condensed",
     sans-serif;
-  display: block;
-  margin-top: 0.7rem;
+  margin: 0.7rem 0 0;
 }
 .panel {
   padding: 1.75rem;
@@ -1145,6 +1153,10 @@ tr:last-child td,
 tbody tr:last-child th {
   border-bottom: 0;
 }
+th.plain-header {
+  color: inherit;
+  font-weight: inherit;
+}
 .cell-detail {
   display: block;
   font-weight: 400;
@@ -1350,7 +1362,7 @@ p code {
   .public-nav {
     padding: 1.3rem 5%;
   }
-  .public-nav nav > a,
+  .public-nav nav > a:not(.small-button),
   .event-label {
     display: none;
   }
@@ -1378,7 +1390,7 @@ p code {
     font-size: 0.75rem;
     padding: 0.9rem;
   }
-  .hero-actions > a {
+  .hero-actions > a:not(.primary) {
     font-size: 0.75rem;
   }
   .hero-foot {
@@ -1398,7 +1410,7 @@ p code {
     font-size: 0.6rem;
     gap: 1rem;
   }
-  .format-strip b {
+  .format-strip .separator {
     display: none;
   }
   .how-section {
@@ -1637,7 +1649,7 @@ p code {
 .cup-picker,
 .cup-picker select,
 .board-status,
-.stats span,
+.stats dt,
 table,
 th,
 .dispute-row span,
@@ -1648,7 +1660,14 @@ th,
 .dependency p,
 .file-label input,
 .hero-actions .primary,
-.hero-actions > a,
+.hero-actions > a:not(.primary),
 .public-nav .small-button {
   font-size: 0.875rem;
+}
+/* A list kept for its meaning, without list styling. */
+.plain-list,
+.validation-details > .plain-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }

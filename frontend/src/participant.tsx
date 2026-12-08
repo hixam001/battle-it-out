@@ -254,12 +254,12 @@ function TeamSubmissions({ cup, team, captain, refreshTournament }: {
           <h2>Curated dependencies</h2>
           <p>Declare exact versions in <code>requirements.json</code>. The platform snapshots the pinned source.</p>
           {catalogError && <p className="error" role="alert">{catalogError}</p>}
-          {catalog?.items.map((item) => (
-            <div key={`${item.name}@${item.version}`} className="dependency">
+          {!!catalog?.items.length && <ul className="plain-list">{catalog.items.map((item) => (
+            <li key={`${item.name}@${item.version}`} className="dependency">
               <code>{item.name} / {item.version}</code>
               <p>{item.description}</p>
-            </div>
-          ))}
+            </li>
+          ))}</ul>}
           {catalog?.items[0] && <pre>{JSON.stringify({ [catalog.items[0].name]: catalog.items[0].version }, null, 2)}</pre>}
         </section>
       </div>
@@ -346,8 +346,8 @@ function Validation({ version }: { version: Version }) {
     <details className="validation-details">
       <summary aria-label={`Validation for v${version.version}: ${label}`}>{label}</summary>
       {status === "inconclusive" && <p>A platform issue interrupted validation. The active bot stays in place.</p>}
-      {version.validations.map((check, index) => (
-        <div key={`${check.stage}-${index}`}>
+      <ul className="plain-list">{version.validations.map((check, index) => (
+        <li key={`${check.stage}-${index}`}>
           <p><strong>{check.stage.replaceAll("_", " ")}</strong> · {check.status}</p>
           {check.reasons.length + check.warnings.length > 0 && (
             <ul>
@@ -359,8 +359,8 @@ function Validation({ version }: { version: Version }) {
               ))}
             </ul>
           )}
-        </div>
-      ))}
+        </li>
+      ))}</ul>
     </details>
   );
 }
