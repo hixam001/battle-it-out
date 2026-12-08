@@ -2832,3 +2832,13 @@ list behind CN-154.
   the next pass.
 - The 866 library tests, the PostgreSQL library suite, 85 focused web tests
   and the frontend build passed. Coverage is unchanged.
+
+## CN-225 (2026-12-08): Match attempts record the engine version
+
+- **BIO-306 / SRD-012 / BIO-NFR-04:** an attempt kept its Python version but
+  not the engine version. That was only in the structured log, which expires
+  after 90 days, and indirectly in the tournament's map pool.
+- The launcher now reports `engine_version` and the match record keeps it with
+  each attempt. Attempts recorded earlier do not gain it.
+- The 867 library tests and a real-engine match through the bracket passed.
+  Coverage statuses are unchanged: the engine seed is still always null.

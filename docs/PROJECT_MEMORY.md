@@ -22,6 +22,8 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-306 / CN-225 keeps the engine version in each match attempt, beyond the
+  90-day log retention.
 - BIO-409 / CN-224 alerts, counts, lists and closes damaged submission file
   incidents, which were previously only audit records.
 - BIO-607 / CN-223 adds an Admin close action for replay incidents and for dead

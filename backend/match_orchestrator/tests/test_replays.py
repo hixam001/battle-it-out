@@ -644,8 +644,9 @@ class RealReplay(unittest.TestCase):
             self.assertGreaterEqual(out["stored"], 1)
             self.assertEqual(sorted(vault.index.snapshot()["incidents"], key=str), [])
             mid = next(iter(vault.index.snapshot()["replays"]))
-            recorded = O.get_match(store, mid)["attempts"][-1]["summary"]["python"]
-            self.assertEqual(".".join(recorded.split(".")[:2]), version)
+            summary = O.get_match(store, mid)["attempts"][-1]["summary"]
+            self.assertEqual(".".join(summary["python"].split(".")[:2]), version)
+            self.assertEqual(summary["engine_version"], lock["engine_version"])
             h = R.fetch_replay(vault, mid, R.Viewer("participant", frozenset({"t1"})))
             with gzip.open(h.path, "rb") as g:                      # the engine's file really is gzip, to the end
                 self.assertGreater(len(g.read()), 1000)

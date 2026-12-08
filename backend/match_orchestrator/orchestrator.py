@@ -55,7 +55,7 @@ SCHEDULED, QUEUED, RUNNING, PLATFORM_FAILED, RETRY_QUEUED, BOT_FORFEIT, COMPLETE
 # Parts of the launcher result that are worth keeping. Everything else (host paths of logs, raw
 # exit codes, router internals) stays in the structured log the launcher already wrote.
 SUMMARY_KEYS = ("classification", "kind", "detail", "loser", "winner", "winning_team", "winner_by_forfeit",
-                "round", "reason", "seconds", "python", "replay", "replay_sha256", "replay_bytes",
+                "round", "reason", "seconds", "python", "engine_version", "replay", "replay_sha256", "replay_bytes",
                 "structured_log", "usage", "limits_profile", "evidence", "violation", "ok")
 
 
