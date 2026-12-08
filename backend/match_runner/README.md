@@ -67,6 +67,24 @@ Match logs and replays use disposable directories. Run while the engine port
 is available. DEC-04 still requires a representative workload on the target
 worker before approving limits.
 
+### Single-host capacity (BIO-NFR-11)
+
+The engine port is fixed, so a host plays one match at a time. Each case in the
+report has `completed_matches_per_hour`, from match times only: queue,
+publication and failed-attempt backoff are not counted. Local sample on
+2026-12-08 (i5-13420H, 12 threads, 16 GB, CPython 3.15.2, cgroups active):
+
+| Map | Pairing | Completed | Median s | Matches/hour |
+|---|---|---|---|---|
+| DefaultSmall | reference v reference | 10/10 | 4.5 | 796 |
+| DefaultSmall | reference v CPU load | 10/10 | 5.6 | 651 |
+| DefaultLarge | reference v reference | 5/5 | 9.2 | 390 |
+| DefaultLarge | reference v CPU load | 5/5 | 10.5 | 347 |
+
+These control bots are light. Participant bots near the limits and longer games
+will be slower, so do not plan a tournament from these numbers: repeat the
+measurement on the target worker with representative bots and maps.
+
 ```bash
 backend/.venvs/py3.15/bin/python -m unittest backend.match_runner.tests.test_launcher backend.match_runner.tests.test_limits_sandbox backend.match_runner.tests.test_failure_classification backend.match_runner.tests.test_structured_log   # unit tests (also run on 3.12-3.14)
 BIO_INTEGRATION=1 backend/.venvs/py3.15/bin/python -m unittest backend.match_runner.tests.test_launcher backend.match_runner.tests.test_limits_sandbox backend.match_runner.tests.test_failure_classification backend.match_runner.tests.test_structured_log   # real matches: forfeits, sandbox escape probe, crashes, log injection
