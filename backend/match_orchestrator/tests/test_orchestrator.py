@@ -185,6 +185,10 @@ class Outcomes(Base):
         v = O.interpret(dict(NORMAL_A, ok=False))
         self.assertEqual((v["class"], v["kind"]), ("platform_failure", "unclean_completion"))
 
+    def test_the_attempt_keeps_the_runtime_and_engine_versions(self):
+        v = O.interpret(dict(NORMAL_A, python="3.15.2", engine_version="1.2.6"))
+        self.assertEqual((v["summary"]["python"], v["summary"]["engine_version"]), ("3.15.2", "1.2.6"))
+
     def test_stored_summary_is_bounded_and_json_only(self):
         r = dict(NORMAL_A, reason="x" * 5000, evidence={"a": {"b": {"c": {"d": 1}}}}, usage={"A": object()})
         v = O.interpret(r)

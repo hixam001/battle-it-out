@@ -3682,3 +3682,9 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   `webapp/operations.py`, `audit.py`, `frontend/src/operations.tsx`, tests and docs.
 - Checks: 866 library tests (51 skips), PostgreSQL library suite (645), 85 focused web tests, frontend build.
 - Behaviour to know: the first alerts pass after deploying sends any file incidents recorded earlier.
+
+### 2026-12-08 — BIO-306 / CN-225: record the engine version per attempt
+
+- Changed: `match_runner/launcher.py`, `match_orchestrator/orchestrator.py` (`SUMMARY_KEYS`), two tests, coverage.
+- Checks: 867 library tests (51 skips), real-engine `RealReplay` test.
+- Open: the engine seed stays null (engine limit); earlier attempts keep no engine version.

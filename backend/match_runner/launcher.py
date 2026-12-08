@@ -552,6 +552,7 @@ def run_match(scaffold: Path, py: Path, bots_dir: Path, team_a: str, team_b: str
         "runner_exit_early": early_exit,
         "router": router.stats,
         "python": interpreter_version(py),
+        "engine_version": lock["engine_version"],
         "seconds": seconds,
         "rounds_per_second": round(result["round"] / seconds, 2) if result["round"] else None,
         "replay": str(replay) if replay.exists() else None,
