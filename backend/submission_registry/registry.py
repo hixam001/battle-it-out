@@ -28,6 +28,7 @@ only, apart from the repository's own validator and trial modules.
 """
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import hmac
 import os
@@ -430,16 +431,42 @@ def submission_file_incidents(state):
                 "id": incident["audit_id"], "incident_type": incident["kind"], "created_at": incident["at"],
                 "submission_id": incident["submission_id"], "team_id": incident.get("team_id"),
                 "tournament_id": incident.get("tournament_id"),
+                **{k: incident[k] for k in ("resolved_at", "resolved_by", "resolution_reason") if incident.get(k)},
             }
+
+
+def _trackable(incident: dict) -> dict:
+    """Add the fields that alert delivery and closing share. Records written before CN-224 lack them."""
+    return {"id": incident["audit_id"], "incident_type": incident["kind"], "created_at": incident["at"],
+            "status": "open", "attempt_count": None, "alerted_admin_at": None, "alert_error": None,
+            "resolved_at": None, "resolved_by": None, **incident}
+
+
+class FileIncidents:
+    """The registry's damaged-file incidents, usable where the other incident stores are."""
+
+    def __init__(self, reg: "Registry"):
+        self._store = reg.store
+
+    def snapshot(self) -> dict:
+        return {"incidents": [_trackable(i) for i in _scoped_file_incidents(self._store.snapshot())]}
+
+    @contextlib.contextmanager
+    def transaction(self):
+        with self._store.transaction() as state:
+            state["incidents"] = [_trackable(i) for i in _scoped_file_incidents(state)]
+            yield state
 
 
 def _damaged(state: dict, rec: dict, problem: str, t: float) -> str:
     """Record a staff incident inside the open transaction; the caller raises `Unavailable` after leaving it
     (an exception inside would throw the incident away)."""
-    state["incidents"].append({"at": _iso(t), "kind": "submission_file_damaged", "submission_id": rec["id"],
-                               "team_id": rec["team_id"], "tournament_id": rec["tournament_id"],
-                               "audit_id": "submission-file-" + secrets.token_hex(16),
-                               "detail": problem, "alerted": False})
+    # One open incident per version: repeated reads of the same damaged file must not repeat the alert.
+    if not any(i.get("submission_id") == rec["id"] and not i.get("resolved_at") for i in state["incidents"]):
+        state["incidents"].append(_trackable({
+            "at": _iso(t), "kind": "submission_file_damaged", "submission_id": rec["id"], "team_id": rec["team_id"],
+            "tournament_id": rec["tournament_id"], "audit_id": "submission-file-" + secrets.token_hex(16),
+            "detail": problem}))
     return f"submission {rec['id']} cannot be served: {problem}"
 
 

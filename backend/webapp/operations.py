@@ -8,6 +8,7 @@ from rest_framework.decorators import api_view, parser_classes
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 
 from backend.match_orchestrator import bracket as B, orchestrator as O
+from backend.submission_registry import registry as R
 from backend.tournament_flow import flow as F
 from backend.tournaments import tournaments as T
 from backend.work_queue import jobs as J
@@ -98,10 +99,12 @@ def operations(request):
     recoverable = recovery_matches(match_state, tournaments)
     submissions = rt.flow.registry.store.snapshot()['submissions']
     incidents, queue_incidents = [], {}
-    for kind, state in (('matches', match_state), ('queue', queue_state), ('replays', rt.vault.index.snapshot())):
+    for kind, state in (('matches', match_state), ('queue', queue_state), ('replays', rt.vault.index.snapshot()),
+                        ('submissions', R.FileIncidents(rt.flow.registry).snapshot())):
         for incident in open_incidents(state):
             item = {'source': kind, **{k: incident.get(k) for k in (
-                'id', 'incident_type', 'job_id', 'match_id', 'tournament_id', 'attempt_count', 'alerted_admin_at')}}
+                'id', 'incident_type', 'job_id', 'match_id', 'submission_id', 'tournament_id', 'attempt_count',
+                'alerted_admin_at')}}
             if kind == 'matches' and (target := recoverable.get(incident.get('match_id'))):
                 item.update(can_resume=True, tournament_id=target[1], round_number=target[2])
             elif kind == 'queue':
@@ -109,6 +112,8 @@ def operations(request):
                 item['can_close'] = job_closable(incident, queue_state, tournaments, match_state, submissions)
             elif kind == 'replays':
                 item['can_close'] = replay_closable(incident)
+            elif kind == 'submissions':
+                item['can_close'] = True
             incidents.append(item)
     dead_jobs = []
     for job in queue_state['jobs'].values():
@@ -179,7 +184,10 @@ def close(request, target):
         def known(state):
             return any(incident['id'] == target for incident in state['incidents'])
 
-        if known(rt.vault.index.snapshot()):
+        files = R.FileIncidents(rt.flow.registry)
+        if known(files.snapshot()):
+            store, allowed = files, lambda incident: True
+        elif known(rt.vault.index.snapshot()):
             store, allowed = rt.vault.index, replay_closable
         elif known(queue):
             store = rt.flow.queue.store

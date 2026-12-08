@@ -16,6 +16,7 @@ import unittest
 from pathlib import Path
 
 from backend.match_runner import launcher as L
+from backend.match_orchestrator import orchestrator as O
 from backend.match_orchestrator.store import StoreError
 from backend.submission_check import trial as T
 from backend.submission_registry import registry as R
@@ -453,6 +454,14 @@ class Reading(Base):
         with self.assertRaises(R.Unavailable):
             R.download(self.reg, CAPTAIN, "ta-v1", now=self.clock)
         self.assertEqual(len(self.state()["incidents"]), 1)
+        # Reading it again adds nothing while that incident is open; after closing, the damage is news again.
+        with self.assertRaises(R.Unavailable):
+            R.download(self.reg, CAPTAIN, "ta-v1", now=self.clock)
+        first, = R.FileIncidents(self.reg).snapshot()["incidents"]
+        O.close_incident(R.FileIncidents(self.reg), first["id"], "adm", "Told the team.", now=self.clock)
+        with self.assertRaises(R.Unavailable):
+            R.download(self.reg, CAPTAIN, "ta-v1", now=self.clock)
+        self.assertEqual([i["status"] for i in self.state()["incidents"]], ["resolved", "open"])
 
     def test_an_extra_file_or_a_replaced_folder_is_detected(self):
         os.chmod(self.reg.root / "ta-v1", 0o700)

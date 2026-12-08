@@ -1341,8 +1341,9 @@ Canonical new paths use a trailing slash except `analytics.csv`.
 - POST `/admin/operations/incidents/{id}/close/` requires a current Admin
   session, CSRF and JSON with `confirm: true` and a single-line `reason`. It
   returns `incident_id` and `status: resolved` and changes no match, job or
-  replay. It accepts a replay incident other than `purge_failed`, and a dead
-  job incident whose job can no longer be revived; incident rows carry
+  replay. It accepts a replay incident other than `purge_failed`, a damaged
+  submission file incident (CN-224) and a dead job incident whose job can no
+  longer be revived; incident rows carry
   `can_close`. Anything else, including a closed incident and every match
   incident, returns `409`. An unknown ID returns `404` (CN-223).
 

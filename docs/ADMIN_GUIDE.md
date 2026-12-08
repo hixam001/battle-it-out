@@ -12,8 +12,8 @@ audit events. Use the [interim operations runbook](OPERATIONS_RUNBOOK.md) for
 triage, deadline requests, purge checks and a staging recovery rehearsal.
 After resolving an incident's cause, select **Resume match** or **Revive job**
 on the eligible row, enter a reason and confirm. **Close incident** appears
-where no recovery exists: a replay that cannot be stored or served, or a dead
-job whose work can no longer run. Closing records your reason and clears the
+where no recovery exists: a replay that cannot be stored or served, a damaged
+submission file, or a dead job whose work can no longer run. Closing records your reason and clears the
 row. It repairs nothing, and a missing replay stays unavailable. Use **Approvals** to
 approve or reject Organizer-submitted tournaments. **Match disputes** lets
 you review cases in the selected tournament and record a resolution.

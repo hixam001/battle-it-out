@@ -17,6 +17,7 @@ from django.test import TransactionTestCase, override_settings
 from psycopg.conninfo import make_conninfo
 
 from backend.submission_check import trial as T
+from backend.match_orchestrator import orchestrator as O
 from backend.submission_registry import registry as R
 from .models import IncidentAuditEvent
 
@@ -87,13 +88,17 @@ class PostgreSQLSubmissionRegistry(TransactionTestCase):
             self.assertIn(expected, output.getvalue())
         self.assertEqual(self.path.read_bytes(), original)
         registry = R.Registry(self.submissions, self.path)
+        O.close_incident(R.FileIncidents(registry), 'submission-file-0', 'operator', 'Old damage, handled.')
         folder = self.submissions / version
         folder.chmod(0o700)
         (folder / 'bot.py').unlink()
         with self.assertRaises(R.Unavailable):
             R.download(registry, CAPTAIN, version)
         entries = IncidentAuditEvent.objects.filter(source='submission').order_by('id')
-        historical, current = entries.values_list('data', flat=True)
+        self.assertEqual(list(entries.values_list('action', flat=True)), ['opened', 'resolved', 'opened'])
+        historical, resolution, current = entries.values_list('data', flat=True)
+        self.assertEqual((resolution['resolved_by'], resolution['resolution_reason']),
+                         ('operator', 'Old damage, handled.'))
         self.assertEqual(historical, {
             'id': 'submission-file-0', 'created_at': '2026-12-06T00:00:00Z',
             'incident_type': 'submission_file_damaged', 'submission_id': version,
@@ -115,7 +120,9 @@ class PostgreSQLSubmissionRegistry(TransactionTestCase):
         self.assertEqual(response.status_code, 200, response.content)
         items = [item for item in response.json()['items'] if item['source'] == 'incident']
         self.assertEqual({item['id'] for item in items},
-                         {'incident-'+row['id']+'-0' for row in (historical, current)})
+                         {f"incident-{historical['id']}-0", f"incident-{historical['id']}-1",
+                          f"incident-{current['id']}-0"})
+        self.assertIn('Old damage, handled.', response.content.decode())
         self.assertTrue(all(item['detail']['submission_id'] == version for item in items))
         self.assertNotIn('private legacy diagnostic', response.content.decode())
         self.assertEqual(self.client.get(route, {'tournament_id': 'other'}).json()['items'], [])
@@ -140,6 +147,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import psycopg
+from backend.match_orchestrator import orchestrator as O
 from backend.submission_registry import registry as R
 
 connect = psycopg.connect

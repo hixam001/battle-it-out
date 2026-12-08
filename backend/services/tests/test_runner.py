@@ -416,6 +416,22 @@ class ServiceFlow(ServiceFixture):
         self.assertNotIn("private@example.org", json.dumps(received))
         self.assertEqual(self.runtime.status()["unalerted_incidents"], 0)
 
+    def test_damaged_submission_files_are_counted_and_alerted_once(self):
+        with self.flow.registry.store.transaction() as state:
+            # The shape written before CN-224: no identifier, status or alert fields.
+            state["incidents"].append({"at": "2026-12-08T00:00:00Z", "kind": "submission_file_damaged",
+                                       "submission_id": "ta-v1", "team_id": "ta", "tournament_id": "t1",
+                                       "detail": "private-diagnostic", "alerted": False})
+        self.assertEqual(self.runtime.status()["unalerted_incidents"], 1)
+        received = []
+        self.runtime.adapters = {"alert": received.append}
+        self.assertEqual(self.runtime.alerts(now=self.clock)["delivered"], 1)
+        self.assertEqual(self.runtime.alerts(now=self.clock)["delivered"], 0)
+        self.assertEqual(received, [{"id": "submission-file-0", "incident_type": "submission_file_damaged",
+                                     "submission_id": "ta-v1", "tournament_id": "t1", "attempt_count": None}])
+        status = self.runtime.status()
+        self.assertEqual((status["open_incidents"], status["unalerted_incidents"]), (1, 0))
+
     def test_failed_alert_remains_pending_without_storing_provider_text(self):
         S.S._incident(self.flow, "t1", "tournament_blocked", "blocked", self.clock())
         self.runtime.adapters = {"alert": mock.Mock(side_effect=OSError("secret-example"))}

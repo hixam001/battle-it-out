@@ -301,6 +301,22 @@ class RoundActionsAPI(TestCase):
         self.assertEqual([(item['actor_id'], item['detail']['resolution_reason']) for item in resolutions],
                          [(str(self.admin.pk), body['reason'])] * 2)
 
+    def test_a_damaged_submission_file_reaches_operations_and_can_be_closed(self):
+        with self.rt.flow.registry.store.transaction() as state:
+            state['incidents'].append({'at': '2026-12-08T00:00:00Z', 'kind': 'submission_file_damaged',
+                                       'submission_id': 'ta-v9', 'team_id': 'ta', 'tournament_id': self.tid,
+                                       'detail': 'private-diagnostic', 'alerted': False})
+        admin = self.session(self.admin)
+        base = '/api/v1/admin/operations/'
+        response = admin.get(base)
+        item, = response.json()['incidents']
+        self.assertEqual((item['source'], item['submission_id'], item['can_close']), ('submissions', 'ta-v9', True))
+        self.assertNotIn('private-diagnostic', response.content.decode())
+        closed = admin.post(f"{base}incidents/{item['id']}/close/", {'confirm': True, 'reason': 'Team re-uploaded.'},
+                            content_type='application/json', HTTP_X_CSRFTOKEN=admin.csrftoken)
+        self.assertEqual(closed.status_code, 200, closed.content)
+        self.assertEqual(admin.get(base).json()['incidents'], [])
+
     def test_round_start_can_retry_after_restoring_the_pinned_maps(self):
         organizer = self.session(self.org)
         self.select(organizer)

@@ -140,7 +140,7 @@ class Runtime:
         sink = self.adapters.get("alert")
         if sink is None:
             raise ConfigurationError("no alert adapter configured")
-        fields = ("id", "incident_type", "job_id", "match_id", "tournament_id", "attempt_count")
+        fields = ("id", "incident_type", "job_id", "match_id", "submission_id", "tournament_id", "attempt_count")
         try:
             sink({k: incident[k] for k in fields if k in incident})
         except Exception:
@@ -191,11 +191,13 @@ class Runtime:
         report = N.deliver_emails(self.notifications, self.adapters["send"], self.adapters["address_of"], now=now)
         return {"configured": True, **report, "failed": len(report["failed"])}
 
+    def _incident_stores(self):
+        return (self.flow.store, self.flow.queue.store, self.vault.index, R.FileIncidents(self.flow.registry))
+
     def alerts(self, *, now=time.time) -> dict:
         if "alert" not in self.adapters:
             return {"configured": False}
-        count = sum(O.deliver_alerts(store, self.alert, now) for store in
-                    (self.flow.store, self.flow.queue.store, self.vault.index))
+        count = sum(O.deliver_alerts(store, self.alert, now) for store in self._incident_stores())
         failed = 0
         delivered = self.email_alerts.delivered()
         for did, delivery in sorted(self.notifications.store.snapshot()["deliveries"].items()):
@@ -222,8 +224,7 @@ class Runtime:
                               live_dir=self.config.data_dir / "live", engine_jar=self.config.engine_jar)
 
     def status(self) -> dict:
-        stores = (self.flow.store, self.flow.queue.store, self.vault.index)
-        incidents = [i for store in stores for i in store.snapshot()["incidents"] if i["status"] == "open"]
+        incidents = [i for store in self._incident_stores() for i in store.snapshot()["incidents"] if i["status"] == "open"]
         deliveries = self.notifications.store.snapshot()["deliveries"].values()
         alerted = self.email_alerts.delivered()
         return {"queue": J.stats(self.flow.queue), "open_incidents": len(incidents),

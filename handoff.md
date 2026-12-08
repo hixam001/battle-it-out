@@ -3675,3 +3675,10 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Checks: 865 library tests (51 skips), 62 focused web tests, 64 browser tests, frontend build.
 - Decision to review: closing is limited to incidents with no other way out, and it repairs nothing.
 - Open: submission file incidents are not listed in Operations and have no resolved state.
+
+### 2026-12-08 — BIO-409 / CN-224: damaged submission files reach the Admin
+
+- Changed: `submission_registry/registry.py` (`FileIncidents`, one open incident per version), `services/runner.py`,
+  `webapp/operations.py`, `audit.py`, `frontend/src/operations.tsx`, tests and docs.
+- Checks: 866 library tests (51 skips), PostgreSQL library suite (645), 85 focused web tests, frontend build.
+- Behaviour to know: the first alerts pass after deploying sends any file incidents recorded earlier.
