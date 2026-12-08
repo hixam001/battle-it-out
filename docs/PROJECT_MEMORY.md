@@ -24,6 +24,9 @@ remaining backlog after every task.
 
 - Current workflow (owner, 2026-12-08): branch from `origin/dev`, pull request
   into `dev`, merge there; `main` changes only when the owner asks.
+- BIO-713 / CN-235 pre-renders the landing page and sets titles and `noindex`.
+  Open: preview image, event data, domain, Lighthouse run, the `app.html`
+  server rule.
 - BIO-712 / CN-234 gives every route its landmarks and one top heading. Next in
   the phase plan: BIO-713 (SEO), then BIO-812 and BIO-811. BIO-813 (CI/CD,
   CN-233) waits on the `workflow` token scope.

@@ -3763,3 +3763,11 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   screenshots pixel-identical at 1280 and 390 px.
 - Owner workflow: pull requests now target and merge into `dev`. Hosted checks do not run for `dev` until
   BIO-813 is pushed (the `gh` token lacks the `workflow` scope).
+
+### 2026-12-08 — BIO-713 / CN-235: search engine optimisation
+
+- Changed: `frontend/` (`landing.tsx`, `page-head.ts`, `prerender.tsx`, `prerender.mjs`, `public/`, `main.tsx`,
+  `index.html`, `style.css`, `package.json`), a browser test and the frontend README.
+- Checks: build with and without `BIO_SITE_URL`; built page loaded with and without scripting with no console or
+  policy errors; 70 browser tests passed on disposable local services.
+- Open: preview image, event structured data, domain, Lighthouse run, server rule for `app.html`.

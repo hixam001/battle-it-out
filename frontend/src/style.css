@@ -256,6 +256,12 @@ a {
   border: 1px solid #35364a;
   border-radius: 3px;
 }
+/* The illustration keeps its place before the script draws it, and without scripting. */
+.arena-frame .arena {
+  box-sizing: content-box;
+  width: calc(100% - 2px);
+  aspect-ratio: 4 / 3;
+}
 .arena-footer {
   padding: 1rem 0 0.1rem;
 }

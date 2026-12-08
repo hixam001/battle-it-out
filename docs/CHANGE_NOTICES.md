@@ -2984,3 +2984,24 @@ Planning only: no behaviour or requirement status changed.
   failed locally. It now waits for the dashboard.
 
 No requirement status changed.
+
+## CN-235 (2026-12-08): Search engine optimisation
+
+- **BIO-713:** the build writes the landing page into `index.html`, so it reads
+  without scripting, and an `app.html` shell marked `noindex` for every other
+  address. Each page sets its own title, which names the kind of page and never
+  a team, tournament or person. Only `/` may be indexed; unknown addresses are
+  marked `noindex`.
+- Adds a favicon drawn from the header mark, Open Graph and card tags,
+  `robots.txt` blocking `/api/`, and `WebSite` structured data. With
+  `BIO_SITE_URL` set, the build adds the canonical address and `sitemap.xml`.
+- The illustration now reserves its space before the script draws it. With
+  scripting, the landing page is pixel-identical to before at 1280 and 390
+  pixels wide.
+- **Not done:** a social preview image and event structured data need the
+  owner's artwork, date and place. No Lighthouse run was made, because it
+  means installing a third-party tool. Serving `app.html` for other addresses
+  is a server rule that waits for hosting (BIO-804); until then those pages add
+  `noindex` through the script.
+
+No requirement status changed.
