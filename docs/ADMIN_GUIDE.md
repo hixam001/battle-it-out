@@ -202,7 +202,7 @@ captain, or listed as **inactive** in the roster report when nobody remains
   **Next** to find a grant. The **Organizer** picker includes eligible
   accounts from every directory page. If the assignment list changes
   while loading, select **Refresh assignments** to get a current revision.
-- **Account recovery:** participants reset a password with an emailed single-use link (CN-172); Admin and Organizer recovery stays with the operator. Private dispute review is available in the feature console; appeal and outcome-correction policy remain open.
+- **Account recovery:** participants reset a password with an emailed single-use link (CN-172); Admin and Organizer recovery of a forgotten password stays with the operator. Every account, staff included, changes a known password in **Account settings** (CN-219). Private dispute review is available in the feature console; appeal and outcome-correction policy remain open.
 
 ## 8. Working with the repository today
 

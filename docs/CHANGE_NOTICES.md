@@ -2742,3 +2742,19 @@ list behind CN-154.
 - The frontend build and five board browser cases passed. A round-by-round
   event account and formal accessibility acceptance remain open. Coverage is
   unchanged.
+
+## CN-219 — Signed-in password change (2026-12-08)
+
+- **BIO-405 / BIO-REQ-11:** no account could change a password it knew.
+  Participants had the emailed reset (CN-172) and staff had only the operator.
+  `POST /api/v1/me/password/` and a **Change password** panel close this.
+- **D1:** the current password is required and wrong guesses share the sign-in
+  limit. The new password passes the same validators as registration.
+- **D2:** the request's session stays signed in; every other session and any
+  unused account link of the account stops working.
+- **D3:** **Account settings** is now open to Organizers and Admins and shows
+  them the password panel only. Email preference and deletion stay with
+  participants, and recovery of a forgotten staff password stays with the
+  operator (CN-154 item 11).
+- Recovery, permission and privacy cases, the frontend build and all 61 browser
+  tests passed locally. Coverage is unchanged.

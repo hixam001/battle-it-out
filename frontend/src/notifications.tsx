@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ApiError, api } from "./api";
 import { AccountDeletion } from "./account-deletion";
+import { PasswordChange } from "./password-change";
 import { matchPath } from "./results";
 import { organizerTournamentPath } from "./tournament-management";
 
@@ -338,15 +339,16 @@ export function StaffNotices() {
   );
 }
 
-export function AccountSettings() {
+export function AccountSettings({ participant }: { participant: boolean }) {
   const [blocked, block] = useState(false);
   const onDenied = useCallback(() => block(true), []);
   return (
     <>
       <div className="workspace-heading"><h1>Account settings</h1></div>
-      {blocked ? <section className="panel"><p role="alert">{NO_ACCESS}</p></section>
-        : <EmailPreference onDenied={onDenied} />}
-      <AccountDeletion />
+      {participant && (blocked ? <section className="panel"><p role="alert">{NO_ACCESS}</p></section>
+        : <EmailPreference onDenied={onDenied} />)}
+      <PasswordChange />
+      {participant && <AccountDeletion />}
     </>
   );
 }

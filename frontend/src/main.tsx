@@ -581,7 +581,7 @@ function Console({ user, route, navigate, logout, sourceUrl }: {
     if (target.startsWith("organizer")) {
       return role === "organizer" || (loading && !user.admin);
     }
-    if (target === "notifications" || target === "account-settings") return !user.admin && role !== "organizer";
+    if (target === "notifications") return !user.admin && role !== "organizer";
     if (target === "team") return role === "participant" || (loading && !user.admin);
     return true;
   };
@@ -663,7 +663,6 @@ function Console({ user, route, navigate, logout, sourceUrl }: {
               : organizerPage ? "Organizer access is required to manage tournaments."
               : page === "announce" ? "Tournament staff access is required to post announcements."
               : page === "team" ? "My team is available to participant accounts."
-              : page === "account-settings" ? "Account settings are available to linked participant accounts."
               : page === "staff-notifications" ? "Tournament staff access is required to view staff notices."
               : "Notifications are available to linked participant accounts."}</p>
             <a href="/dashboard">Open Dashboard</a>
@@ -674,7 +673,8 @@ function Console({ user, route, navigate, logout, sourceUrl }: {
         ) : page === "staff-notifications" ? (
           loading ? <p role="status">Checking staff access…</p> : <StaffNotices />
         ) : page === "account-settings" ? (
-          loading ? <p role="status">Checking account access…</p> : <AccountSettings />
+          loading && !user.admin ? <p role="status">Checking account access…</p>
+            : <AccountSettings participant={!user.admin && role !== "organizer"} />
         ) : page === "operations" ? (
           <Operations />
         ) : page === "approvals" ? (

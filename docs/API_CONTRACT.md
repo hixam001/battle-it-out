@@ -251,6 +251,22 @@ for other accounts. The route returns `401` without a session and uses
 `Cache-Control: private, no-store`. Access revisions and multiple role grants
 remain tied to the global role policy.
 
+### POST `/me/password/`
+
+**Purpose:** Change the signed-in account's own password (BIO-405 / CN-219).\
+**Auth:** any session, with CSRF.
+
+``` json
+{"current_password": "…", "new_password": "…"}
+```
+
+`200 {"status": "changed", "csrf": "…"}`. The request's own session stays
+signed in and must use the returned CSRF token; the account's other sessions
+and unused reset or verification links stop working. `400` covers a wrong
+current password, an unchanged one, a password the validators refuse and any
+other body. Wrong current passwords count against the sign-in limit, and `429`
+follows ten in 15 minutes. The change is audited without either password.
+
 ### GET `/me/deletion-request/`
 
 **Purpose:** Current deletion request (BIO-608 / CN-146).\

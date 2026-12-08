@@ -201,6 +201,8 @@ def main():
                                              idempotency_key=f'fixture-{team}', deadline_at=fixture.now - 1800,
                                              now=fixture.clock)
                 registry.record_verdict(stored, registry.claim_check(stored, submission['id']), verdict(BOT))
+            # Only the password change test signs in as this account, because it changes the password.
+            get_user_model().objects.create_user('password-fixture', password='test-fixture-passphrase')
             relief = get_user_model().objects.create_user('relief-organizer', password='test-fixture-passphrase')
             Identity.objects.create(user=relief, role='organizer')
             fixture.make_cup('zz-team-archive', fixture.now - 3600, fixture.now - 1800)

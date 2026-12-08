@@ -31,6 +31,7 @@ urlpatterns = [
     path('api/v1/auth/password-reset/', recovery.request_reset),
     path('api/v1/auth/password-reset/confirm/', recovery.confirm_reset),
     path('api/v1/me/', V.profile),
+    path('api/v1/me/password/', recovery.change_password),
     path('api/v1/roles/', roles.roles),
     path('api/v1/users/', roles.users),
     path('api/v1/users/<str:user_id>/', roles.user_detail),
