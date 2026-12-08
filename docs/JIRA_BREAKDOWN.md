@@ -104,7 +104,7 @@ These keep their original keys. They are listed because later epics wait for the
 
 | Key | Task | State today | Needs |
 |---|---|---|---|
-| BIO-712 | Semantic page structure on every route | Planned: [plan](SECURITY_AND_SEO_PLAN.md) §9 | — |
+| BIO-712 | Semantic page structure on every route | **Implemented (CN-234):** one `main` and one `h1` per route, header and navigation landmarks, lists, row headers and links; checked on every route | A screen reader pass by a person |
 | BIO-713 | Search engine optimisation of the public pages: titles, meta and social tags, `robots.txt`, sitemap, pre-built landing page | Planned: [plan](SECURITY_AND_SEO_PLAN.md) §10 | BIO-712; domain name |
 
 ## BIO-EPIC-08 --- QA, pilot and production (P0 launch gate)

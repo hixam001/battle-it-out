@@ -3754,3 +3754,12 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Owner decisions: keep HTTP methods; deeper audit with independent verification; index public pages only.
 - Noted for the audit: authenticator secrets are stored unencrypted in the database.
 - The owner merged BIO-501 (PR #244). Next: BIO-809, after the owner agrees to its agent budget.
+
+### 2026-12-08 — BIO-712 / CN-234: semantic page structure
+
+- Started from `origin/dev`. Changed: `frontend/src/` (`main.tsx`, `operations.tsx`, `participant.tsx`,
+  `style.css`) and both browser specs.
+- Checks: frontend build; 69 browser tests passed on disposable local services; landing and sign-in
+  screenshots pixel-identical at 1280 and 390 px.
+- Owner workflow: pull requests now target and merge into `dev`. Hosted checks do not run for `dev` until
+  BIO-813 is pushed (the `gh` token lacks the `workflow` scope).

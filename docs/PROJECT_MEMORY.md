@@ -22,6 +22,11 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- Current workflow (owner, 2026-12-08): branch from `origin/dev`, pull request
+  into `dev`, merge there; `main` changes only when the owner asks.
+- BIO-712 / CN-234 gives every route its landmarks and one top heading. Next in
+  the phase plan: BIO-713 (SEO), then BIO-812 and BIO-811. BIO-813 (CI/CD,
+  CN-233) waits on the `workflow` token scope.
 - CN-232 plans the next phase in `SECURITY_AND_SEO_PLAN.md`: BIO-809 to BIO-812
   (second audit, fixes, `.env`, URL and API exposure) and BIO-712 to BIO-713
   (semantic pages, SEO). Nothing is started. Owner decided against sending

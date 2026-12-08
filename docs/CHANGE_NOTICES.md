@@ -2970,3 +2970,17 @@ dependency or database migration changed.
   independent verification; let search engines index public pages only.
 
 Planning only: no behaviour or requirement status changed.
+
+## CN-234 (2026-12-08): Semantic page structure
+
+- **BIO-712 / BIO-NFR-12:** controls that only move between pages are links;
+  the console sidebar is the page header instead of a complementary region;
+  repeated items are lists, the analytics totals are a description list, tables
+  have column and row headers and dates are `time` elements.
+- A browser test checks the landmarks and the single top heading of every
+  route. The landing and sign-in pages are pixel-identical to before at 1280
+  and 390 pixels wide; other screens were checked by the automated suite only.
+- One older browser test left the sign-in page before sign-in had finished and
+  failed locally. It now waits for the dashboard.
+
+No requirement status changed.

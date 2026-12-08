@@ -66,7 +66,8 @@ const date = (stamp: number) =>
     timeZoneName: undefined,
   }).format(stamp * 1000);
 
-function Landing({ open, sourceUrl }: { open: () => void; sourceUrl: string | null }) {
+function Landing({ sourceUrl }: { sourceUrl: string | null }) {
+  const toTop = () => window.scrollTo(0, 0);
   return (
     <>
       <header className="public-nav">
@@ -77,9 +78,9 @@ function Landing({ open, sourceUrl }: { open: () => void; sourceUrl: string | nu
         <nav aria-label="Main navigation">
           <a href="#how">How it works</a>
           <a href="#rules">The rules</a>
-          <button onClick={open} className="small-button">
+          <a href="#console" onClick={toTop} className="small-button">
             Competition console
-          </button>
+          </a>
         </nav>
       </header>
       <main id="main-content" tabIndex={-1}>
@@ -100,9 +101,9 @@ function Landing({ open, sourceUrl }: { open: () => void; sourceUrl: string | nu
               the talking.
             </p>
             <div className="hero-actions">
-              <button className="primary" onClick={open}>
+              <a href="#console" onClick={toTop} className="primary">
                 Enter the competition console
-              </button>
+              </a>
               <a href="#how">Explore the format</a>
             </div>
             <p className="hero-foot">
@@ -135,15 +136,15 @@ function Landing({ open, sourceUrl }: { open: () => void; sourceUrl: string | nu
             </div>
           </div>
         </section>
-        <section className="format-strip" aria-label="Competition format">
-          <span>PYTHON BOTS</span>
-          <b>×</b>
-          <span>SINGLE ELIMINATION</span>
-          <b>×</b>
-          <span>ONE SHARED RULE SET</span>
-          <b>×</b>
-          <span>REAL ENGINE. REAL RESULTS.</span>
-        </section>
+        <ul className="format-strip" aria-label="Competition format">
+          <li>PYTHON BOTS</li>
+          <li className="separator" aria-hidden="true">×</li>
+          <li>SINGLE ELIMINATION</li>
+          <li className="separator" aria-hidden="true">×</li>
+          <li>ONE SHARED RULE SET</li>
+          <li className="separator" aria-hidden="true">×</li>
+          <li>REAL ENGINE. REAL RESULTS.</li>
+        </ul>
         <section className="how-section" id="how">
           <div className="section-heading">
             <p className="eyebrow">FROM IDEA TO ARENA</p>
@@ -156,8 +157,8 @@ function Landing({ open, sourceUrl }: { open: () => void; sourceUrl: string | nu
               testing.
             </p>
           </div>
-          <div className="steps">
-            <article>
+          <ol className="steps">
+            <li><article>
               <span className="step-icon">{"{ }"}</span>
               <h3>Build your bot</h3>
               <p>
@@ -165,8 +166,8 @@ function Landing({ open, sourceUrl }: { open: () => void; sourceUrl: string | nu
                 <code>bot.py</code> on its own, or a flat bundle with helper
                 modules and curated dependencies.
               </p>
-            </article>
-            <article>
+            </article></li>
+            <li><article>
               <span className="step-icon">✓</span>
               <h3>Put it to the test</h3>
               <p>
@@ -174,16 +175,16 @@ function Landing({ open, sourceUrl }: { open: () => void; sourceUrl: string | nu
                 valid version becomes active. An invalid replacement keeps your
                 previous bot in play.
               </p>
-            </article>
-            <article>
+            </article></li>
+            <li><article>
               <span className="step-icon">⚑</span>
               <h3>Let strategy decide</h3>
               <p>
                 The Organizer starts each round. Watch your match, study the
                 results, and follow the bracket as winners advance.
               </p>
-            </article>
-          </div>
+            </article></li>
+          </ol>
         </section>
         <section className="rules-section" id="rules">
           <div>
@@ -193,9 +194,9 @@ function Landing({ open, sourceUrl }: { open: () => void; sourceUrl: string | nu
               <br />
               Room for clever code.
             </h2>
-            <button className="primary" onClick={open}>
+            <a href="#console" onClick={toTop} className="primary">
               Open your tournament
-            </button>
+            </a>
           </div>
           <dl>
             <div>
@@ -372,10 +373,6 @@ function App() {
       setAddress("/dashboard");
     }
   }, [signIn, user]);
-  const open = () => {
-    location.hash = "console";
-    window.scrollTo(0, 0);
-  };
   const publicPath = address.split("#")[0].replace(/\/$/, "");
   if (publicPath === "/register") return <Register />;
   if (publicPath === "/verify-email") return <VerifyEmail key={address} />;
@@ -390,7 +387,7 @@ function App() {
             {error}
           </p>
         )}
-        <Landing open={open} sourceUrl={sourceUrl} />
+        <Landing sourceUrl={sourceUrl} />
       </>
     );
   if (checking)
@@ -400,12 +397,7 @@ function App() {
       </main>
     );
   if (!user)
-    return (
-      <Login
-        done={setUser}
-        back={() => { location.href = "/"; }}
-      />
-    );
+    return <Login done={setUser} />;
   if (user.second_factor)
     return (
       <main className="login-shell">
@@ -458,7 +450,7 @@ function App() {
     </>
   );
 }
-function Login({ done, back }: { done: (u: User) => void; back: () => void }) {
+function Login({ done }: { done: (u: User) => void }) {
   const [name, setName] = useState(""),
     [password, setPassword] = useState(""),
     [code, setCode] = useState(""),
@@ -466,10 +458,10 @@ function Login({ done, back }: { done: (u: User) => void; back: () => void }) {
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   return (
-    <main className="login-shell">
-      <button className="text-button back" onClick={back}>
+    <main className="login-shell" id="main-content">
+      <a className="text-button back" href="/">
         Back to Battle It Out
-      </button>
+      </a>
       <div className="login-card">
         <Mark />
         <p className="eyebrow">INNOFEST COMPETITION CONSOLE</p>
@@ -635,7 +627,7 @@ function Console({ user, route, navigate, logout, sourceUrl }: {
   return (
     <div className="console">
       <SkipToContent />
-      <aside className="sidebar">
+      <header className="sidebar">
         <a className="wordmark" href="/">
           <Mark />
           BATTLE
@@ -665,7 +657,7 @@ function Console({ user, route, navigate, logout, sourceUrl }: {
           <button onClick={logout}>Sign out</button>
           {sourceUrl && <a href={sourceUrl}>Source code</a>}
         </div>
-      </aside>
+      </header>
       <main className="workspace" id="main-content" tabIndex={-1}>
         <header className="workspace-top">
           <span className="eyebrow">INNOFEST / COMPETITION</span>
@@ -808,7 +800,8 @@ function Console({ user, route, navigate, logout, sourceUrl }: {
               <p className="deadline">
                 Submission deadline
                 <br />
-                <strong>{date(cup.deadlines.submission)}</strong>
+                <strong><time dateTime={new Date(cup.deadlines.submission * 1000).toISOString()}>
+                  {date(cup.deadlines.submission)}</time></strong>
                 <br />
                 {Intl.DateTimeFormat().resolvedOptions().timeZone}
               </p>
@@ -1064,7 +1057,7 @@ function Analytics({ cup }: { cup: Cup }) {
           Download team CSV
         </a>
       </div>
-      <div className="stats">
+      <dl className="stats">
         {[
           ["Teams", data.totals.teams],
           ["Decided matches", data.totals.completed],
@@ -1072,11 +1065,11 @@ function Analytics({ cup }: { cup: Cup }) {
           ["Platform failures", data.totals.platform_failures],
         ].map(([l, v]) => (
           <div key={l}>
-            <span>{l}</span>
-            <strong>{v}</strong>
+            <dt>{l}</dt>
+            <dd>{v}</dd>
           </div>
         ))}
-      </div>
+      </dl>
       <div className="two-col">
         <section className="panel">
           <h2>Attempt latency</h2>
@@ -1109,14 +1102,16 @@ function Analytics({ cup }: { cup: Cup }) {
         </section>
         <section className="panel">
           <h2>Round progress</h2>
-          {data.rounds.map((r: any) => (
-            <div className="map-row" key={r.number}>
-              <strong>Round {r.number}</strong>
-              <span>
-                {r.completed} decided · {label(r.status)}
-              </span>
-            </div>
-          ))}
+          <ul className="plain-list">
+            {data.rounds.map((r: any) => (
+              <li className="map-row" key={r.number}>
+                <strong>Round {r.number}</strong>
+                <span>
+                  {r.completed} decided · {label(r.status)}
+                </span>
+              </li>
+            ))}
+          </ul>
         </section>
       </div>
       <section className="panel">
@@ -1127,7 +1122,7 @@ function Analytics({ cup }: { cup: Cup }) {
               <tr>
                 {["Team", "Played", "Wins", "Losses", "Byes", "Win rate"].map(
                   (s) => (
-                    <th key={s}>{s}</th>
+                    <th scope="col" key={s}>{s}</th>
                   ),
                 )}
               </tr>
@@ -1135,9 +1130,9 @@ function Analytics({ cup }: { cup: Cup }) {
             <tbody>
               {data.teams.map((t: any) => (
                 <tr key={t.team}>
-                  <td>
+                  <th scope="row" className="plain-header">
                     <strong>{t.team}</strong>
-                  </td>
+                  </th>
                   <td>{t.played}</td>
                   <td>{t.wins}</td>
                   <td>{t.losses}</td>
@@ -1173,12 +1168,12 @@ function Analytics({ cup }: { cup: Cup }) {
           <table aria-label="Bot version performance">
             <thead>
               <tr>
-                <th>Version</th>
-                <th>Team</th>
-                <th>Finished games</th>
-                <th>Wins</th>
-                <th>Ties</th>
-                <th>Forfeits</th>
+                <th scope="col">Version</th>
+                <th scope="col">Team</th>
+                <th scope="col">Finished games</th>
+                <th scope="col">Wins</th>
+                <th scope="col">Ties</th>
+                <th scope="col">Forfeits</th>
               </tr>
             </thead>
             <tbody>
@@ -1225,14 +1220,16 @@ function Analytics({ cup }: { cup: Cup }) {
         <section className="panel">
           <h2>Map workload</h2>
           {data.maps.length ? (
-            data.maps.map((m: any) => (
-              <div className="map-row" key={m.map}>
-                <strong>{m.map}</strong>
-                <span>
-                  {m.games} games / {m.attempts} attempts
-                </span>
-              </div>
-            ))
+            <ul className="plain-list">
+              {data.maps.map((m: any) => (
+                <li className="map-row" key={m.map}>
+                  <strong>{m.map}</strong>
+                  <span>
+                    {m.games} games / {m.attempts} attempts
+                  </span>
+                </li>
+              ))}
+            </ul>
           ) : (
             <p className="muted">No game attempts recorded.</p>
           )}
@@ -1299,20 +1296,23 @@ function Disputes({ cup, role }: { cup: Cup; role: string }) {
         <section className="panel">
           <h2>Review queue</h2>
           {items.length ? (
-            items.map((d) => (
-              <button
-                key={d.id}
-                className={
-                  "dispute-row " + (selected?.id === d.id ? "selected" : "")
-                }
-                onClick={() => select(d.id)}
-              >
-                <strong>{d.title}</strong>
-                <span>
-                  {d.team_id} · {label(d.status)}
-                </span>
-              </button>
-            ))
+            <ul className="plain-list">
+              {items.map((d) => (
+                <li key={d.id}>
+                  <button
+                    className={
+                      "dispute-row " + (selected?.id === d.id ? "selected" : "")
+                    }
+                    onClick={() => select(d.id)}
+                  >
+                    <strong>{d.title}</strong>
+                    <span>
+                      {d.team_id} · {label(d.status)}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
           ) : (
             <p className="muted">No disputes visible to your account.</p>
           )}
@@ -1414,7 +1414,7 @@ function Disputes({ cup, role }: { cup: Cup; role: string }) {
                   <li key={i}>
                     <span>
                       {label(event.kind)} ·{" "}
-                      {new Date(event.created_at).toLocaleString()}
+                      <time dateTime={event.created_at}>{new Date(event.created_at).toLocaleString()}</time>
                     </span>
                     <p className="preserve">{event.body}</p>
                   </li>
