@@ -22,6 +22,21 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- CN-232 plans the next phase in `SECURITY_AND_SEO_PLAN.md`: BIO-809 to BIO-812
+  (second audit, fixes, `.env`, URL and API exposure) and BIO-712 to BIO-713
+  (semantic pages, SEO). Nothing is started. Owner decided against sending
+  every request as POST.
+- BIO-501 / CN-231 imports the registration form's response sheet (one response
+  per team) and returns an invitation sheet with one code per person. The code
+  now proves the email, so registration is one step;
+  `BIO_WEB_EMAIL_VERIFICATION=1` restores the link (owner decision). Open: no
+  email sender (the organizer mails the sheet), no tool to remove people who
+  withdrew from the form, and the owner has not yet tried it with a real form.
+- The `dev` branch holds the owner's local run scripts (`run-dev.sh`,
+  `run-dev.ps1` through WSL2). Owner rule: never merge `dev` into `main`. The
+  PowerShell script has not been run.
+- BIO-406 / CN-230 adds staff authenticator codes and closes most audit
+  findings. PR #242 (the audit) is merged.
 - BIO-EPIC-08 / CN-229 is a repository security audit with fixes. Read
   `docs/security/` first. Production verdict: NO-GO. SEC-022 is open, the
   corrections made after the automated review were not reviewed again, and the
@@ -922,7 +937,9 @@ provisioning. Target runtime deployment remains BIO-804 work.
    Representative bots, maps and an approved target worker remain needed.
 4. **Registration/submissions:** invitation and verification-link delivery
    (endpoints added in CN-141, screens in CN-142) and remaining registration API
-   contracts. Locked entries, team size and names, file retention, upload caps
+   contracts. CN-231 imports the form response sheet for manual mail merge and
+   makes email verification optional. Still open there: a real run with the
+   event's own form, removing withdrawn people, and automatic invitation email. Locked entries, team size and names, file retention, upload caps
    and automatic activation are settled (CN-154/169). HTTP
    upload/history/source/bundle delivery and queued checks now exist and use the
    official stored deadline/current roster Actor. CN-044 adds scoped staff
@@ -1093,19 +1110,21 @@ provisioning. Target runtime deployment remains BIO-804 work.
    only the team table; CN-213) and dispute
    outcome/appeal policies need separate work/decisions. Hosting is not approved.
 
-10. **Security (CN-229, `docs/security/`):** SEC-022 (a slow bot can run a match
-    into the 30-minute timeout; a total thinking-time budget needs a decision);
-    open Low and Informational findings SEC-010 to 019 (sign-in timing, account
-    blocking, staff second factor, readiness cost, deletion re-authentication,
-    unhashed Python dependencies, dependency advisories, third-party fonts, team
-    key visibility, host paths visible to bots); blocking manual actions M-01 to
-    M-06 and M-13; M-07 to M-12; owner decisions D-01 to D-06; a human sandbox
-    test; dependency and secret scanning in CI.
+10. **Security (`docs/security/`, CN-229/230):** SEC-016 and SEC-019 open; the
+    engine-crash part of SEC-022 kept by CN-154; SEC-004 needs a firewall;
+    blocking manual actions M-01 to M-06 and M-13; M-07, M-09 to M-12; every
+    staff account needs an authenticator before the event; owner decisions
+    D-01, D-03, D-04, D-06 and confirming the 600-second thinking budget; a
+    human sandbox test; dependency and secret scanning in CI.
 11. **Seen during the audit, not security:** the engine's `set_indicator_dot`
     and `set_indicator_line` bindings send parameters the engine rejects; one
     keyboard-walk browser test fails on participant submissions at 390px
     (`A. Download v1` covered or off screen) on the development machine, also on
     untouched `main`; CI passes.
+
+**Security and SEO phase (CN-232, not started):** BIO-809 to BIO-812 and BIO-712
+to BIO-713. Waiting on the owner: the audit's agent budget, a domain name, event
+facts and artwork, and a server.
 
 ## Decision register and next work
 

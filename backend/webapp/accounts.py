@@ -30,7 +30,7 @@ from backend.registration import registration as G
 from .json_input import storable
 from . import attempts
 from . import domain as D
-from .delivery import hand_over
+from .delivery import hand_over, later
 from .network import source as client_source
 from .models import AccountVerification, Identity
 
@@ -118,7 +118,7 @@ def request_account_link(request, *, purpose, account_for, token_for, sender, ex
     except UNAVAILABLE:
         return refusal(503, unavailable)
     if message:
-        hand_over(sender, email=message[0], token=message[1], expires_in=expires_in)
+        later(sender, email=message[0], token=message[1], expires_in=expires_in)
     return JsonResponse({'status': 'requested', 'delivery': 'queued' if sender else 'unavailable'}, status=202)
 
 
@@ -215,10 +215,16 @@ def _register(request, body, email):
             return refusal(409, str(exc)), None
 
         # Operator-linked accounts have a roster identity and no verification row: the operator vouched for them.
-        verified = (verification is not None and verification.verified_at is not None) or (
+        already = (verification is not None and verification.verified_at is not None) or (
             verification is None and bool(identity and identity.roster_user_id))
+        # Staff send each code only to its own roster address, so the pair proves the address (CN-231).
+        proven = settings.BIO_CODE_PROVES_EMAIL
+        verified = already or proven
         if account is None:
-            account = User.objects.create_user(email, email=email, password=password, is_active=False)
+            account = User.objects.create_user(email, email=email, password=password, is_active=proven)
+        elif proven and not account.is_active:      # an unfinished sign-up; `admit` has checked its password
+            account.is_active = True
+            account.save(update_fields=['is_active'])
         if identity is None:
             Identity.objects.create(user=account, role='participant', roster_user_id=user_id)
         elif not identity.roster_user_id:
@@ -230,6 +236,8 @@ def _register(request, body, email):
                 G.confirm_email(D.runtime().registration, membership['tournament_id'], user_id)
             except G.Closed:
                 return refusal(410, 'Registration is not open for this tournament.'), None
+            if not already:
+                AccountVerification.objects.update_or_create(user=account, defaults={'verified_at': timezone.now()})
         else:
             AccountVerification.objects.update_or_create(user=account, defaults={})
             token = verification_token(account)

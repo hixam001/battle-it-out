@@ -148,8 +148,10 @@ the current registration deadline after acquiring its write locks (CN-111).
 
 **Implemented (BIO-405 / BIO-502 / CN-141):** the response also carries
 `verification_delivery` (`sent`, `failed` or `unavailable`) when a link was
-due. An account that already proved the email gets
-`"email_verification_required": false` and `"registration_status": "active"`.
+due. Since CN-231 the code proves the email by default, so a valid request
+returns `"email_verification_required": false` and
+`"registration_status": "active"` with no link. With
+`BIO_WEB_EMAIL_VERIFICATION=1` the response is as above until the link is used.
 A wrong email and code pair always returns `422 ROSTER_MISMATCH`. `409` covers
 a used or revoked code and an existing account whose password was not
 confirmed. Passwords must pass the configured validators. A `429` from the
@@ -723,6 +725,26 @@ redacted `rejected` row numbers and reasons. Rows are assessed individually.
 A retry by the same actor for the same tournament and key reuses the batch
 summary. A different payload under the same key returns `409`. The roster
 store retains the audited summary and discards the file.
+
+### POST `/tournaments/{id}/roster/spreadsheet/`
+
+**Purpose:** Preview or import a registration form response sheet and create
+invitation codes (CN-231).\
+**Access:** Current Admin or explicitly assigned Organizer, session CSRF.\
+**Request:** `multipart/form-data` with `file` (`.xlsx` or `.csv`, up to 1 MiB),
+optional `mapping` (JSON `{"team":1,"members":[{"email":3,"name":2}]}`, column
+numbers from 0, captain first), optional `apply` and `replace_codes`
+(`"true"`/`"false"`). `apply` needs an `Idempotency-Key`. Without `mapping` the
+columns are guessed from their headings.\
+**Success `200`:** `columns`, `mapping`, `applied`, `teams` (row, name, members),
+`new_participants`, `problems` and `notes` (row and reason) and `not_in_sheet`.
+A preview changes nothing. With `apply` it also returns `created`, `rejected`
+(email and reason), `codes` (`entry_id`, `code_id`, `code`, `email`, `name`,
+`team_name`, and `delivery` if a sender is configured), `registered`,
+`already_had_code` and `codes_unavailable` (why no codes could be made, else
+`null`). Code values are returned only here. The file and names are not stored.\
+**Errors:** `400` unreadable file, bad column choice or missing key, `403`
+`replace_codes` by a non-Admin, `404`, `409`, `413`.
 
 ### PATCH `/tournaments/{id}/roster/{entry_id}/`
 
@@ -1352,3 +1374,17 @@ roster links and Organizer assignments provide current scope for these routes;
 public account registration/recovery, global role APIs and the full CN-026
 administration/concurrency contract are still open. No full BIO-403 migration,
 production hosting, provider integration or complete backend is claimed.
+
+## Staff authenticator codes (CN-230)
+
+- POST `/auth/login/` also accepts `code`. An enrolled Admin or Organizer without a
+  right code gets `401` `SECOND_FACTOR_REQUIRED` and no session.
+- The session and login responses carry `user.second_factor`: `setup` or `verify`
+  when the account must still act. Until then other routes answer `403`
+  `SECOND_FACTOR_REQUIRED`.
+- GET `/me/second-factor/` returns `applies`, `enabled`, `required`, `pending` and
+  `backup_codes_left`. POST `{"password":"..."}` (staff only) returns a new
+  `secret` and `uri`.
+- POST `/me/second-factor/confirm/` `{"code":"123456"}` turns it on and returns
+  `backup_codes` once, with a new `csrf`.
+- POST `/me/deletion-request/` now needs `{"confirm":true,"password":"..."}`.

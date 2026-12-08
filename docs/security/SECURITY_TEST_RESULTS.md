@@ -59,3 +59,17 @@ Run before the last backend corrections; the frontend has not changed since.
 - The worker memory drop-in under real load (its syntax was checked with `systemd-analyze verify`).
 - A second review of the corrections made after the automated review.
 - A human penetration test.
+
+## CN-230 changes (branch `BIO-406-staff-second-factor`)
+
+| Check | Result |
+|---|---|
+| `run_tests.py --integration` | 890 run; one test still expected the old team key wording. Corrected, and it passes as a unit test; the integration run was not repeated |
+| `run_tests.py --matrix` (3.12 to 3.15) | 890 run on each, no failures, 62 skipped |
+| Web tests on PostgreSQL | 354 run, no failures, 1 skipped |
+| Library suite on the PostgreSQL adapters | 646 run, no failures, 25 skipped |
+| Browser tests | 65 passed; the same local keyboard-walk failure as above |
+| Slow-bot match with the thinking budget switched off | the new test fails, as it should |
+| Hash-checked install of both lock files into empty environments | passed |
+
+The forced set-up screen was checked once with a temporary browser test with the requirement on.

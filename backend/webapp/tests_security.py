@@ -1,24 +1,35 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Regression tests for the application security audit (docs/security/SECURITY_FINDINGS.md)."""
+import base64
+import io
 import json
 import os
 import re
 import subprocess
 import sys
+import tempfile
+import threading
+import time
 from pathlib import Path
+from unittest import mock
 
+from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.exceptions import ImproperlyConfigured
+from django.core.management import call_command
 from django.test import Client, RequestFactory, SimpleTestCase, TestCase, override_settings
 
 from backend.work_queue import jobs as J
 
-from . import attempts, network
+from . import attempts, delivery, network, views
+from . import second_factor as SF
 from . import tests as fixtures
-from .models import Dispute, LoginAttempt, Receipt
+from .models import Dispute, Identity, LoginAttempt, Receipt, SecondFactor
 from .settings import trusted_proxies
 
 ROOT = Path(__file__).resolve().parents[2]
+PASSWORD = 'test-fixture-passphrase'
 
 
 class Browser:
@@ -28,9 +39,18 @@ class Browser:
         self.client = Client(enforce_csrf_checks=True)
         self.csrf = self.client.get('/api/v1/auth/session/').json()['csrf']
 
-    def login(self, username, password, **extra):
-        return self.client.post('/api/v1/auth/login/', json.dumps({'username': username, 'password': password}),
-                                content_type='application/json', HTTP_X_CSRFTOKEN=self.csrf, **extra)
+    def refresh(self):
+        self.csrf = self.client.get('/api/v1/auth/session/').json()['csrf']
+
+    def post(self, path, body, **extra):
+        return self.client.post(path, json.dumps(body), content_type='application/json', HTTP_X_CSRFTOKEN=self.csrf,
+                                **extra)
+
+    def login(self, username, password, code=None, **extra):
+        if self.client.cookies.get('csrftoken'):
+            self.csrf = self.client.cookies['csrftoken'].value
+        body = {'username': username, 'password': password, **({'code': code} if code else {})}
+        return self.post('/api/v1/auth/login/', body, **extra)
 
 
 class LoginLimit(TestCase):
@@ -226,3 +246,170 @@ class AnonymousAccess(TestCase):
                     answered.append((method, route, status))
         self.assertGreater(len(urlpatterns), 50)
         self.assertEqual(answered, [])
+
+
+def app_code(secret, offset=0):
+    return SF.code_at(secret, int(time.time() // SF.STEP) + offset)
+
+
+class AuthenticatorCodes(TestCase):
+    """SEC-012: Admin and Organizer accounts."""
+
+    @classmethod
+    def setUpTestData(cls):
+        users = get_user_model().objects
+        cls.admin = users.create_superuser('boss', 'boss@uni.edu', PASSWORD)
+        cls.organizer = users.create_user('org', password=PASSWORD)
+        Identity.objects.create(user=cls.organizer, role='organizer')
+        cls.participant = users.create_user('player', password=PASSWORD)
+        Identity.objects.create(user=cls.participant, role='participant')
+
+    def setUp(self):
+        # Signed-in pages build the service runtime. The configured data directory must stay untouched:
+        # CI seeds the browser tests into it after these tests.
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        settings_override = override_settings(BIO_DATA_DIR=Path(directory.name))
+        settings_override.enable()
+        self.addCleanup(settings_override.disable)
+
+    def test_the_code_matches_the_published_test_vectors(self):
+        secret = base64.b32encode(b'12345678901234567890').decode()
+        for at, expected in ((59, '287082'), (1111111109, '081804'), (1234567890, '005924'), (2000000000, '279037')):
+            self.assertEqual(SF.code_at(secret, at // SF.STEP), expected)
+
+    def enrol(self, browser, user):
+        self.assertEqual(browser.login(user.username, PASSWORD).status_code, 200)
+        browser.refresh()
+        started = browser.post('/api/v1/me/second-factor/', {'password': PASSWORD})
+        self.assertEqual(started.status_code, 200, started.content)
+        secret = started.json()['secret']
+        self.assertIn(secret, started.json()['uri'])
+        confirmed = browser.post('/api/v1/me/second-factor/confirm/', {'code': app_code(secret, -1)})
+        self.assertEqual(confirmed.status_code, 200, confirmed.content)
+        return secret, confirmed.json()['backup_codes']
+
+    @override_settings(BIO_STAFF_SECOND_FACTOR=True)
+    def test_a_staff_account_reaches_nothing_until_it_has_set_up_a_code(self):
+        for user in (self.admin, self.organizer):
+            with self.subTest(user=user.username):
+                browser = Browser()
+                signed_in = browser.login(user.username, PASSWORD)
+                self.assertEqual(signed_in.json()['user']['second_factor'], 'setup')
+                refused = browser.client.get('/api/v1/tournaments/')
+                self.assertEqual(refused.status_code, 403)
+                self.assertEqual(refused.json()['error']['code'], 'SECOND_FACTOR_REQUIRED')
+                self.enrol(browser, user)
+                self.assertEqual(browser.client.get('/api/v1/me/').status_code, 200)
+
+    @override_settings(BIO_STAFF_SECOND_FACTOR=True)
+    def test_participants_are_not_asked(self):
+        browser = Browser()
+        self.assertNotIn('second_factor', browser.login('player', PASSWORD).json()['user'])
+        self.assertEqual(browser.client.get('/api/v1/me/').status_code, 200)
+        browser.refresh()
+        self.assertEqual(browser.post('/api/v1/me/second-factor/', {'password': PASSWORD}).status_code, 403)
+
+    def test_an_enrolled_account_needs_a_fresh_code_even_when_not_required(self):
+        secret, backup = self.enrol(Browser(), self.admin)
+        browser = Browser()
+        asked = browser.login('boss', PASSWORD)
+        self.assertEqual((asked.status_code, asked.json()['error']['code']), (401, 'SECOND_FACTOR_REQUIRED'))
+        self.assertIsNone(browser.client.get('/api/v1/auth/session/').json()['user'])
+        self.assertEqual(browser.login('boss', PASSWORD, code='000000').status_code, 401)
+        # The code that confirmed the set-up cannot be used again.
+        self.assertEqual(browser.login('boss', PASSWORD, code=app_code(secret, -1)).status_code, 401)
+        code = app_code(secret)
+        self.assertEqual(browser.login('boss', PASSWORD, code=code).status_code, 200)
+        self.assertEqual(browser.client.get('/api/v1/users/').status_code, 200)
+        self.assertLessEqual(browser.client.session.get_expiry_age(), settings.BIO_STAFF_SESSION_SECONDS)
+        self.assertEqual(Browser().login('boss', PASSWORD, code=code).status_code, 401)
+
+    def test_a_backup_code_works_once(self):
+        _, backup = self.enrol(Browser(), self.admin)
+        self.assertEqual(len(set(backup)), SF.BACKUP_CODES)
+        self.assertNotIn(backup[0], json.dumps(SecondFactor.objects.get().backup_digests))
+        self.assertEqual(Browser().login('boss', PASSWORD, code=backup[0].lower()).status_code, 200)
+        self.assertEqual(Browser().login('boss', PASSWORD, code=backup[0]).status_code, 401)
+
+    def test_replacing_or_resetting_the_code_ends_other_sessions_check(self):
+        first = Browser()
+        secret, _ = self.enrol(first, self.admin)
+        second = Browser()
+        self.assertEqual(second.login('boss', PASSWORD, code=app_code(secret)).status_code, 200)
+        second.refresh()
+        started = second.post('/api/v1/me/second-factor/', {'password': PASSWORD}).json()
+        self.assertEqual(second.post('/api/v1/me/second-factor/confirm/',
+                                     {'code': app_code(started['secret'])}).status_code, 200)
+        self.assertEqual(first.client.get('/api/v1/users/').status_code, 403)
+        self.assertEqual(second.client.get('/api/v1/users/').status_code, 200)
+        call_command('reset_second_factor', 'boss', stdout=io.StringIO())
+        self.assertEqual(second.client.get('/api/v1/users/').status_code, 401)
+        self.assertFalse(SecondFactor.objects.exists())
+
+    def test_wrong_codes_are_limited(self):
+        self.enrol(Browser(), self.admin)
+        browser = Browser()
+        for _ in range(attempts.LIMIT):
+            self.assertEqual(browser.login('boss', PASSWORD, code='000000').status_code, 401)
+        self.assertEqual(browser.login('boss', PASSWORD, code='000000').status_code, 429)
+
+
+class KnownBrowser(TestCase):
+    """SEC-011."""
+
+    @classmethod
+    def setUpTestData(cls):
+        get_user_model().objects.create_user('owner@uni.edu', 'owner@uni.edu', PASSWORD)
+
+    def test_somebody_guessing_cannot_lock_the_owner_out_of_a_known_browser(self):
+        owner = Browser()
+        self.assertEqual(owner.login('owner@uni.edu', PASSWORD, REMOTE_ADDR='198.51.100.1').status_code, 200)
+        self.assertTrue(owner.client.cookies[attempts.DEVICE_COOKIE]['httponly'])
+        owner.refresh()
+        owner.post('/api/v1/auth/logout/', {})
+        owner.refresh()
+        attacker = Browser()
+        for _ in range(attempts.LIMIT):
+            attacker.login('owner@uni.edu', 'wrong', REMOTE_ADDR='203.0.113.9')
+        self.assertEqual(Browser().login('owner@uni.edu', PASSWORD, REMOTE_ADDR='198.51.100.2').status_code, 429)
+        self.assertEqual(owner.login('OWNER@uni.edu', PASSWORD, REMOTE_ADDR='203.0.113.9').status_code, 200)
+
+    def test_a_known_browser_is_still_limited_and_the_mark_is_not_transferable(self):
+        get_user_model().objects.create_user('other@uni.edu', 'other@uni.edu', PASSWORD)
+        owner = Browser()
+        owner.login('owner@uni.edu', PASSWORD)
+        owner.refresh()
+        for _ in range(attempts.LIMIT):
+            self.assertEqual(owner.login('owner@uni.edu', 'wrong').status_code, 401)
+        self.assertEqual(owner.login('owner@uni.edu', PASSWORD).status_code, 429)
+        # The same cookie does nothing for another account, which shares the normal limits.
+        stranger = Browser()
+        for _ in range(attempts.LIMIT):
+            stranger.login('other@uni.edu', 'wrong', REMOTE_ADDR='203.0.113.10')
+        self.assertEqual(owner.login('other@uni.edu', PASSWORD, REMOTE_ADDR='203.0.113.11').status_code, 429)
+
+
+class Timing(SimpleTestCase):
+    """SEC-010 and SEC-013."""
+
+    def test_account_email_is_handed_over_after_the_caller_continues(self):
+        released, done = threading.Event(), threading.Event()
+
+        def slow(**message):
+            released.wait(5)
+            done.set()
+
+        with override_settings(BIO_BACKGROUND_DELIVERY=True), \
+                mock.patch.object(delivery, 'import_string', return_value=slow):
+            delivery.later('fixture.sender', email='a@uni.edu')
+            self.assertFalse(done.is_set())
+            released.set()
+            self.assertTrue(done.wait(5))
+
+    def test_readiness_is_probed_once_within_the_cache_time(self):
+        with override_settings(BIO_READY_CACHE_SECONDS=60), mock.patch.dict(views._ready, {'until': 0.0}), \
+                mock.patch.object(views, '_probe_ready', return_value=200) as probe:
+            for _ in range(5):
+                self.assertEqual(self.client.get('/api/v1/ready/').status_code, 200)
+        self.assertEqual(probe.call_count, 1)

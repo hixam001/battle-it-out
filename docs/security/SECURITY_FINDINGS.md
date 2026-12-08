@@ -15,19 +15,19 @@ code and then covered by a test.
 | SEC-007 | Medium | One captain can delay official rounds by uploading | FIXED — VERIFIED |
 | SEC-008 | Medium | Behind a proxy, rate limits lock everybody out together | FIXED — VERIFIED (real proxy unverified) |
 | SEC-009 | Low | Transport and browser protections not set for production | FIXED — VERIFIED in settings and build; deployment unverified |
-| SEC-010 | Low | Response time can reveal whether an account exists | FAIL — OPEN |
-| SEC-011 | Low | Rate limits can be used to block a known account | FAIL — OPEN (accepted trade-off needs owner) |
-| SEC-012 | Low | No second factor for staff; long sessions | FAIL — OPEN |
-| SEC-013 | Low | Unauthenticated readiness check does database work | FAIL — OPEN |
-| SEC-014 | Informational | Account deletion request does not ask for the password again | FAIL — OPEN |
-| SEC-015 | Low | Python dependencies are installed without hashes | FAIL — OPEN |
+| SEC-010 | Low | Response time can reveal whether an account exists | FIXED — VERIFIED (real provider unverified) |
+| SEC-011 | Low | Rate limits can be used to block a known account | FIXED — VERIFIED for browsers that have signed in before |
+| SEC-012 | Low | No second factor for staff; long sessions | FIXED — VERIFIED |
+| SEC-013 | Low | Unauthenticated readiness check does database work | FIXED — VERIFIED |
+| SEC-014 | Informational | Account deletion request does not ask for the password again | FIXED — VERIFIED |
+| SEC-015 | Low | Python dependencies are installed without hashes | FIXED — VERIFIED |
 | SEC-016 | Informational | Published advisories against pinned dependencies | FAIL — OPEN (not exploitable as used) |
-| SEC-017 | Informational | Fonts load from a third party | FAIL — OPEN |
-| SEC-018 | Informational | Roster import tells staff a team key exists elsewhere | FAIL — OPEN |
+| SEC-017 | Informational | Fonts load from a third party | FIXED — VERIFIED |
+| SEC-018 | Informational | Roster import tells staff a team key exists elsewhere | FIXED — VERIFIED |
 | SEC-019 | Informational | Bots can see host file paths | FAIL — OPEN |
 | SEC-020 | Critical | A losing bot can have the match awarded to itself | FIXED — VERIFIED |
 | SEC-021 | High | A losing bot can void a match instead of losing it | FIXED — VERIFIED |
-| SEC-022 | Medium | Two further ways for a losing bot to force a replay | FAIL — OPEN (one needs a rules decision; one is an approved default) |
+| SEC-022 | Medium | Two further ways for a losing bot to force a replay | FIXED — VERIFIED for the slow bot; the engine-crash case is kept by an earlier owner decision |
 
 SEC-020 and SEC-021 were found by the independent review of the first fixes, not by the first audit
 pass. The same review found that the first fixes for SEC-002 and SEC-003 could be bypassed, and that
@@ -239,57 +239,65 @@ the SEC-003 fix broke honest bots; their entries describe the corrected fixes.
 
 ---
 
-## Open findings
+## Open findings and later fixes
 
-### SEC-010 — Account existence by timing (Low; source)
-`recovery.py:95`, `accounts.py:89`, `:120`. With an email sender configured, mail is sent inside the
-request, so requests for existing accounts take longer. Messages are identical and requests are
-rate limited. Fix: queue mail and send it from a worker, once a provider is chosen (M-09). CWE-208.
+The audit left SEC-010 to SEC-019 and SEC-022 open. CN-230 closed most of them; each entry says
+what remains.
 
-### SEC-011 — Blocking a known account (Low; source)
-`attempts.py` (10 failures per account), `registration.py:652`-`:656` (the registration attempt table
-refuses everybody while full). Anyone who knows an address can block its sign-in for 15 minutes; a
-password reset clears it. This is the usual price of a per-account limit. CWE-645.
+### SEC-010 — Account existence by timing (Low; source) — fixed
+`recovery.py`, `accounts.py`. Reset and verification links were mailed inside the request, so
+requests for existing accounts took longer. Outside debug they are now handed over after the
+response (`delivery.later`). Remaining: a message still queued when the process stops is lost; no
+email provider has been tried. CWE-208.
 
-### SEC-012 — Staff accounts (Low; configuration)
-No second factor; Django's default two-week session. One phished administrator password controls the
-platform. Needs a product decision (M-08). CWE-308, CWE-613.
+### SEC-011 — Blocking a known account (Low; source) — fixed with a limit
+A browser that has signed in successfully now carries a signed mark and is limited on its own, so
+neither guesses against the account nor a shared network address lock it out. A full registration
+attempt list now forgets its oldest entries instead of refusing everybody. Remaining: a first
+sign-in from a new browser can still be blocked for 15 minutes by ten failures against the same
+account or from the same address. CWE-645.
 
-### SEC-013 — Readiness check cost (Low; source)
-`views.py:61` queries every store without authentication. Rate limit it at the proxy (M-05). CWE-400.
+### SEC-012 — Staff accounts (Low; configuration) — fixed
+Admin and Organizer accounts need an authenticator code (RFC 6238) outside debug, with ten one-time
+backup codes, and their sessions end after 12 hours. Remaining: the first set-up trusts the
+password, so set up every staff account before the event; secrets are stored unencrypted in the
+database; `BIO_WEB_STAFF_SECOND_FACTOR=0` turns the requirement off. CWE-308, CWE-613.
 
-### SEC-014 — Deletion request without re-authentication (Informational; source)
-`deletion.py:86`. A hijacked session can request deletion of a participant account. CWE-306.
+### SEC-013 — Readiness check cost (Low; source) — fixed
+Each process reuses one probe's answer for five seconds outside debug. A proxy limit is still
+worthwhile (M-05). CWE-400.
 
-### SEC-015 — Unhashed Python dependencies (Low; confirmed)
-`backend/webapp/requirements.lock.txt` and `backend/match_runner/setup_env.py` pin versions without
-hashes. The engine archive and Gradle distribution are checksum-verified. Add `--require-hashes`.
-CWE-494; A06/A08.
+### SEC-014 — Deletion request without re-authentication (Informational; source) — fixed
+The request now needs the password, rate limited. CWE-306.
 
-### SEC-016 — Dependency advisories (Informational; OSV query 2026-12-08, 72 pins)
+### SEC-015 — Unhashed Python dependencies (Low; confirmed) — fixed
+The web lock file and the engine's two dependencies are installed with SHA-256 checks. CWE-494.
+
+### SEC-016 — Dependency advisories (Informational; OSV query 2026-12-08, 72 pins) — open
 - RestrictedPython 8.1: GHSA-ffg3-p8fm-mjx2 (fixed 8.3), GHSA-hp3v-5vw7-fx9w (fixed 8.4). Pinned
   exactly by the engine package. It is not a security boundary here: bot code escapes it anyway and
   the operating-system sandbox contains it (D-01).
 - log4j 2.17.1 and sbt `io` 1.9.1: five moderate and one low advisory. Present in the Gradle cache as
   build tooling; the engine's runtime classpath is only the engine jar and `scala-library`.
-- `npm audit`: no vulnerabilities in 80 packages.
+- `npm audit`: no vulnerabilities.
 - The contents of the engine jar, the JDK and operating-system packages were not scanned.
 
-### SEC-017 — Third-party fonts (Informational)
-`frontend/src/style.css:1`. Google receives visitor IP addresses (D-02).
+### SEC-017 — Third-party fonts (Informational) — fixed
+The three font families are served by the site itself, and the build's content security policy no
+longer allows Google's hosts.
 
-### SEC-018 — Team key disclosure to staff (Informational; source)
-Roster import reports that a team key is already used, even by a tournament the importing organizer
-is not assigned to. Team keys are not secrets.
+### SEC-018 — Team key disclosure to staff (Informational; source) — fixed
+The refusal now says the key is not available, without saying why.
 
-### SEC-019 — Host paths visible to bots (Informational; reproduced)
+### SEC-019 — Host paths visible to bots (Informational; reproduced) — open
 `/proc/1/cmdline` and mount information show repository and bot-folder paths. No secrets. CWE-200.
 
-### SEC-022 — Remaining ways to force a replay (Medium; source)
-`launcher.py:323`, `docs/SECURITY_REVIEW.md` SR-07. (a) A bot may stay just under the per-turn limit
-on every unit until the 30-minute match timeout, which charges nobody. This needs a total
-thinking-time budget per team, which is a competition rule for the owner (D-05). (b) A badly typed
-engine call crashes the engine server; if the other runner disconnects first, nobody is charged.
-This is the default the owner already keeps (CN-153 D1, approved in CN-154): an engine exception
-never selects a loser. Both give a losing bot a retry, limited by the retry cap and an Admin
-incident, and never give it the win. CWE-400, CWE-755.
+### SEC-022 — Remaining ways to force a replay (Medium; source) — one fixed
+`launcher.py`, `docs/SECURITY_REVIEW.md` SR-07.
+(a) Fixed: a bot could stay just under the per-turn limit until the 30-minute match timeout, which
+charges nobody. The router now adds up each team's answering time, and a team that passes
+`team_thinking_seconds` (interim 600) forfeits.
+(b) Kept: a badly typed engine call crashes the engine server; if the other runner disconnects
+first, nobody is charged. This is the default the owner already keeps (CN-153 D1, approved in
+CN-154): an engine exception never selects a loser. It gives a losing bot a retry, limited by the
+retry cap and an Admin incident, and never gives it the win. CWE-400, CWE-755.

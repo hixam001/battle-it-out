@@ -43,13 +43,13 @@ penetration test.
 |---|---|---|
 | Secrets in tree and history | PASS — VERIFIED | filename and token-pattern search; matches are test fixtures, a documented example and a salt |
 | Database security | BLOCKED | queries reviewed. Role privileges, network exposure and TLS need a target database (M-06) |
-| Authentication and sessions | FAIL — OPEN | registration, verification, reset, change and cookie flags pass tests; SEC-010, 011, 012 open |
+| Authentication and sessions | FIXED — VERIFIED | registration, verification, reset, change and cookie flags pass tests; SEC-010, 011, 012, 014 fixed (CN-230) |
 | Authorization | PASS — VERIFIED | as controls 3 and 4 |
-| Rate limiting and abuse | FIXED — VERIFIED | SEC-005, 007, 008; SEC-013 open at Low |
+| Rate limiting and abuse | FIXED — VERIFIED | SEC-005, 007, 008, 011, 013 |
 | Input validation | PASS — VERIFIED | strict JSON, field allow-lists and NUL rejection; existing text-input tests pass |
 | File uploads | FIXED — VERIFIED | name, size, ZIP member and expansion limits reviewed; SEC-006 |
 | Untrusted code execution | FIXED — VERIFIED | SEC-001, 002, 003; target-host behaviour unverified (M-03, M-04) |
-| Match result integrity | FAIL — OPEN | SEC-020, 021 fixed and verified; SEC-022 open (owner decision D-05) |
+| Match result integrity | FIXED — VERIFIED | SEC-020, 021 and the slow-bot part of 022; the engine-crash default stays (CN-154) |
 | API exposure and errors | PASS — VERIFIED | fixed error bodies, request IDs, `private, no-store`; route sweep |
 | CSRF, CORS, XSS, redirects | PASS — VERIFIED | CSRF enforced, no CORS headers, no HTML sinks or open redirect found |
 | SSRF | NOT APPLICABLE | no server request to a user-supplied address |
@@ -59,10 +59,10 @@ penetration test.
 | Mobile | NOT APPLICABLE | no mobile application |
 | Deployment and headers | BLOCKED | settings fixed (SEC-009); no host, proxy or certificate exists (M-05) |
 | CI/CD | PASS — VERIFIED | actions pinned to commits, `contents: read`, disposable fixtures. Branch protection not visible (M-12) |
-| Dependencies | FAIL — OPEN | SEC-015, SEC-016 |
+| Dependencies | FAIL — OPEN | SEC-015 fixed; SEC-016 open |
 | Logging and monitoring | BLOCKED | redaction and role views tested; alerting needs a target (M-10) |
 | Backups and recovery | BLOCKED | verification and expiry scripts reviewed; destination, encryption and restore drill open (M-06) |
-| Privacy | FAIL — OPEN | deletion and retention exist; SEC-017, SEC-018 |
+| Privacy | FIXED — VERIFIED | deletion and retention exist; SEC-017, SEC-018 fixed |
 
 ## Resuming this audit
 

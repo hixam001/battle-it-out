@@ -713,3 +713,9 @@ not public object URLs. They carry board state only, are replaced atomically,
 and are unavailable after archive; maintenance removes archived board files.
 Full deletion/retention across legacy and new SQL stores remains open, with
 append-only audit preserved.
+
+## Staff authenticator (CN-230)
+
+| Model | Holds |
+|---|---|
+| `SecondFactor` | A staff account's authenticator secret, the secret waiting for its first code, the last time step used and digests of the backup codes (CN-230) |

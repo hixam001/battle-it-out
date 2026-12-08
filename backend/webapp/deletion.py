@@ -11,6 +11,7 @@ from datetime import timedelta
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.utils import timezone
+from django.views.decorators.debug import sensitive_variables
 from rest_framework.decorators import api_view, parser_classes
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
@@ -19,6 +20,7 @@ from backend.registration import registration as G
 from backend.tournaments import tournaments as T
 from .accounts import TOKEN_MAX_AGE
 from .json_input import SafeJSONParser
+from . import attempts
 from . import domain as D
 from .models import AccountDeletion, AccountVerification, AuditEvent, Identity, Receipt
 from .views import body_fields, private
@@ -81,14 +83,37 @@ def view_of(record):
             'teams_left_without_captain': waiting['no_successor']}
 
 
+@sensitive_variables()
+def _check_deletion_request(request):
+    """Asking for deletion needs the password again: a borrowed or stolen session is not enough (SEC-014)."""
+    fields = ('confirm', 'password')
+    body = body_fields(request, fields, fields)
+    password = body['password']
+    if body['confirm'] is not True:
+        raise ValidationError('Confirm the deletion request.')
+    if not isinstance(password, str) or not 0 < len(password) <= 256:
+        raise ValidationError('Enter your password.')
+    keys = attempts.keys(request, request.user.get_username())
+    with transaction.atomic():
+        attempts.lock(keys)
+        if attempts.limited(keys):
+            return private({'error': {'message': 'Too many attempts. Try again later.'}}, 429)
+        if not get_user_model().objects.get(pk=request.user.pk).check_password(password):
+            attempts.failed(keys)
+            return private({'error': {'message': 'The password is not right.'}}, 400)
+    return None
+
+
 @api_view(['GET', 'POST', 'DELETE'])
 @parser_classes([SafeJSONParser])
 def request_view(request):
     require_participant(request.user)
     if request.method == 'GET':
         return private(view_of(AccountDeletion.objects.filter(user=request.user, status__in=UNFINISHED).first()))
-    if request.method == 'POST' and body_fields(request, ('confirm',), ('confirm',))['confirm'] is not True:
-        raise ValidationError('Confirm the deletion request.')
+    if request.method == 'POST':
+        refused = _check_deletion_request(request)
+        if refused:
+            return refused
     with transaction.atomic():
         user = get_user_model().objects.select_for_update().get(pk=request.user.pk)
         require_participant(user)

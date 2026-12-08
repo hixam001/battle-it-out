@@ -54,6 +54,7 @@ class Limits:
     open_files: int               # RLIMIT_NOFILE
     output_bytes: int             # RLIMIT_FSIZE: largest file/log the runner may write
     max_tasks: int                # RLIMIT_NPROC (processes + threads), only inside the sandbox's user namespace
+    team_thinking_seconds: float  # one team's total answering time in a match, measured by the router
 
     @staticmethod
     def from_dict(d: dict) -> "Limits":

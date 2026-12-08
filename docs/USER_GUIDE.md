@@ -12,11 +12,15 @@ their official email. Organizers use the account provided to them. The
 dashboard opens after you sign in.
 
 New participants select **Register with an invitation** and enter the
-tournament ID, official email, invitation code and a new password. Then open the
-verification link and enter the same password. A link lasts 48 hours. Use
-**Request a new verification link** on the registration receipt or verification
-page if you need another one. Until email delivery is configured, your Organizer
-delivers the link. Ask your Organizer for a roster correction.
+tournament ID, official email, invitation code and a new password. Your
+Organizer sends you the code and the tournament ID. When you see **You're in.**,
+sign in. Do not share your code: it registers your address. Ask your Organizer
+for a roster correction.
+
+If your event also asks for email verification, the receipt says **One step
+left.** or **Check your email.** Open the verification link and enter the same
+password. A link lasts 48 hours. Use **Request a new verification link** if you
+need another one.
 
 If you forget your password, select **Forgot your password?** on the sign-in
 page and enter your official email. The reset link works once and lasts one

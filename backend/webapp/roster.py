@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Current staff scope for the existing official roster operations."""
 import io
+import json
 import logging
 from datetime import UTC, datetime
 
@@ -14,6 +15,7 @@ from rest_framework.exceptions import (
 from rest_framework.parsers import BaseParser, JSONParser, MultiPartParser
 
 from backend.registration import registration as G
+from backend.registration import spreadsheet as S
 from backend.submission_registry import registry as R
 from backend.tournaments import tournaments as T
 from .json_input import SafeJSONParser
@@ -107,6 +109,94 @@ def import_roster(request, tid):
         return G.import_roster(reg, who, tid, rows, source_filename=filename, idempotency_key=key)
 
     return _apply(request, tid, action, write=True)
+
+
+def _spreadsheet_request(request):
+    """The uploaded file's rows, the column choice (or a guess) and what to do with them."""
+    data = request.data
+    allowed = {'file', 'mapping', 'apply', 'replace_codes'}
+    if (request.content_type.partition(';')[0].strip().lower() != 'multipart/form-data' or set(data) - allowed
+            or any(len(data.getlist(key)) != 1 for key in data) or 'file' not in request.FILES
+            or any(data.get(key, 'false') not in ('true', 'false') for key in ('apply', 'replace_codes'))):
+        raise ValidationError('Upload one .xlsx or .csv file.')
+    upload = request.FILES['file']
+    raw = upload.read(S.MAX_BYTES + 1)
+    if len(raw) > S.MAX_BYTES:
+        raise RosterTooLarge()
+    table = S.read_table(upload.name, raw)
+    if 'mapping' in data:
+        try:
+            mapping = json.loads(data['mapping'])
+        except (ValueError, RecursionError) as exc:
+            raise ValidationError('The column choice is not valid.') from exc
+    else:
+        mapping = S.suggest_mapping(table[0][1])
+    return table, mapping, data.get('apply') == 'true', data.get('replace_codes') == 'true'
+
+
+def _codes_for(reg, who, tid, plan, replace_codes):
+    """Issue the codes of the sheet's people and describe each one for the invitation sheet."""
+    people = {m['email']: (team['team_name'], m['name']) for team in plan['teams'] for m in team['members']}
+    entries = {e['id']: e for e in G.list_roster(reg, who, tid) if e['email'] in people}
+    waiting = [eid for eid, e in entries.items() if e['status'] == G.UNREGISTERED]
+    result = {'codes': [], 'registered': len(entries) - len(waiting), 'already_had_code': 0,
+              'codes_unavailable': None}
+    if not waiting:
+        return result
+    try:
+        outcome = G.issue_codes(reg, who, tid, waiting)
+        issued = outcome['issued']
+        had = [item['entry_id'] for item in outcome['skipped']]
+        if replace_codes and had:
+            replaced = G.reissue_codes(reg, who, tid, had, 'Invitation sheet made again', confirm=True)
+            issued += replaced
+            had = [eid for eid in had if eid not in {item['entry_id'] for item in replaced}]
+    except G.Conflict as exc:
+        result['codes_unavailable'] = str(exc)
+        return result
+    result['already_had_code'] = len(had)
+    for item in issued:
+        email = entries[item['entry_id']]['email']
+        team_name, name = people[email]
+        result['codes'].append({'entry_id': item['entry_id'], 'code_id': item['code_id'], 'code': item['code'],
+                                'email': email, 'name': name, 'team_name': team_name})
+    return result
+
+
+@api_view(['POST'])
+@parser_classes([MultiPartParser])
+def import_spreadsheet(request, tid):
+    """Preview a form response sheet, or (with `apply`) add its people and return their invitation codes."""
+    def action(reg, who):
+        table, mapping, apply, replace_codes = _spreadsheet_request(request)
+        columns = table[0][1]
+        if not apply and (mapping.get('team') is None or not mapping.get('members')):
+            return {'columns': columns, 'mapping': mapping, 'applied': False, 'teams': [], 'new_participants': 0,
+                    'problems': [], 'notes': [], 'not_in_sheet': 0}
+        plan = S.plan(table, mapping, G.list_roster(reg, who, tid), tid)
+        summary = {'columns': columns, 'mapping': mapping, 'applied': apply, 'teams': plan['teams'],
+                   'new_participants': len(plan['rows']), 'problems': plan['problems'], 'notes': plan['notes'],
+                   'not_in_sheet': plan['not_in_sheet']}
+        if not apply:
+            return summary
+        key = request.headers.get('Idempotency-Key', '')
+        if not R.KEY_RE.fullmatch(key):
+            raise ValidationError('A safe Idempotency-Key of 1–128 characters is required.')
+        if replace_codes and who.role != 'admin':
+            raise PermissionDenied('Only an Admin can replace codes.')
+        added = {'created': 0, 'rejected': []}
+        if plan['rows']:
+            outcome = G.import_roster(reg, who, tid, plan['rows'], source_filename='form-responses',
+                                      idempotency_key=key)
+            added = {'created': outcome['created'],
+                     'rejected': [{'email': plan['rows'][item['row'] - 1]['email'], 'reason': item['reason']}
+                                  for item in outcome['rejected']]}
+        return {**summary, **added, **_codes_for(reg, who, tid, plan, replace_codes)}
+
+    response = _apply(request, tid, action, write=True)
+    if response.status_code == 200 and response.data.get('codes'):
+        deliver_codes(tid, [(item, item['entry_id']) for item in response.data['codes']])
+    return response
 
 
 @api_view(['PATCH'])

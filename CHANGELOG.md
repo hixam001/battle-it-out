@@ -6,6 +6,10 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- **Registration form import (BIO-501, CN-231):** staff upload the Google Form
+  response sheet and download one invitation code per person. The code now
+  proves the email, so participants register in one step.
+
 - **Why each game was decided (BIO-306, CN-176):** the match screen shows
   whether a game ended on more points, more robots alive, more cheese, all
   rat kings destroyed, a resignation or the engine's coin flip.

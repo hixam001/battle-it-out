@@ -323,7 +323,7 @@ def _problem(entries: dict, e: dict, elsewhere: set) -> str | None:
         if o["team_key"] == e["team_key"]:
             team.append(o)
     if e["team_key"] in elsewhere:
-        return "this team key belongs to another tournament"
+        return "this team key is not available; choose another"
     if any(o["team_name"] != e["team_name"] for o in team):
         return "the team name differs from the other members of the team"
     if any(o["member_number"] == e["member_number"] for o in team):
@@ -621,6 +621,35 @@ def replace_code(reg: Registration, actor: R.Actor | None, tournament_id: str, c
         return {"code_id": c["id"], "replaces": old["id"], "code": secret}
 
 
+def reissue_codes(reg: Registration, actor: R.Actor | None, tournament_id: str, entry_ids: list, reason: str, *,
+                  confirm: bool = False, now: Callable[[], float] = time.time) -> list[dict]:
+    """Admin only: replace the codes of everyone in `entry_ids` who has one and has not registered, for a lost
+    invitation sheet (CN-231). The old codes stop working. Returns `[{"entry_id", "code_id", "code"}]`."""
+    rec = _staff(reg, actor, tournament_id, admin_only=True)
+    reason = _text("reason", reason, MAX_REASON)
+    if confirm is not True:
+        raise Invalid("replacing codes needs confirm=true")
+    t = now()
+    _editable(rec, t, published_only=True)
+    out = []
+    with reg.store.transaction() as state:
+        b = _bucket(state, rec["id"])
+        for eid in dict.fromkeys(entry_ids):
+            e = b["entries"].get(eid)
+            if e is None or e["status"] != UNREGISTERED or e["code_id"] is None:
+                continue
+            old = b["codes"][e["code_id"]]
+            if old["status"] == ISSUED:
+                old.update({"status": REVOKED, "revoked_at": _iso(t), "revoked_by": actor.user_id, "reason": reason})
+            c, secret = _issue(b, e, actor.user_id, t, replaces=old["id"])
+            old["replaced_by"] = c["id"]
+            out.append({"entry_id": eid, "code_id": c["id"], "code": secret})
+        if out:
+            _audit(state, t, actor.user_id, "codes_reissue", rec["id"], count=len(out), reason=reason,
+                   codes=[item["code_id"] for item in out])
+    return out
+
+
 def _code_view(c: dict, rec: dict, t: float) -> dict:
     # An unused code is `expired` once registration closed; a later extension makes it live again because the
     # state is computed from the deadline, never stored (SRD-041).
@@ -653,14 +682,14 @@ def _blocked(state: dict, email_key: str, source: str, t: float) -> float | None
         waits.append(min(mine) + ATTEMPT_WINDOW - t)
     if len(theirs) >= MAX_FAILS_PER_SOURCE:
         waits.append(min(theirs) + ATTEMPT_WINDOW - t)
-    if len(state["attempts"]) >= MAX_ATTEMPT_RECORDS:      # fail closed, for at most one window
-        waits.append(min(a["at"] for a in state["attempts"]) + ATTEMPT_WINDOW - t)
     return max(waits) if waits else None
 
 
 def _failed(state: dict, email_key: str, source: str, t: float) -> None:
-    if len(state["attempts"]) < MAX_ATTEMPT_RECORDS:
-        state["attempts"].append({"at": t, "email": email_key, "source": source})
+    # A full list forgets its oldest failures. Refusing everybody instead would let a flood close registration
+    # for all (SEC-011); the codes are 100-bit random, so the limiter is not what protects them.
+    state["attempts"].append({"at": t, "email": email_key, "source": source})
+    del state["attempts"][:-MAX_ATTEMPT_RECORDS]
 
 
 def _user(value) -> str:

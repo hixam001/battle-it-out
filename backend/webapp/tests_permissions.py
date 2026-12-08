@@ -35,6 +35,7 @@ TEAM = 'team'              # one team's members and tournament staff
 RECIPIENT = 'recipient'    # a linked participant's own inbox
 ORGANIZER = 'organizer'    # accounts with the Organizer role
 PARTICIPANT = 'participant'  # participant accounts, about themselves
+STAFF_ACCOUNT = 'staff-account'  # Admin or Organizer accounts, about themselves
 
 CONFIRM = {'confirm': True, 'reason': 'Matrix fixture'}
 ACCESS = {**CONFIRM, 'expected_version': 1}
@@ -57,6 +58,8 @@ ROUTES = {
     'api/v1/auth/password-reset/confirm/': (PUBLIC, {'POST': {'token': 'x', 'password': PASSWORD}}),
     'api/v1/me/': (SESSION, {'GET': None}),
     'api/v1/me/password/': (SESSION, {'POST': {'current_password': 'wrong', 'new_password': PASSWORD}}),
+    'api/v1/me/second-factor/': (SESSION, {'GET': None}),
+    'api/v1/me/second-factor/confirm/': (STAFF_ACCOUNT, {'POST': {'code': '000000'}}),
     'api/v1/roles/': (ADMIN, {'GET': None}),
     'api/v1/users/': (ADMIN, {'GET': None}),
     'api/v1/users/<str:user_id>/': (ADMIN, {'GET': None}),
@@ -110,6 +113,7 @@ ROUTES = {
     T + 'roster/import/': (STAFF, {'POST': {'rows': [{
         'email': 'matrix@uni.edu', 'team_key': 'matrix', 'team_name': 'Matrix', 'member_number': 1,
         'role': 'captain'}]}}),
+    T + 'roster/spreadsheet/': (STAFF, {'POST': 'sheet'}),
     T + 'roster/report/': (STAFF, {'GET': None}),
     T + 'roster/<str:entry_id>/': (STAFF, {'PATCH': {**VERSION, 'member_number': 9}}),
     T + 'invitation-codes/': (STAFF, {'GET': None, 'POST': {'roster_entry_ids': ['matrix']}}),
@@ -127,6 +131,7 @@ ROUTES = {
 }
 # Methods that need a wider role than the route's other methods.
 METHOD_ACCESS = {
+    ('api/v1/me/second-factor/', 'POST'): STAFF_ACCOUNT,
     (T, 'PATCH'): STAFF,
     (T, 'DELETE'): TOURNAMENT_ADMIN,
     (T + 'organizer-assignments/', 'POST'): TOURNAMENT_ADMIN,
@@ -134,6 +139,7 @@ METHOD_ACCESS = {
     (T + 'teams/<str:team>/', 'DELETE'): STAFF,
 }
 EXTRA_METHODS = {
+    'api/v1/me/second-factor/': {'POST': {'password': 'wrong'}},
     T: {'PATCH': {**VERSION, 'description': 'Matrix'}, 'DELETE': CONFIRM},
     T + 'organizer-assignments/': {'POST': {**ACCESS, 'organizer_user_id': '{organizer}'}},
     T + 'teams/<str:team>/': {'DELETE': CONFIRM},
@@ -222,6 +228,9 @@ class RouteFixture(TestCase):
         if body == 'upload':
             upload = SimpleUploadedFile('bot.py', fixtures.BOT)
             return browser.post(path, {'file': upload}, **headers)
+        if body == 'sheet':
+            upload = SimpleUploadedFile('form.csv', b'Team name,Captain email\nMatrix,matrix@uni.edu\n')
+            return browser.post(path, {'file': upload, 'apply': 'true'}, **headers)
         text = json.dumps(body if body is not None else {})
         text = text.replace('{series}', self.series).replace('{organizer}', str(self.foreign.pk))
         return browser.generic(method, path, text, content_type='application/json', **headers)
@@ -319,7 +328,7 @@ class PermissionMatrix(RouteFixture):
         self.assertEqual(response.status_code, 403, detail(response))
 
     def test_assigned_organizers_are_refused_admin_operations_and_personal_inboxes(self):
-        self.refused(self.org, {PUBLIC, SESSION, MEMBER, STAFF, TEAM, ORGANIZER}, label='organizer')
+        self.refused(self.org, {PUBLIC, SESSION, MEMBER, STAFF, TEAM, ORGANIZER, STAFF_ACCOUNT}, label='organizer')
 
     def test_another_team_cannot_read_or_change_a_teams_private_records(self):
         session = self.browser(self.b)

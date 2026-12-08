@@ -24,7 +24,8 @@ def main():
     from backend.registration import registration
     from backend.submission_registry import registry
     from backend.tournaments import tournaments
-    from backend.webapp.models import Identity, OrganizerAssignment
+    from backend.webapp import accounts
+    from backend.webapp.models import AccountVerification, Identity, OrganizerAssignment
     from backend.webapp.tests import ADM, BOT, FeatureAPI, verdict
     from backend.work_queue import jobs
 
@@ -171,6 +172,21 @@ def main():
                 {'email': 'pending-recovery@uni.edu', 'team_key': 'pending-recovery-team',
                  'team_name': 'Pending Recovery Fixture', 'member_number': 1, 'role': 'captain'},
             ])
+            # Unfinished sign-ups, as the optional email verification step leaves them.
+            fixture.make_cup('verify-pending-fixture', fixture.now + 3600, fixture.now + 7200)
+            registration.import_roster(fixture.rt.registration, ADM, 'verify-pending-fixture', [
+                {'email': 'verify-pending@uni.edu', 'team_key': 'verify-pending-team',
+                 'team_name': 'Verify Pending Fixture', 'member_number': 1, 'role': 'captain'},
+            ])
+            for tid in ('pending-recovery-fixture', 'verify-pending-fixture'):
+                entry = registration.list_roster(fixture.rt.registration, ADM, tid)[0]
+                code = registration.issue_codes(fixture.rt.registration, ADM, tid)['issued'][0]['code']
+                user_id = accounts.roster_user_id(entry['email'])
+                registration.claim(fixture.rt.registration, tid, entry['email'], code, user_id)
+                account = get_user_model().objects.create_user(
+                    entry['email'], email=entry['email'], password='pending-fixture-passphrase', is_active=False)
+                Identity.objects.create(user=account, role='participant', roster_user_id=user_id)
+                AccountVerification.objects.create(user=account)
             fixture.make_cup('issue-fixture', fixture.now + 3600, fixture.now + 7200)
             OrganizerAssignment.objects.create(user=FeatureAPI.org, tournament_id='issue-fixture')
             registration.import_roster(fixture.rt.registration, ADM, 'issue-fixture', [
@@ -208,6 +224,8 @@ def main():
             get_user_model().objects.create_user('password-fixture', password='test-fixture-passphrase')
             relief = get_user_model().objects.create_user('relief-organizer', password='test-fixture-passphrase')
             Identity.objects.create(user=relief, role='organizer')
+            coded = get_user_model().objects.create_user('authenticator-fixture', password='test-fixture-passphrase')
+            Identity.objects.create(user=coded, role='organizer')
             fixture.make_cup('zz-team-archive', fixture.now - 3600, fixture.now - 1800)
             fixture.register('zz-team-archive', [('a', 'retiring-team')])
             with fixture.rt.tournaments.store.transaction() as data:

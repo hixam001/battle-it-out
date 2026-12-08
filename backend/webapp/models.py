@@ -20,6 +20,16 @@ class Identity(models.Model):
     role = models.CharField(max_length=16, choices=[('participant', 'Participant'), ('organizer', 'Organizer')])
     roster_user_id = models.CharField(max_length=128, unique=True, null=True, blank=True)
 
+class SecondFactor(models.Model):
+    """A staff account's authenticator secret (CN-230). `pending_secret` waits for its first code."""
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, primary_key=True)
+    secret = models.CharField(max_length=64, blank=True)
+    pending_secret = models.CharField(max_length=64, blank=True)
+    confirmed_at = models.DateTimeField(null=True)
+    last_step = models.BigIntegerField(default=0)
+    backup_digests = models.JSONField(default=list)
+
+
 class OrganizerAssignment(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     tournament_id = models.CharField(max_length=128, db_index=True)

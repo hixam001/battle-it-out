@@ -106,14 +106,56 @@ and audited source downloads.
 - After a participant registers, their email, team, member number, and role are locked. A correction after registration is not allowed through the normal roster tool; any exception policy is `[DECIDE]`.
 - Code granularity (per participant, recommended, or per team) is `[DECIDE]`.
 
-Participants register themselves with their official email and code (CN-141). A
-claimed code locks the roster entry while the email is unverified. No email
-provider is configured yet, so an operator prints a verification link with the
-`verification_link` command in the [web README](../backend/webapp/README.md)
-and delivers it to the official address only. A participant who lost the
-password, including for a claim still awaiting verification, resets it from the
-sign-in page; without a reset sender an operator prints that link with
-`password_reset_link` (CN-172).
+### Importing the registration form (CN-231)
+
+**Make the form.** One response per team, filled in by the captain, with these
+questions: `Team name`, `Captain name`, `Captain email`, `Member 2 name`,
+`Member 2 email`, and so on up to your team size. Mark the member questions
+optional if teams may be smaller. Similar wording is recognised, and you can
+choose any column yourself at upload.
+
+**When responses are in:**
+
+1. Check that the tournament is approved, registration is open and the
+   registration deadline is in the future. Codes cannot be created otherwise.
+2. In Google Forms open **Responses**, link or open the response sheet, and use
+   **File → Download** as `.xlsx` or `.csv`.
+3. Open the tournament's **Manage roster** page and choose the file under
+   **Import the registration form**.
+4. Check the columns, the counts and **Responses left out**. Each left-out line
+   gives its row number in your sheet. Fix the sheet and choose it again.
+5. Select **Add people and create codes**. `invitations-<tournament>.csv`
+   downloads with `name`, `email`, `team`, `invitation_code`, `tournament_id`
+   and `register_link`.
+6. Send each person their own row, for example with a mail-merge tool. Check
+   that `register_link` shows the address participants use, not a local one.
+   Then delete the file.
+
+Codes are shown only once. Keep the page open until you have the file.
+
+- **Late responses:** download the sheet again and upload it. Only new people
+  are added and only they appear in the new file.
+- **Lost file:** an Admin uploads the sheet again with **Also make new codes for
+  people who already have one and have not registered** selected. The earlier
+  codes of those people stop working.
+- The import never changes or removes someone already on the roster. Correct
+  those rows on the same page.
+- A code is enough to register its address, so anyone who can read the file can
+  do that. Do not post it or share it with participants. If somebody else
+  registered an address, send its owner a password reset link: setting a new
+  password ends every session on the account.
+- Participants on one campus network share a public address. Failed
+  registrations are limited to 40 and email link requests to 10 per address in
+  15 minutes (interim), so ask people to copy codes instead of retyping them.
+
+Participants register themselves with their official email and code (CN-141).
+The code proves the address, so the account works as soon as they register
+(CN-231). With `BIO_WEB_EMAIL_VERIFICATION=1` they also open a verification
+link, which needs a sender or the `verification_link` command in the
+[web README](../backend/webapp/README.md). A participant who lost the password
+resets it from the sign-in page; without a reset sender an operator prints that
+link with `password_reset_link` (CN-172) and delivers it to the official address
+only.
 
 If an operator configures an invitation sender, the issuance receipt shows
 whether each code was handed to it. Share any code marked **Not sent**
@@ -236,3 +278,12 @@ Highest impact first: Python patch version and OS matrix (DEC-03, tested: 3.15.2
 ## 10. Quick reference: Admin screens (planned)
 
 `/admin` global status and incidents · `/admin/approvals` approval queue · `/admin/tournaments/{id}` deadline extensions and locked-setting overrides · `/admin/invitations` revoke and replace invitation codes · `/admin/audit` global audit log. Team restore, permanent deletion, and user/role assignment appear in the navigation map but have no route in the inventory yet.
+
+## Signing in with an authenticator app
+
+Admin and Organizer accounts need a code from an authenticator app such as Google
+Authenticator. At your first sign-in the site asks you to set it up: enter your
+password, type the shown key into the app, then enter the six-digit code. Save the
+ten backup codes somewhere safe; each works once if you lose your phone. You can
+replace the authenticator under account settings. With no phone and no codes, ask
+the operator to reset it.

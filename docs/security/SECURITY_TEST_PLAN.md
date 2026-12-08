@@ -17,6 +17,11 @@ All tests run locally with dummy accounts and fixtures. Nothing here probes a de
 | SEC-007 | `tests_security.CostlyActions` | PostgreSQL |
 | SEC-008 | `tests_security.ForwardedAddress` | — |
 | SEC-009 | `tests_security.ProductionSettings` | — |
+| SEC-010, 013 | `tests_security.Timing` | — |
+| SEC-011 | `tests_security.KnownBrowser`; `test_registration` flood test | PostgreSQL for the first |
+| SEC-012 | `tests_security.AuthenticatorCodes`; browser test "an Organizer sets up an authenticator" | PostgreSQL, browser |
+| SEC-014 | `tests_account_deletion` refused-request test | PostgreSQL |
+| SEC-022 | `test_security_audit.HostileMatches`: a slow bot loses on thinking time | engine, bubblewrap |
 | SEC-020 | `test_security_audit.EngineLines`, `AfterTheGame`; `HostileMatches`: a losing bot prints a forged engine error in a real match | engine for the match |
 | SEC-021 | `test_security_audit.HostileMatches`: a losing bot exits with the guard status, or prints a record blaming nobody | engine, bubblewrap |
 | Authentication on every route | `tests_security.AnonymousAccess`: every route not on an explicit public list refuses all methods | PostgreSQL |
@@ -39,10 +44,6 @@ BIO_WEB_HOSTS=bio.example.test backend/.venvs/web/bin/python backend/webapp/mana
 # Frontend and dependencies
 npm run build --prefix frontend && npm audit --prefix frontend
 ```
-
-## Not covered by a test
-
-SEC-022 is open and has no regression test.
 
 ## Manual checks on the target host (not run)
 
