@@ -230,7 +230,7 @@ test("the role change form passes the automated checks", async ({ page }) => {
 const ROUTES: Record<string, string[]> = {
   "captain-a": [
     "/dashboard", "/notifications", "/account/settings", "/#console", "/#analytics", "/#disputes", "/bracket",
-    "/participant/team", "/participant/submissions", "/matches/{match}", "/matches/{match}/replay",
+    "/participant/team", "/participant/submissions", "/participant/tournaments/cup", "/matches/{match}", "/matches/{match}/replay",
     "/matches/{match}/logs",
   ],
   organizer: [

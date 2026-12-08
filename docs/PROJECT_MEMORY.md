@@ -22,6 +22,8 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-703 / CN-228 adds the tournament overview address. Watch the keyboard
+  walk: it failed once on Admin account settings at 390px and did not recur.
 - BIO-805 / CN-227 removes settled decisions from the open backlog.
 - BIO-802 / CN-226 records local single-host match throughput. Coverage is 57
   DONE, 34 PARTIAL and 0 TODO.

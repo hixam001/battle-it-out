@@ -2865,3 +2865,15 @@ list behind CN-154.
 - The coverage file's derived backlog still listed house bots, a replay player
   and upload endpoints as unbuilt. It is replaced by the current open items.
 - Documentation only. No requirement status, code or decision changed.
+
+## CN-228 (2026-12-08): A tournament overview has its own address
+
+- **BIO-703 / BIO-REQ-17:** the app flow lists `/participant/tournaments/{id}`,
+  but the console had no such route. The dashboard showed the overview only for
+  whichever tournament was selected.
+- The address now shows that tournament's status, deadlines and notices, or
+  says it is unavailable. Choosing another tournament returns to the dashboard.
+- The build and the 65 browser tests passed in two full runs. One earlier run
+  failed once in the keyboard walk of the Admin account settings page at phone
+  width, a page this change does not touch. Repeating that walk and delaying
+  the tournament list did not reproduce it.
