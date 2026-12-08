@@ -22,6 +22,8 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
+- BIO-405 / CN-215 adds `expire_pending_accounts` for sign-ups nothing can
+  verify any more. It is operator-run; the rule awaits owner review.
 - BIO-306 / CN-214 renews the 120 s match lease while a game runs (ceiling
   2400 s), so a replacement worker takes over about two minutes after a
   crash. The native rehearsal recovered in 146 s with no edited deadline.
@@ -822,7 +824,8 @@ provisioning. Target runtime deployment remains BIO-804 work.
    Independent review remains. CN-141 adds public roster registration and token
    verification with an optional sender hook, CN-172 password reset and
    CN-184 verification-link resend;
-   provider delivery and abandoned-account cleanup remain. CN-051 adds a PostgreSQL readiness probe with
+   provider delivery remains. CN-215 adds an operator command for abandoned
+   sign-ups; its schedule and the owner's review of its rule remain. CN-051 adds a PostgreSQL readiness probe with
    verified unavailable/recovery behavior. Worker and deployment monitoring
    remain open. CN-086 verifies model table visibility on the configured
    connection. CN-094 verifies the active append-only history guards on

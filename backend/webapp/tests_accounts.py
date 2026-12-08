@@ -2,13 +2,14 @@
 """Public registration and email verification against real PostgreSQL and the official roster."""
 import io
 import json
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.core import signing
 from django.core.management import CommandError, call_command
 from django.test import Client, TestCase, override_settings
+from django.utils import timezone
 
 from backend.registration import registration as G
 from backend.tournaments import tournaments as T
@@ -396,3 +397,79 @@ class RegistrationAPI(RegistrationHelpers):
         self.assertNotIn('private path', response.content.decode())
         self.assertFalse(AccountVerification.objects.exists())
         self.assertFalse(Identity.objects.filter(user__username=EMAIL).exists())
+
+
+@override_settings(BIO_VERIFICATION_SENDER=__name__ + '.record_sender')
+class AbandonedSignups(RegistrationHelpers):
+    """`expire_pending_accounts` removes only sign-ups that nothing can activate any more."""
+
+    def expire(self, *args):
+        output = io.StringIO()
+        call_command('expire_pending_accounts', *args, stdout=output)
+        report = json.loads(output.getvalue())
+        return report['expired'], report['kept'], report['failed']
+
+    def age(self, seconds=accounts.TOKEN_MAX_AGE + 60):
+        AccountVerification.objects.update(requested_at=timezone.now() - timedelta(seconds=seconds))
+
+    def tournament_status(self, status, tid='open'):
+        with self.rt.registration.tournaments.store.transaction() as state:
+            state['tournaments'][tid]['status'] = status
+
+    def test_a_signup_in_a_tournament_still_registering_is_kept(self):
+        self.assertEqual(self.register().status_code, 201)
+        self.age()
+        self.assertEqual(self.expire(), (0, 1, 0))
+        self.assertEqual(self.verify().status_code, 200)
+
+    def test_a_recent_signup_is_not_looked_at(self):
+        self.assertEqual(self.register().status_code, 201)
+        self.tournament_status(T.ARCHIVED)
+        self.age(seconds=accounts.TOKEN_MAX_AGE - 60)
+        self.assertEqual(self.expire(), (0, 0, 0))
+        self.assertTrue(self.users().exists())
+
+    def test_a_signup_that_can_no_longer_verify_is_anonymised_once(self):
+        self.assertEqual(self.register().status_code, 201)
+        user = self.users().get()
+        roster = self.entry()
+        self.tournament_status(T.RUNNING)
+        self.age()
+
+        self.assertEqual(self.expire('--dry-run'), (1, 0, 0))
+        self.assertTrue(self.users().exists())
+        self.assertEqual(self.expire(), (1, 0, 0))
+        self.assertEqual(self.expire(), (0, 0, 0))
+
+        user.refresh_from_db()
+        self.assertEqual((user.username, user.email, user.is_active, user.has_usable_password()),
+                         (f'deleted-account-{user.pk}', '', False, False))
+        self.assertFalse(Identity.objects.filter(user=user).exists())
+        self.assertFalse(AccountVerification.objects.filter(user=user).exists())
+        self.assertEqual(self.entry(), roster)  # the official roster is the tournament's record
+        event = AuditEvent.objects.get(action='pending_account_expired')
+        self.assertEqual((event.actor_id_text, event.detail), ('system', {'user_id': str(user.pk)}))
+        self.assertEqual(self.verify().status_code, 400)
+
+    def test_one_open_claim_keeps_the_account_and_a_later_signup_starts_again(self):
+        self.assertEqual(self.register().status_code, 201)
+        second = self.invite('later', EMAIL)
+        self.assertEqual(self.register(tid='later', code=second).status_code, 201)
+        self.tournament_status(T.COMPLETED)
+        self.age()
+        self.assertEqual(self.expire(), (0, 1, 0))
+        self.tournament_status(T.ARCHIVED, 'later')
+        self.assertEqual(self.expire(), (1, 0, 0))
+
+        third = self.invite('next', EMAIL)
+        self.assertEqual(self.register(tid='next', code=third, password='another-fixture-passphrase').status_code, 201)
+        self.assertEqual(self.verify(password='another-fixture-passphrase').status_code, 200)
+
+    def test_verified_and_operator_accounts_are_never_expired(self):
+        self.assertEqual(self.register().status_code, 201)
+        self.assertEqual(self.verify().status_code, 200)
+        self.tournament_status(T.ARCHIVED)
+        self.age()
+        self.assertEqual(self.expire(), (0, 0, 0))
+        self.assertEqual(self.login()[1].status_code, 200)
+
