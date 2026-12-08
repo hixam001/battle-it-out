@@ -7,6 +7,7 @@ Real tournament store, registry, queue, bracket and replay vault; fake checks, f
 """
 import random
 import unittest
+from unittest import mock
 
 from backend.match_orchestrator import bracket as B
 from backend.match_orchestrator import replays as P
@@ -190,6 +191,42 @@ class Blocked(SchedBase):
         self.assertEqual(self.tick()["alerts"], 1)
         self.assertEqual(self.tick()["alerts"], 0)
         self.assertEqual([a["incident_type"] for a in self.alerts], ["tournament_blocked"])
+
+    def test_a_cleared_block_is_resolved_and_a_later_one_alerts_again(self):
+        self.make("t2", pool=None)
+        self.up("ta"), self.up("tb")                              # t1 is fine
+        for team in ("tx", "ty"):
+            self.up_to("t2", team)
+        self.check_all()
+        self.clock.t = DEADLINE
+        self.assertEqual(self.tick()["alerts"], 1)
+        T.emergency_override(self.treg, ADMIN, "t2", "map_pool_id", "pool", "pool was missing", confirm=True,
+                             now=self.clock)
+        self.assertEqual(self.tick()["opened"], ["t2"])
+        first, = self.incidents()
+        self.assertEqual((first["status"], first["resolved_by"], first["resolved_at"] is not None),
+                         ("resolved", "scheduler", True))
+
+        # The running tournament runs into trouble later: that is news, not a repeat.
+        def broken(reg, flow, rec, *rest):
+            if rec["id"] == "t2":
+                raise F.FlowError("bracket store is damaged")
+
+        with mock.patch.object(S, "_finish", side_effect=broken):
+            self.assertEqual(self.tick()["alerts"], 1)
+            self.assertEqual(self.tick()["alerts"], 0)
+        self.assertEqual([i["status"] for i in self.incidents()], ["resolved", "open"])
+        self.assertEqual([a["incident_type"] for a in self.alerts], ["tournament_blocked"] * 2)
+
+    def test_a_new_reason_replaces_the_open_incident_but_changing_numbers_do_not(self):
+        self.up("ta"), self.up("tb")
+        self.check_all()
+        self.clock.t = DEADLINE
+        for reason, alerts in (("port 6175 is busy", 1), ("port 6176 is busy", 0), ("the pool changed", 1)):
+            with self.subTest(reason=reason), mock.patch.object(S, "_open", side_effect=F.FlowError(reason)):
+                self.assertEqual(self.tick()["alerts"], alerts)
+        self.assertEqual([(i["status"], i["details_redacted"]) for i in self.incidents()],
+                         [("resolved", "FlowError: port 6175 is busy"), ("open", "FlowError: the pool changed")])
 
     def test_nobody_uploaded_anything_blocks(self):
         self.clock.t = DEADLINE

@@ -39,7 +39,7 @@ A hidden tournament and a missing one give the same `NotFound`. A participant se
 
 ## The timer
 
-`scheduler.tick` draws the bracket of every `registration_open` tournament whose submission deadline has passed, marks it `running`, marks finished ones `completed`, runs `flow.housekeeping` and delivers open incidents. It is safe to repeat and to resume after a crash. It **never starts a round** (the Organizer's control). A tournament that cannot be drawn is reported as `blocked` with one staff incident per reason; checks still running are `waiting`.
+`scheduler.tick` draws the bracket of every `registration_open` tournament whose submission deadline has passed, marks it `running`, marks finished ones `completed`, runs `flow.housekeeping` and delivers open incidents. It is safe to repeat and to resume after a crash. It **never starts a round** (the Organizer's control). A tournament that cannot be drawn is reported as `blocked` with one staff incident per reason; checks still running are `waiting`. The first tick that no longer finds it blocked resolves the incident, and a changed reason closes it and opens another (CN-222).
 
 ## Tests
 

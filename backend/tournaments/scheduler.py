@@ -20,11 +20,13 @@ A tournament that cannot be drawn is never skipped silently:
     that does not match the engine, any other refusal
                                     -> `blocked` plus one staff incident per tournament and reason (not one per
                                        tick). An Admin can fix it (extend the deadline, set the pool) and the
-                                       next tick tries again.
+                                       next tick tries again. The incident is resolved by the first tick that
+                                       no longer finds the tournament blocked, or finds another reason.
 One tournament's trouble never stops the others.
 """
 from __future__ import annotations
 
+import re
 import time
 import uuid
 from typing import Callable
@@ -49,16 +51,45 @@ def teams_with_uploads(flow: F.Flow, tournament_id: str) -> list[str]:
     return sorted(t for t, rec in teams.items() if rec["tournament_id"] == tournament_id)
 
 
-def _incident(flow: F.Flow, tournament_id: str, kind: str, detail: str, t: float) -> bool:
-    """Open a staff incident unless one with this kind is already open for the tournament. True when new."""
+BLOCKED = "tournament_blocked"
+
+
+def _reason(detail: str) -> str:
+    """Counts, times and ports may differ from one tick to the next without the reason being new."""
+    return re.sub(r"\d+", "#", detail[:O.MAX_TEXT])
+
+
+def _stamp(t: float) -> str:
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t))
+
+
+def _unresolved(state: dict, kind: str) -> list[dict]:
+    return [inc for inc in state["incidents"] if inc["incident_type"] == kind and inc["status"] == "open"]
+
+
+def _resolve(inc: dict, t: float, by: str) -> None:
+    inc.update(status="resolved", resolved_at=_stamp(t), resolved_by=by)
+
+
+def _unblock(flow: F.Flow, still_blocked, t: float, by: str) -> None:
     with flow.store.transaction() as state:
-        for inc in state["incidents"]:
-            if inc.get("tournament_id") == tournament_id and inc["incident_type"] == kind and inc["status"] == "open":
-                return False
+        for inc in _unresolved(state, BLOCKED):
+            if inc.get("tournament_id") not in still_blocked:
+                _resolve(inc, t, by)
+
+
+def _incident(flow: F.Flow, tournament_id: str, kind: str, detail: str, t: float, by: str = "scheduler") -> bool:
+    """Open a staff incident unless the same reason is already open for the tournament. True when new."""
+    with flow.store.transaction() as state:
+        for inc in _unresolved(state, kind):
+            if inc.get("tournament_id") == tournament_id:
+                if _reason(inc["details_redacted"]) == _reason(detail):
+                    return False
+                _resolve(inc, t, by)
         state["incidents"].append({
             "id": uuid.uuid4().hex, "match_id": None, "tournament_id": tournament_id, "incident_type": kind,
             "attempt_count": None, "status": "open", "alerted_admin_at": None, "alert_error": None,
-            "details_redacted": detail[:O.MAX_TEXT], "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t)),
+            "details_redacted": detail[:O.MAX_TEXT], "created_at": _stamp(t),
             "resolved_at": None, "resolved_by": None})
         return True
 
@@ -101,7 +132,8 @@ def tick(reg: T.Tournaments, flow: F.Flow, *, catalogue: dict[str, str], engine_
         except Exception as e:                      # one tournament's trouble must not stop the others
             reason = f"{type(e).__name__}: {e}"
             report["blocked"][tid] = reason
-            _incident(flow, tid, "tournament_blocked", reason, t)
+            _incident(flow, tid, BLOCKED, reason, t, by)
+    _unblock(flow, report["blocked"], t, by)
     out = {**report, "housekeeping": F.housekeeping(flow, vault, now=now), "alerts": O.deliver_alerts(flow.store, alert, now)}
     return out
 
