@@ -283,6 +283,7 @@ type ConsolePage = (typeof consoleLinks)[number]["page"] | "match" | "replay" | 
   | "admin-roster" | "admin-teams" | "admin-audit" | "admin-organizers";
 type ConsoleRoute = { page: ConsolePage; id?: string; create?: boolean };
 const detailRoutes: [RegExp, ConsolePage][] = [
+  [/^\/participant\/tournaments\/([^/#]+)$/, "dashboard"],
   [/^\/participant\/tournaments\/([^/#]+)\/bracket$/, "bracket"],
   [/^\/tournaments\/([^/#]+)\/disputes$/, "disputes"],
   [/^\/matches\/([^/#]+)\/replay$/, "replay"],
@@ -546,7 +547,7 @@ function Console({ user, route, navigate, logout, sourceUrl }: {
   useEffect(() => {
     refreshTournament().catch((e) => setError(e.message)).finally(() => setLoading(false));
   }, [refreshTournament]);
-  const scopedTournament = ["bracket", "deadlines", "disputes"].includes(page) && id;
+  const scopedTournament = ["dashboard", "bracket", "deadlines", "disputes"].includes(page) && id;
   const cup = cups.find((c) => c.id === (scopedTournament || selected));
   const organizerPage = page.startsWith("organizer");
   const adminManagement = page.startsWith("admin-");
@@ -716,7 +717,7 @@ function Console({ user, route, navigate, logout, sourceUrl }: {
         ) : loading ? (
           <p role="status">Loading tournaments…</p>
         ) : page === "dashboard" ? (
-          <Dashboard cup={cup} role={role} unavailable={Boolean(error)} />
+          <Dashboard cup={cup} role={role} unavailable={Boolean(error)} overview={Boolean(scopedTournament)} />
         ) : page === "announce" ? (
           cup ? <AnnouncementForm key={cup.id} tournament={cup} /> :
             <section className="empty"><h1>Post announcement</h1>
@@ -793,11 +794,13 @@ function Console({ user, route, navigate, logout, sourceUrl }: {
     </div>
   );
 }
-function Dashboard({ cup, role, unavailable }: { cup?: Cup; role: string; unavailable: boolean }) {
+function Dashboard({ cup, role, unavailable, overview }: {
+  cup?: Cup; role: string; unavailable: boolean; overview: boolean;
+}) {
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   return (
     <>
-      <div className="workspace-heading"><h1>Dashboard</h1></div>
+      <div className="workspace-heading"><h1>{overview ? "Tournament overview" : "Dashboard"}</h1></div>
       {cup ? (
         <>
           <section className="panel tournament-overview" aria-labelledby="overview-heading">
@@ -817,7 +820,8 @@ function Dashboard({ cup, role, unavailable }: { cup?: Cup; role: string; unavai
           {role === "participant" && <TournamentNotices key={cup.id} tournamentId={cup.id} />}
           <DisputeNotices key={`disputes/${cup.id}`} tournamentId={cup.id} />
         </>
-      ) : !unavailable && <p>No tournaments yet. Contact your Organizer if you expected access.</p>}
+      ) : !unavailable && <p>{overview ? "This tournament is unavailable."
+        : "No tournaments yet. Contact your Organizer if you expected access."}</p>}
     </>
   );
 }

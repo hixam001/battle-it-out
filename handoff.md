@@ -3700,3 +3700,10 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 
 - Changed: coverage table and its derived backlog, project memory backlog, Jira table.
 - Documentation only; no tests run. No status or decision changed.
+
+### 2026-12-08 — BIO-703 / CN-228: tournament overview address
+
+- Changed: `frontend/src/main.tsx`, `browser.spec.ts`, `z-accessibility.spec.ts`, Jira table.
+- Checks: frontend build; 65 browser tests passed in two full runs.
+- Watch: the keyboard walk failed once on `admin /account/settings at 390px` (not reproduced in 5 repeats, a delayed
+  list probe or 2 further full runs). If it recurs, keep the full log: it prints the fault list.

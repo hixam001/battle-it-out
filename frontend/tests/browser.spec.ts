@@ -648,6 +648,20 @@ test("captain sees an invalid upload and queued validation without losing the ac
   await expect(history.getByText("Active version: v1")).toBeVisible();
 });
 
+test("a participant opens one tournament's overview by its address", async ({ page, useSession }) => {
+  await useSession(page, "captain-a");
+  await page.goto("/participant/tournaments/cup");
+  await expect(page.getByRole("heading", { name: "Tournament overview", level: 1 })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Tournament" })).toHaveValue("cup");
+  await expect(page.getByText("Submission deadline", { exact: true })).toBeVisible();
+
+  await page.goto("/participant/tournaments/no-such-cup");
+  await expect(page.getByText("This tournament is unavailable.")).toBeVisible();
+  await expect(page.getByText("Submission deadline", { exact: true })).toHaveCount(0);
+  await page.getByRole("combobox", { name: "Tournament" }).selectOption("cup");
+  await expect(page).toHaveURL("/dashboard");
+});
+
 test("a participant can read the bracket's maps and final tie-break order by keyboard", async ({ page, useSession }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await useSession(page, "captain-a");
