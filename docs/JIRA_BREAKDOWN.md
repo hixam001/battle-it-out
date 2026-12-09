@@ -104,8 +104,8 @@ These keep their original keys. They are listed because later epics wait for the
 
 | Key | Task | State today | Needs |
 |---|---|---|---|
-| BIO-712 | Semantic page structure on every route | Planned: [plan](SECURITY_AND_SEO_PLAN.md) §9 | — |
-| BIO-713 | Search engine optimisation of the public pages: titles, meta and social tags, `robots.txt`, sitemap, pre-built landing page | Planned: [plan](SECURITY_AND_SEO_PLAN.md) §10 | BIO-712; domain name |
+| BIO-712 | Semantic page structure on every route | **Implemented (CN-234):** one `main` and one `h1` per route, header and navigation landmarks, lists, row headers and links; checked on every route | A screen reader pass by a person |
+| BIO-713 | Search engine optimisation of the public pages: titles, meta and social tags, `robots.txt`, sitemap, pre-built landing page | **Partly implemented (CN-235):** pre-rendered landing page, a title per page, `noindex` elsewhere, favicon, social tags, `robots.txt`, site address setting for canonical and sitemap | Owner: domain, preview image, event date and place. A Lighthouse run. Server rule for `app.html` (BIO-804) |
 
 ## BIO-EPIC-08 --- QA, pilot and production (P0 launch gate)
 
@@ -132,8 +132,8 @@ These prepare for BIO-801, which still needs an independent reviewer.
 |---|---|---|---|
 | BIO-809 | Second security audit against OWASP ASVS 5.0 Level 2, the API Top 10 and the Top 10 | Planned: [plan](SECURITY_AND_SEO_PLAN.md) §5 | Agent budget approved |
 | BIO-810 | Fix its findings and the ones still open | Planned: §6 | BIO-809 |
-| BIO-811 | Ignored `.env`, committed example, secret and advisory scanning | Planned: §7 | BIO-810 |
-| BIO-812 | Tested rules for what URLs and API responses may expose | Planned: §8 | BIO-810 |
+| BIO-811 | Ignored `.env`, committed example, secret and advisory scanning | **Implemented (CN-233/237):** environment file, example, loader and the CI secret and advisory scans | A dedicated scanner would recognise more secret shapes |
+| BIO-812 | Tested rules for what URLs and API responses may expose | **Implemented (CN-236):** `backend/webapp/tests_exposure.py` checks the seven rules over every classified route | The server must keep the referrer policy and ship no source maps (BIO-804) |
 | BIO-813 | CI/CD pipeline: checks on `dev` and `main`, secret and advisory scanning, packaged delivery, promotion gate | **Implemented (CN-233):** see [pipeline](CI_CD.md). Deployment is not set up | Branch protection (owner); a target host for BIO-804 |
 
 ## Order that the dependencies allow

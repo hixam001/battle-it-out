@@ -209,12 +209,12 @@ export function Operations() {
           <div className="panel-toolbar">
             <h2>Recent audit events</h2><a href="/admin/audit">Open global audit log</a>
           </div>
-          {data.audit.length ? data.audit.map((item, index) => (
-            <div className="map-row" key={index}>
+          {data.audit.length ? <ul className="plain-list">{data.audit.map((item, index) => (
+            <li className="map-row" key={index}>
               <strong>{readable(item.action)}</strong>
               <span>{item.tournament_id} · <Timestamp value={item.created_at} /></span>
-            </div>
-          )) : <p>No web audit events recorded.</p>}
+            </li>
+          ))}</ul> : <p>No web audit events recorded.</p>}
         </section>
       </>}
     </>

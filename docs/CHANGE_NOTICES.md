@@ -2986,4 +2986,67 @@ Planning only: no behaviour or requirement status changed.
   2027-03-08 so that new ones stand out. SEC-016 stays open.
 - Delivery stops at a stored package. No deployment target has been chosen.
 
+## CN-234 (2026-12-08): Semantic page structure
+
+- **BIO-712 / BIO-NFR-12:** controls that only move between pages are links;
+  the console sidebar is the page header instead of a complementary region;
+  repeated items are lists, the analytics totals are a description list, tables
+  have column and row headers and dates are `time` elements.
+- A browser test checks the landmarks and the single top heading of every
+  route. The landing and sign-in pages are pixel-identical to before at 1280
+  and 390 pixels wide; other screens were checked by the automated suite only.
+- One older browser test left the sign-in page before sign-in had finished and
+  failed locally. It now waits for the dashboard.
+
+No requirement status changed.
+
+## CN-235 (2026-12-08): Search engine optimisation
+
+- **BIO-713:** the build writes the landing page into `index.html`, so it reads
+  without scripting, and an `app.html` shell marked `noindex` for every other
+  address. Each page sets its own title, which names the kind of page and never
+  a team, tournament or person. Only `/` may be indexed; unknown addresses are
+  marked `noindex`.
+- Adds a favicon drawn from the header mark, Open Graph and card tags,
+  `robots.txt` blocking `/api/`, and `WebSite` structured data. With
+  `BIO_SITE_URL` set, the build adds the canonical address and `sitemap.xml`.
+- The illustration now reserves its space before the script draws it. With
+  scripting, the landing page is pixel-identical to before at 1280 and 390
+  pixels wide.
+- **Not done:** a social preview image and event structured data need the
+  owner's artwork, date and place. No Lighthouse run was made, because it
+  means installing a third-party tool. Serving `app.html` for other addresses
+  is a server rule that waits for hosting (BIO-804); until then those pages add
+  `noindex` through the script.
+
+No requirement status changed.
+
+## CN-236 (2026-12-08): Rules for what addresses and responses may expose
+
+- **BIO-812 / SRD-064:** `backend/webapp/tests_exposure.py` checks the seven
+  rules of the security plan over every classified route: no sensitive data in
+  paths or query strings, reads change nothing but their audit records, a
+  foreign record answers like a missing one, no unlisted methods, no
+  documentation or internal details, and a same-origin referrer policy.
+- Two gaps were found and fixed. `OPTIONS` answered `200` with the name and
+  description of the view on every route; it now answers `405`. The website set
+  no referrer policy; `index.html` now carries one.
+- The build also fails if it contains source maps.
+- This was done ahead of BIO-810, which still waits for the second audit.
+
+No requirement status changed.
+
+## CN-237 (2026-12-09): Local environment file
+
+- **BIO-811:** `.env.example` lists every setting the code reads, without secret
+  values, and a test fails when one is missing. `manage.py`, the WSGI
+  application and the service runner read an ignored `.env`.
+- The loader fills only unset variables, accepts only `BIO_` names so a file
+  cannot change `PATH` or similar, and refuses a file that other users can read,
+  that another user owns, or that lies under `/usr`. Test runs read no `.env`.
+- The hostile test bot now asserts that of the repository it sees only
+  `backend`, so no file at the root is visible to bots.
+- A fresh clone migrated and answered health and readiness from `.env` alone.
+- The plan's CI scanning belongs to BIO-813, which is not yet pushed.
+
 No requirement status changed.

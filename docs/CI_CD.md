@@ -55,7 +55,9 @@ The Delivery workflow builds the website and packages the commit with it.
 Pushes to `dev` store a **candidate** and pushes to `main` a **release**, each
 with a manifest holding the commit and the archive's SHA-256, for 90 days
 (`Actions` → the run → `Artifacts`). Pull requests build the package without
-storing it. The build refuses source maps.
+storing it. The build refuses source maps. Once a domain is chosen, set the
+repository variable `BIO_SITE_URL` so the website gets its canonical address
+and sitemap.
 
 **Nothing is deployed.** No host, domain or secret store has been chosen, so
 there is no target to deploy to. A deployment step belongs to BIO-804 and

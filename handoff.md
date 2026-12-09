@@ -3762,3 +3762,34 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   pull request into `main`), new `backend/ci/`, `docs/CI_CD.md`, CN-233 and status documents.
 - Checks: 17 pipeline tests, secret scan over tree and history, OSV check of 9 pins, `npm audit` (0 findings).
 - Open: branch protection; no deployment target; Java and build-tool advisories are not scanned.
+
+### 2026-12-08 — BIO-712 / CN-234: semantic page structure
+
+- Started from `origin/dev`. Changed: `frontend/src/` (`main.tsx`, `operations.tsx`, `participant.tsx`,
+  `style.css`) and both browser specs.
+- Checks: frontend build; 69 browser tests passed on disposable local services; landing and sign-in
+  screenshots pixel-identical at 1280 and 390 px.
+- Owner workflow: pull requests now target and merge into `dev`. Hosted checks do not run for `dev` until
+  BIO-813 is pushed (the `gh` token lacks the `workflow` scope).
+
+### 2026-12-08 — BIO-713 / CN-235: search engine optimisation
+
+- Changed: `frontend/` (`landing.tsx`, `page-head.ts`, `prerender.tsx`, `prerender.mjs`, `public/`, `main.tsx`,
+  `index.html`, `style.css`, `package.json`), a browser test and the frontend README.
+- Checks: build with and without `BIO_SITE_URL`; built page loaded with and without scripting with no console or
+  policy errors; 70 browser tests passed on disposable local services.
+- Open: preview image, event structured data, domain, Lighthouse run, server rule for `app.html`.
+
+### 2026-12-08 — BIO-812 / CN-236: URL and response exposure rules
+
+- Changed: `backend/webapp/` (`tests_exposure.py`, `settings.py`), `frontend/index.html`, `frontend/prerender.mjs`.
+- Found and fixed: `OPTIONS` described every view; no referrer policy on the website.
+- Checks: 13 new tests; web 375 (1 skipped); PostgreSQL library suite 658 (25 skipped); 70 browser tests; build.
+
+### 2026-12-09 — BIO-811 / CN-237: local environment file
+
+- Changed: `.env.example`, `backend/services/env_file.py` and its tests, `manage.py`, `wsgi.py`, `runner.py`,
+  `run_tests.py`, a sandbox assertion and two READMEs.
+- Checks: unit matrix 911 on each of four Pythons (62 skipped); 37 sandbox tests with real engine games; web 375
+  (1 skipped); PostgreSQL library suite 667 (25 skipped); a fresh clone ran from `.env` alone.
+- Open: the CI secret and advisory scans wait for BIO-813.

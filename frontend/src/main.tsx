@@ -18,6 +18,8 @@ import { OrganizerAssignments } from "./organizer-assignments";
 import { MatchLogs } from "./match-logs";
 import { Register, ResendVerification, ResetPassword, VerifyEmail } from "./account";
 import { Mark } from "./mark";
+import { Landing, SkipToContent } from "./landing";
+import { describePage, landingTitle } from "./page-head";
 import { AccountRoles } from "./account-roles";
 import { AuthenticatorSetup } from "./second-factor";
 import { Arena, BoardTextView } from "./arena";
@@ -66,198 +68,6 @@ const date = (stamp: number) =>
     timeZoneName: undefined,
   }).format(stamp * 1000);
 
-function Landing({ open, sourceUrl }: { open: () => void; sourceUrl: string | null }) {
-  return (
-    <>
-      <header className="public-nav">
-        <a className="wordmark" href="#">
-          <Mark />
-          BATTLE IT OUT<span className="event-label">INNOFEST</span>
-        </a>
-        <nav aria-label="Main navigation">
-          <a href="#how">How it works</a>
-          <a href="#rules">The rules</a>
-          <button onClick={open} className="small-button">
-            Competition console
-          </button>
-        </nav>
-      </header>
-      <main id="main-content" tabIndex={-1}>
-        <section className="hero">
-          <div className="hero-copy">
-            <p className="eyebrow">
-              <span className="line" /> CODE. COMPETE. ADAPT.
-            </p>
-            <h1>
-              YOUR CODE.
-              <br />
-              YOUR STRATEGY.
-              <br />
-              <em>THEIR PROBLEM.</em>
-            </h1>
-            <p className="lede">
-              Build a Python bot. Send it into the arena. Let your strategy do
-              the talking.
-            </p>
-            <div className="hero-actions">
-              <button className="primary" onClick={open}>
-                Enter the competition console
-              </button>
-              <a href="#how">Explore the format</a>
-            </div>
-            <p className="hero-foot">
-              An INNOFEST programming competition
-              <br />
-              Powered by the existing Battlecode 2026 engine.
-            </p>
-          </div>
-          <div className="arena-frame">
-            <div className="arena-toolbar">
-              <span>THE STRATEGY LAB</span>
-              <span className="tag">ILLUSTRATION</span>
-            </div>
-            <Arena demo />
-            <div className="arena-footer">
-              <span>
-                <i className="legend a" /> YOUR STRATEGY
-              </span>
-              <span>
-                <i className="legend b" /> THE OPPOSITION
-              </span>
-            </div>
-            <p className="caption">
-              Illustrated arena. Real matches are visible to signed-in
-              tournament members.
-            </p>
-            <div className="floating-note">
-              <code>def turn():</code>
-              <span>Make your next move.</span>
-            </div>
-          </div>
-        </section>
-        <section className="format-strip" aria-label="Competition format">
-          <span>PYTHON BOTS</span>
-          <b>×</b>
-          <span>SINGLE ELIMINATION</span>
-          <b>×</b>
-          <span>ONE SHARED RULE SET</span>
-          <b>×</b>
-          <span>REAL ENGINE. REAL RESULTS.</span>
-        </section>
-        <section className="how-section" id="how">
-          <div className="section-heading">
-            <p className="eyebrow">FROM IDEA TO ARENA</p>
-            <h2>
-              A little code.
-              <br />A lot of possibility.
-            </h2>
-            <p>
-              Start with your tournament invitation. Bring a strategy worth
-              testing.
-            </p>
-          </div>
-          <div className="steps">
-            <article>
-              <span className="step-icon">{"{ }"}</span>
-              <h3>Build your bot</h3>
-              <p>
-                Use Python and a <code>turn()</code> entry point. Submit{" "}
-                <code>bot.py</code> on its own, or a flat bundle with helper
-                modules and curated dependencies.
-              </p>
-            </article>
-            <article>
-              <span className="step-icon">✓</span>
-              <h3>Put it to the test</h3>
-              <p>
-                Every upload is validated and plays trial games. Your latest
-                valid version becomes active. An invalid replacement keeps your
-                previous bot in play.
-              </p>
-            </article>
-            <article>
-              <span className="step-icon">⚑</span>
-              <h3>Let strategy decide</h3>
-              <p>
-                The Organizer starts each round. Watch your match, study the
-                results, and follow the bracket as winners advance.
-              </p>
-            </article>
-          </div>
-        </section>
-        <section className="rules-section" id="rules">
-          <div>
-            <p className="eyebrow">KNOW THE PLAYING FIELD</p>
-            <h2>
-              Clear rules.
-              <br />
-              Room for clever code.
-            </h2>
-            <button className="primary" onClick={open}>
-              Open your tournament
-            </button>
-          </div>
-          <dl>
-            <div>
-              <dt>Invitation-only entry</dt>
-              <dd>
-                Register through your official tournament invitation. Your team
-                and role come from the roster.
-              </dd>
-            </div>
-            <div>
-              <dt>One environment for everyone</dt>
-              <dd>
-                Platform-wide execution limits apply. Dependencies come from the
-                published curated catalogue; participant package installation is
-                unavailable.
-              </dd>
-            </div>
-            <div>
-              <dt>Every outcome has a record</dt>
-              <dd>
-                Tie-break maps resolve ties before a stored digital coin flip.
-                Results, analytics and disputes make the outcome reviewable.
-              </dd>
-            </div>
-            <div>
-              <dt>Your source stays with your team</dt>
-              <dd>
-                Other teams cannot see your bot. Tournament members can watch
-                private live boards; replays are removed when the tournament is
-                archived.
-              </dd>
-            </div>
-          </dl>
-        </section>
-        <section className="closing">
-          <p className="eyebrow">THE NEXT MOVE IS YOURS</p>
-          <h2>Bring a better strategy.</h2>
-          <p>
-            Register with your invitation code, or sign in. Contact your
-            Organizer if you need an invitation or account help.
-          </p>
-          <div className="closing-actions">
-            <a className="primary" href="/login">Sign in</a>
-            <a href="/register">Register with an invitation</a>
-          </div>
-        </section>
-      </main>
-      <footer className="public-footer">
-        <a href="#" className="wordmark">
-          <Mark />
-          BATTLE IT OUT
-        </a>
-        <span>
-          INNOFEST · Built on Battlecode 2026
-          <br />
-          An independent competition; no affiliation or endorsement implied.
-          {sourceUrl && <><br /><a href={sourceUrl}>Source code (AGPL-3.0)</a></>}
-        </span>
-      </footer>
-    </>
-  );
-}
 const consoleLinks = [
   { page: "dashboard", href: "/dashboard", label: "Dashboard", icon: "⌂" },
   { page: "notifications", href: "/notifications", label: "Notifications", icon: "◈" },
@@ -283,6 +93,19 @@ type ConsolePage = (typeof consoleLinks)[number]["page"] | "match" | "replay" | 
   | "organizer-roster" | "organizer-rounds" | "organizer-teams" | "organizer-audit"
   | "admin-roster" | "admin-teams" | "admin-audit" | "admin-organizers";
 type ConsoleRoute = { page: ConsolePage; id?: string; create?: boolean };
+const detailTitles: Partial<Record<ConsolePage, string>> = {
+  match: "Match details", replay: "Match replay", "match-logs": "Match log",
+  "organizer-roster": "Official roster", "organizer-rounds": "Manage rounds",
+  "organizer-teams": "Tournament teams", "organizer-audit": "Tournament audit log",
+  "admin-roster": "Official roster", "admin-teams": "Tournament teams", "admin-audit": "Tournament audit log",
+  "admin-organizers": "Assigned Organizers",
+};
+const publicTitles: Record<string, string> = {
+  "/register": "Register", "/verify-email": "Verify your email",
+  "/resend-verification": "Request a verification link", "/reset-password": "Reset your password",
+};
+const pageTitle = (page: ConsolePage) =>
+  consoleLinks.find((link) => link.page === page)?.label ?? detailTitles[page] ?? "Competition console";
 const detailRoutes: [RegExp, ConsolePage][] = [
   [/^\/participant\/tournaments\/([^/#]+)$/, "dashboard"],
   [/^\/participant\/tournaments\/([^/#]+)\/bracket$/, "bracket"],
@@ -319,20 +142,6 @@ function currentRoute(address: string): ConsoleRoute | null {
   }
   const link = consoleLinks.find(({ href }) => href === normalized);
   return link ? { page: link.page } : null;
-}
-
-function SkipToContent() {
-  return (
-    <a className="skip" href="#main-content" onClick={(event) => {
-      const main = document.getElementById("main-content");
-      if (main) {
-        event.preventDefault();
-        main.focus();
-      }
-    }}>
-      Skip to content
-    </a>
-  );
 }
 
 function App() {
@@ -372,11 +181,13 @@ function App() {
       setAddress("/dashboard");
     }
   }, [signIn, user]);
-  const open = () => {
-    location.hash = "console";
-    window.scrollTo(0, 0);
-  };
   const publicPath = address.split("#")[0].replace(/\/$/, "");
+  // Titles name the kind of page only: no team, tournament or person reaches the browser history.
+  const title = publicTitles[publicPath] ?? (!route ? landingTitle
+    : checking ? "Competition console" : !user ? "Sign in"
+    : user.second_factor ? "Confirm your sign-in" : pageTitle(route.page));
+  const indexable = !route && publicPath === "";
+  useEffect(() => describePage(title, indexable), [title, indexable]);
   if (publicPath === "/register") return <Register />;
   if (publicPath === "/verify-email") return <VerifyEmail key={address} />;
   if (publicPath === "/resend-verification") return <ResendVerification key={address} />;
@@ -390,7 +201,7 @@ function App() {
             {error}
           </p>
         )}
-        <Landing open={open} sourceUrl={sourceUrl} />
+        <Landing sourceUrl={sourceUrl} />
       </>
     );
   if (checking)
@@ -400,12 +211,7 @@ function App() {
       </main>
     );
   if (!user)
-    return (
-      <Login
-        done={setUser}
-        back={() => { location.href = "/"; }}
-      />
-    );
+    return <Login done={setUser} />;
   if (user.second_factor)
     return (
       <main className="login-shell">
@@ -458,7 +264,7 @@ function App() {
     </>
   );
 }
-function Login({ done, back }: { done: (u: User) => void; back: () => void }) {
+function Login({ done }: { done: (u: User) => void }) {
   const [name, setName] = useState(""),
     [password, setPassword] = useState(""),
     [code, setCode] = useState(""),
@@ -466,10 +272,10 @@ function Login({ done, back }: { done: (u: User) => void; back: () => void }) {
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   return (
-    <main className="login-shell">
-      <button className="text-button back" onClick={back}>
+    <main className="login-shell" id="main-content">
+      <a className="text-button back" href="/">
         Back to Battle It Out
-      </button>
+      </a>
       <div className="login-card">
         <Mark />
         <p className="eyebrow">INNOFEST COMPETITION CONSOLE</p>
@@ -635,7 +441,7 @@ function Console({ user, route, navigate, logout, sourceUrl }: {
   return (
     <div className="console">
       <SkipToContent />
-      <aside className="sidebar">
+      <header className="sidebar">
         <a className="wordmark" href="/">
           <Mark />
           BATTLE
@@ -665,7 +471,7 @@ function Console({ user, route, navigate, logout, sourceUrl }: {
           <button onClick={logout}>Sign out</button>
           {sourceUrl && <a href={sourceUrl}>Source code</a>}
         </div>
-      </aside>
+      </header>
       <main className="workspace" id="main-content" tabIndex={-1}>
         <header className="workspace-top">
           <span className="eyebrow">INNOFEST / COMPETITION</span>
@@ -808,7 +614,8 @@ function Console({ user, route, navigate, logout, sourceUrl }: {
               <p className="deadline">
                 Submission deadline
                 <br />
-                <strong>{date(cup.deadlines.submission)}</strong>
+                <strong><time dateTime={new Date(cup.deadlines.submission * 1000).toISOString()}>
+                  {date(cup.deadlines.submission)}</time></strong>
                 <br />
                 {Intl.DateTimeFormat().resolvedOptions().timeZone}
               </p>
@@ -1064,7 +871,7 @@ function Analytics({ cup }: { cup: Cup }) {
           Download team CSV
         </a>
       </div>
-      <div className="stats">
+      <dl className="stats">
         {[
           ["Teams", data.totals.teams],
           ["Decided matches", data.totals.completed],
@@ -1072,11 +879,11 @@ function Analytics({ cup }: { cup: Cup }) {
           ["Platform failures", data.totals.platform_failures],
         ].map(([l, v]) => (
           <div key={l}>
-            <span>{l}</span>
-            <strong>{v}</strong>
+            <dt>{l}</dt>
+            <dd>{v}</dd>
           </div>
         ))}
-      </div>
+      </dl>
       <div className="two-col">
         <section className="panel">
           <h2>Attempt latency</h2>
@@ -1109,14 +916,16 @@ function Analytics({ cup }: { cup: Cup }) {
         </section>
         <section className="panel">
           <h2>Round progress</h2>
-          {data.rounds.map((r: any) => (
-            <div className="map-row" key={r.number}>
-              <strong>Round {r.number}</strong>
-              <span>
-                {r.completed} decided · {label(r.status)}
-              </span>
-            </div>
-          ))}
+          <ul className="plain-list">
+            {data.rounds.map((r: any) => (
+              <li className="map-row" key={r.number}>
+                <strong>Round {r.number}</strong>
+                <span>
+                  {r.completed} decided · {label(r.status)}
+                </span>
+              </li>
+            ))}
+          </ul>
         </section>
       </div>
       <section className="panel">
@@ -1127,7 +936,7 @@ function Analytics({ cup }: { cup: Cup }) {
               <tr>
                 {["Team", "Played", "Wins", "Losses", "Byes", "Win rate"].map(
                   (s) => (
-                    <th key={s}>{s}</th>
+                    <th scope="col" key={s}>{s}</th>
                   ),
                 )}
               </tr>
@@ -1135,9 +944,9 @@ function Analytics({ cup }: { cup: Cup }) {
             <tbody>
               {data.teams.map((t: any) => (
                 <tr key={t.team}>
-                  <td>
+                  <th scope="row" className="plain-header">
                     <strong>{t.team}</strong>
-                  </td>
+                  </th>
                   <td>{t.played}</td>
                   <td>{t.wins}</td>
                   <td>{t.losses}</td>
@@ -1173,12 +982,12 @@ function Analytics({ cup }: { cup: Cup }) {
           <table aria-label="Bot version performance">
             <thead>
               <tr>
-                <th>Version</th>
-                <th>Team</th>
-                <th>Finished games</th>
-                <th>Wins</th>
-                <th>Ties</th>
-                <th>Forfeits</th>
+                <th scope="col">Version</th>
+                <th scope="col">Team</th>
+                <th scope="col">Finished games</th>
+                <th scope="col">Wins</th>
+                <th scope="col">Ties</th>
+                <th scope="col">Forfeits</th>
               </tr>
             </thead>
             <tbody>
@@ -1225,14 +1034,16 @@ function Analytics({ cup }: { cup: Cup }) {
         <section className="panel">
           <h2>Map workload</h2>
           {data.maps.length ? (
-            data.maps.map((m: any) => (
-              <div className="map-row" key={m.map}>
-                <strong>{m.map}</strong>
-                <span>
-                  {m.games} games / {m.attempts} attempts
-                </span>
-              </div>
-            ))
+            <ul className="plain-list">
+              {data.maps.map((m: any) => (
+                <li className="map-row" key={m.map}>
+                  <strong>{m.map}</strong>
+                  <span>
+                    {m.games} games / {m.attempts} attempts
+                  </span>
+                </li>
+              ))}
+            </ul>
           ) : (
             <p className="muted">No game attempts recorded.</p>
           )}
@@ -1299,20 +1110,23 @@ function Disputes({ cup, role }: { cup: Cup; role: string }) {
         <section className="panel">
           <h2>Review queue</h2>
           {items.length ? (
-            items.map((d) => (
-              <button
-                key={d.id}
-                className={
-                  "dispute-row " + (selected?.id === d.id ? "selected" : "")
-                }
-                onClick={() => select(d.id)}
-              >
-                <strong>{d.title}</strong>
-                <span>
-                  {d.team_id} · {label(d.status)}
-                </span>
-              </button>
-            ))
+            <ul className="plain-list">
+              {items.map((d) => (
+                <li key={d.id}>
+                  <button
+                    className={
+                      "dispute-row " + (selected?.id === d.id ? "selected" : "")
+                    }
+                    onClick={() => select(d.id)}
+                  >
+                    <strong>{d.title}</strong>
+                    <span>
+                      {d.team_id} · {label(d.status)}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
           ) : (
             <p className="muted">No disputes visible to your account.</p>
           )}
@@ -1414,7 +1228,7 @@ function Disputes({ cup, role }: { cup: Cup; role: string }) {
                   <li key={i}>
                     <span>
                       {label(event.kind)} ·{" "}
-                      {new Date(event.created_at).toLocaleString()}
+                      <time dateTime={event.created_at}>{new Date(event.created_at).toLocaleString()}</time>
                     </span>
                     <p className="preserve">{event.body}</p>
                   </li>

@@ -33,6 +33,9 @@ jobs:
           node-version: '26.13.1'
           package-manager-cache: false
       - name: Build the website
+        env:
+          # A repository variable; empty until a domain is chosen, which leaves out canonical and sitemap.
+          BIO_SITE_URL: ${{ vars.BIO_SITE_URL }}
         run: |
           npm ci --prefix frontend
           npm run build --prefix frontend

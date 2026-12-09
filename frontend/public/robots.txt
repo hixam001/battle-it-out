@@ -1,0 +1,3 @@
+# Private pages are marked noindex instead of being listed here, which would publish their paths.
+User-agent: *
+Disallow: /api/

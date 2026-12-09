@@ -482,6 +482,8 @@ class MatchesUnderLimits(unittest.TestCase):
             self.assertTrue(probes[name].startswith("BLOCKED"), f"{name}: {probes.get(name)}")
         self.assertEqual(probes["visible_pids"], "OK 2")   # only the sandbox's own processes
         self.assertEqual(probes["list_work"], "OK ['A', 'limits.json']")   # the opposing team's code is not mounted
+        # Of the repository only the folder holding the mounted parts is visible, so no `.env` or other file (BIO-811).
+        self.assertEqual(probes["list_repo"], "OK ['backend']")
         self.assertTrue(probes["read_other_team"].startswith("BLOCKED"), probes["read_other_team"])
         self.assertTrue(probes["ptrace"].startswith("BLOCKED"), probes["ptrace"])
         self.assertEqual(probes["fork_count"], "0", "a bot must not be able to start a process")

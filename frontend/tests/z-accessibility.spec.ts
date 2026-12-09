@@ -269,6 +269,75 @@ test("every console route passes the automated checks", async ({ page }) => {
   }
 });
 
+// BIO-712: one main region and one top heading on every page, with the page header and navigation as landmarks.
+test("every route has its landmarks and one top heading", async ({ page }) => {
+  test.setTimeout(240_000);
+  await signIn(page, "admin");
+  const bracket = await (await page.request.get("/api/v1/tournaments/cup/bracket/")).json();
+  const match = bracket.bracket.rounds[0].matches[0].series.games[0].match_id;
+  const settled = async (path: string) => {
+    await expect(page.locator("main h1").first(), path).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: /Loading|Checking/ }), path).toHaveCount(0);
+    await expect.soft(page.getByRole("main"), `${path} main`).toHaveCount(1);
+    await expect.soft(page.locator("h1"), `${path} h1`).toHaveCount(1);
+    const first = await page.locator("h1, h2, h3, h4").first().evaluate((node) => node.tagName);
+    expect.soft(first, `${path} starts with its top heading`).toBe("H1");
+  };
+
+  await page.context().clearCookies();
+  for (const path of ["/", "/login", "/register", "/verify-email", "/reset-password", "/resend-verification"]) {
+    await page.goto(path);
+    await settled(path);
+  }
+  await page.goto("/");
+  await expect(page.getByRole("banner")).toHaveCount(1);
+  await expect(page.getByRole("navigation", { name: "Main navigation" })).toHaveCount(1);
+  await expect(page.getByRole("contentinfo")).toHaveCount(1);
+  await expect(page.getByRole("button"), "the public page only navigates").toHaveCount(0);
+
+  for (const [user, paths] of Object.entries(ROUTES)) {
+    await signIn(page, user);
+    for (const path of paths) {
+      await page.goto(path.replace("{match}", match));
+      await settled(`${user} ${path}`);
+      await expect.soft(page.getByRole("banner"), `${user} ${path} header`).toHaveCount(1);
+      await expect.soft(page.getByRole("navigation", { name: "Console" }), `${user} ${path} navigation`).toHaveCount(1);
+      await expect.soft(page.locator("th:not([scope])"), `${user} ${path} table headers`).toHaveCount(0);
+    }
+  }
+});
+
+// BIO-713: only the public page may be indexed, and a title names the kind of page, never its records.
+test("each page has its own title and only the public page can be indexed", async ({ page }) => {
+  const robots = page.locator('meta[name="robots"]');
+  await page.context().clearCookies();
+  for (const path of ["/", "/#rules"]) {
+    await page.goto(path);
+    await expect(page).toHaveTitle("Battle It Out · INNOFEST Python bot competition");
+    await expect(robots).toHaveCount(0);
+  }
+  for (const [path, title] of [["/login", "Sign in"], ["/register", "Register"], ["/verify-email", "Verify your email"],
+    ["/resend-verification", "Request a verification link"], ["/reset-password", "Reset your password"],
+    ["/dashboard", "Sign in"]]) {
+    await page.goto(path);
+    await expect(page).toHaveTitle(`${title} · Battle It Out`);
+    await expect(robots).toHaveAttribute("content", "noindex");
+  }
+  await page.goto("/no-such-page");
+  await expect(robots).toHaveAttribute("content", "noindex");
+
+  await signIn(page, "admin");
+  for (const [path, title] of [["/admin", "Operations"], ["/admin/audit", "Audit log"],
+    ["/admin/manage-tournaments/roster-fixture/roster", "Official roster"]]) {
+    await page.goto(path);
+    await expect(page).toHaveTitle(`${title} · Battle It Out`);
+    await expect(robots).toHaveAttribute("content", "noindex");
+  }
+  const icon = await page.request.get("/favicon.svg");
+  expect(icon.headers()["content-type"]).toContain("image/svg+xml");
+  expect(await (await page.request.get("/robots.txt")).text()).toContain("Disallow: /api/");
+});
+
 test("long audit identifiers leave event details reachable by keyboard", async ({ page }) => {
   await signIn(page, "admin");
   const items = Array.from({ length: 3 }, (_, index) => ({

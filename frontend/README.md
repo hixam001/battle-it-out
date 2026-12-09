@@ -8,6 +8,9 @@ dashboard, a personal inbox and an Admin operations reader. It uses the real
 [Django API](../backend/webapp/README.md),
 not localStorage authentication or fabricated results.
 
+Set `BIO_SITE_URL` (an https address without a path) when building to add the
+canonical address and `sitemap.xml`; without it both are left out.
+
 The browser suite also runs automated accessibility checks
 (`tests/z-accessibility.spec.ts`, CN-148). They do not replace a manual audit.
 
@@ -23,8 +26,10 @@ and pushes to `main`. See [the workflow](../.github/workflows/frontend.yml).
 
 Start Django on `127.0.0.1:8000` and Vite on `127.0.0.1:5173`; Vite proxies `/api`
 on the same origin. All service/data directories must be outside `frontend/`.
-Production static assets are generated into ignored `frontend/dist/`. Serve
-`index.html` for `/login`, `/register`, `/verify-email`, `/resend-verification`,
+Production static assets are generated into ignored `frontend/dist/`. The build
+pre-renders the landing page into `index.html`, to be served for `/` only, and
+writes `app.html`, the same page without that text and marked `noindex`. Serve
+unknown addresses and these ones with `app.html`: `/login`, `/register`, `/verify-email`, `/resend-verification`,
 `/reset-password`, `/dashboard`, `/notifications`, `/staff/notifications`, `/account/settings`, `/participant/team` and
 `/participant/submissions`, `/bracket`,
 `/participant/tournaments/{id}/bracket`, `/matches/{id}` and
@@ -149,7 +154,8 @@ the Chromium suite for frontend and backend changes to `main`.
 See [the workflow](../.github/workflows/web-tests.yml).
 Use the [Django local environment](../backend/webapp/README.md#install-and-run)
 with `BIO_WEB_DEBUG=1`, a fresh PostgreSQL database named `bio_qa_*`, and a new
-absolute `BIO_DATA_DIR`. Run the fixture commands from the repository root:
+absolute `BIO_DATA_DIR`, and `BIO_ENV_FILE=` (empty) so that no `.env` adds
+settings of your own. Run the fixture commands from the repository root:
 
 ```bash
 backend/.venvs/web/bin/python backend/webapp/manage.py migrate

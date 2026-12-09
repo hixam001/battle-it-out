@@ -3,7 +3,9 @@
 **Date:** 2026-12-08\
 **Change notice:** CN-232\
 **Audience:** the project owner and contributors who carry out this phase.\
-**Status:** planned. No task below has started.
+**Status (2026-12-09):** BIO-712, BIO-811 and BIO-812 are implemented and
+BIO-713 partly (see the [task list](JIRA_BREAKDOWN.md)). BIO-809 waits for the
+owner's agreement to its agent budget, and BIO-810 for BIO-809.
 
 ## 1. Goal
 
