@@ -3072,3 +3072,17 @@ No requirement status changed.
   directory file. Neither is part of this task.
 
 No requirement status changed.
+
+## CN-239 (2026-12-09): second security audit
+
+- **BIO-809:** audit of `dev` at `ca03a8a` with the repository's audit method, standard profile, 40 agent calls
+  as the owner approved. Result in `docs/security/SECOND_AUDIT.md`: one High, five Medium and five Low findings
+  (SEC-023 to SEC-033) reproduced locally and verified by agents that did not find them, two leads that need
+  validation (SEC-034, SEC-035), and the ASVS 5.0 level 2 checklist (103 pass, 51 fail, 76 not applicable,
+  23 for the owner).
+- The repository is public, so the page lists only identifiers, severity and area. The detailed report stays
+  with the owner until BIO-810 fixes each item.
+- Coverage is partial: eight units were deferred. OWASP ZAP was not run. See the page for the list.
+- Decision: the budget is spent. Fixing the findings (BIO-810) follows, highest severity first.
+
+No requirement status changed.
