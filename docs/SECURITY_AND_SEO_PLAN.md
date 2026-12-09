@@ -3,9 +3,10 @@
 **Date:** 2026-12-08\
 **Change notice:** CN-232\
 **Audience:** the project owner and contributors who carry out this phase.\
-**Status (2026-12-09):** BIO-712, BIO-811 and BIO-812 are implemented and
-BIO-713 partly (see the [task list](JIRA_BREAKDOWN.md)). BIO-809 waits for the
-owner's agreement to its agent budget, and BIO-810 for BIO-809.
+**Status (2026-12-09):** BIO-712, BIO-713, BIO-811 and BIO-812 are implemented
+as far as local work goes (see the [task list](JIRA_BREAKDOWN.md)). The owner
+approved a standard-profile budget of at most 40 agent calls for BIO-809.
+BIO-810 waits for BIO-809.
 
 ## 1. Goal
 
