@@ -8,12 +8,12 @@ on:
         type: string
         required: true
   pull_request:
-    branches: [main]
+    branches: [dev, main]
     paths:
       - backend/**
       - .github/workflows/engine-smoke.yml
   push:
-    branches: [main]
+    branches: [dev, main]
     paths:
       - backend/**
       - .github/workflows/engine-smoke.yml

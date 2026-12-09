@@ -132,8 +132,9 @@ These prepare for BIO-801, which still needs an independent reviewer.
 |---|---|---|---|
 | BIO-809 | Second security audit against OWASP ASVS 5.0 Level 2, the API Top 10 and the Top 10 | Planned: [plan](SECURITY_AND_SEO_PLAN.md) §5 | Agent budget approved |
 | BIO-810 | Fix its findings and the ones still open | Planned: §6 | BIO-809 |
-| BIO-811 | Ignored `.env`, committed example, secret and advisory scanning | **Environment file implemented (CN-237).** The CI scans are written (BIO-813) and not yet on GitHub | `workflow` token scope for BIO-813 |
+| BIO-811 | Ignored `.env`, committed example, secret and advisory scanning | **Implemented (CN-233/237):** environment file, example, loader and the CI secret and advisory scans | A dedicated scanner would recognise more secret shapes |
 | BIO-812 | Tested rules for what URLs and API responses may expose | **Implemented (CN-236):** `backend/webapp/tests_exposure.py` checks the seven rules over every classified route | The server must keep the referrer policy and ship no source maps (BIO-804) |
+| BIO-813 | CI/CD pipeline: checks on `dev` and `main`, secret and advisory scanning, packaged delivery, promotion gate | **Implemented (CN-233):** see [pipeline](CI_CD.md). Deployment is not set up | Branch protection (owner); a target host for BIO-804 |
 
 ## Order that the dependencies allow
 

@@ -1,0 +1,51 @@
+name: Delivery
+
+# Packages every dev commit as a candidate and every main commit as a release.
+# Nothing is deployed: no target host has been chosen (docs/CI_CD.md).
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      CHANNEL: ${{ (github.base_ref || github.ref_name) == 'main' && 'release' || 'candidate' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Keep dev-only files off main
+        if: ${{ env.CHANNEL == 'release' }}
+        run: python3 -m backend.ci.promotion_check
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '26.13.1'
+          package-manager-cache: false
+      - name: Build the website
+        env:
+          # A repository variable; empty until a domain is chosen, which leaves out canonical and sitemap.
+          BIO_SITE_URL: ${{ vars.BIO_SITE_URL }}
+        run: |
+          npm ci --prefix frontend
+          npm run build --prefix frontend
+      - name: Package the commit
+        run: python3 -m backend.ci.release_bundle --channel "$CHANNEL" --out "$RUNNER_TEMP/delivery"
+      - name: Keep the package
+        if: ${{ github.event_name == 'push' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: battle-it-out-${{ env.CHANNEL }}-${{ github.sha }}
+          path: ${{ runner.temp }}/delivery
+          if-no-files-found: error
+          retention-days: 90

@@ -2,10 +2,9 @@ name: Full Battlecode engine integration
 
 on:
   workflow_dispatch:
+  # Every pull request into main is a promotion, so it runs the whole suite.
   pull_request:
     branches: [main]
-    paths:
-      - .github/workflows/engine-integration.yml
 
 permissions:
   contents: read
