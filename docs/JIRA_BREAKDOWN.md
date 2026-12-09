@@ -105,7 +105,7 @@ These keep their original keys. They are listed because later epics wait for the
 | Key | Task | State today | Needs |
 |---|---|---|---|
 | BIO-712 | Semantic page structure on every route | **Implemented (CN-234):** one `main` and one `h1` per route, header and navigation landmarks, lists, row headers and links; checked on every route | A screen reader pass by a person |
-| BIO-713 | Search engine optimisation of the public pages: titles, meta and social tags, `robots.txt`, sitemap, pre-built landing page | **Partly implemented (CN-235):** pre-rendered landing page, a title per page, `noindex` elsewhere, favicon, social tags, `robots.txt`, site address setting for canonical and sitemap | Owner: domain, preview image, event date and place. A Lighthouse run. Server rule for `app.html` (BIO-804) |
+| BIO-713 | Search engine optimisation of the public pages: titles, meta and social tags, `robots.txt`, sitemap, pre-built landing page | **Implemented as far as local work goes (CN-235/238, Lighthouse SEO 100):** pre-rendered landing page, a title per page, `noindex` elsewhere, favicon, social tags, `robots.txt`, site address setting for canonical and sitemap | Owner: domain, preview image, event date and place. Server rule for `app.html` (BIO-804) |
 
 ## BIO-EPIC-08 --- QA, pilot and production (P0 launch gate)
 
