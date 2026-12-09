@@ -3793,3 +3793,10 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Checks: unit matrix 911 on each of four Pythons (62 skipped); 37 sandbox tests with real engine games; web 375
   (1 skipped); PostgreSQL library suite 667 (25 skipped); a fresh clone ran from `.env` alone.
 - Open: the CI secret and advisory scans wait for BIO-813.
+
+### 2026-12-09 — BIO-713 / CN-238: Lighthouse run
+
+- Documentation only. Lighthouse 13.7.0, installed outside the project at the owner's request.
+- Built landing page, served locally: SEO, accessibility and best practices 100; performance 96 mobile, 100 desktop.
+- This machine's `node` could not start (`libsimdjson.so.37` missing after a system update); a copy of the library
+  from the package cache was used through `LD_LIBRARY_PATH`. A full system upgrade should fix it.

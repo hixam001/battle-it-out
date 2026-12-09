@@ -35,13 +35,13 @@ remaining backlog after every task.
 - BIO-812 / CN-236 tests the URL and response exposure rules; a new route,
   path parameter or query parameter must pass `tests_exposure.py`.
 - BIO-713 / CN-235 pre-renders the landing page and sets titles and `noindex`.
-  Open: preview image, event data, domain, Lighthouse run, the `app.html`
-  server rule.
+  Lighthouse SEO 100 (CN-238). Open: preview image, event data, domain, the
+  `app.html` server rule.
 - BIO-712 / CN-234 gives every route its landmarks and one top heading.
 - CN-232 plans the next phase in `SECURITY_AND_SEO_PLAN.md`: BIO-809 to BIO-812
   (second audit, fixes, `.env`, URL and API exposure) and BIO-712 to BIO-713
-  (semantic pages, SEO). BIO-809 (needs the agent budget) and BIO-810 are not
-  started. Owner decided against sending every request as POST.
+  (semantic pages, SEO). BIO-809 is approved at no more than 40 agent calls;
+  BIO-810 follows it. Owner decided against sending every request as POST.
 - BIO-501 / CN-231 imports the registration form's response sheet (one response
   per team) and returns an invitation sheet with one code per person. The code
   now proves the email, so registration is one step;
@@ -1138,9 +1138,9 @@ provisioning. Target runtime deployment remains BIO-804 work.
     (`A. Download v1` covered or off screen) on the development machine, also on
     untouched `main`; CI passes.
 
-**Security and SEO phase (CN-232, not started):** BIO-809 to BIO-812 and BIO-712
-to BIO-713. Waiting on the owner: the audit's agent budget, a domain name, event
-facts and artwork, and a server.
+**Security and SEO phase (CN-232):** open are BIO-809 (second audit) and BIO-810
+(fixes). Waiting on the owner: a domain name, event facts and artwork, and a
+server.
 
 ## Decision register and next work
 

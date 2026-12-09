@@ -3050,3 +3050,25 @@ No requirement status changed.
 - The plan's CI scanning belongs to BIO-813, which is not yet pushed.
 
 No requirement status changed.
+
+## CN-238 (2026-12-09): Lighthouse run on the public page
+
+- **BIO-713:** Lighthouse 13.7.0 with headless Chromium, on the built landing
+  page served locally with a disposable API:
+
+  | Category | Mobile | Desktop |
+  |---|---:|---:|
+  | SEO | 100 | 100 |
+  | Accessibility | 100 | 100 |
+  | Best practices | 100 | 100 |
+  | Performance | 96 | 100 |
+
+- The remaining performance suggestions are the single JavaScript file (about
+  80 KiB unused on the landing page) and the render-blocking stylesheet. Not
+  changed: both scores meet the aim of this task.
+- The canonical address check does not apply while no domain is set, and a local
+  run says nothing about the deployed server's speed or headers.
+- Lighthouse's separate agent-browsing category asks for `llms.txt` and an agent
+  directory file. Neither is part of this task.
+
+No requirement status changed.
