@@ -154,7 +154,8 @@ the Chromium suite for frontend and backend changes to `main`.
 See [the workflow](../.github/workflows/web-tests.yml).
 Use the [Django local environment](../backend/webapp/README.md#install-and-run)
 with `BIO_WEB_DEBUG=1`, a fresh PostgreSQL database named `bio_qa_*`, and a new
-absolute `BIO_DATA_DIR`. Run the fixture commands from the repository root:
+absolute `BIO_DATA_DIR`, and `BIO_ENV_FILE=` (empty) so that no `.env` adds
+settings of your own. Run the fixture commands from the repository root:
 
 ```bash
 backend/.venvs/web/bin/python backend/webapp/manage.py migrate

@@ -3020,3 +3020,18 @@ No requirement status changed.
 - This was done ahead of BIO-810, which still waits for the second audit.
 
 No requirement status changed.
+
+## CN-237 (2026-12-09): Local environment file
+
+- **BIO-811:** `.env.example` lists every setting the code reads, without secret
+  values, and a test fails when one is missing. `manage.py`, the WSGI
+  application and the service runner read an ignored `.env`.
+- The loader fills only unset variables, accepts only `BIO_` names so a file
+  cannot change `PATH` or similar, and refuses a file that other users can read,
+  that another user owns, or that lies under `/usr`. Test runs read no `.env`.
+- The hostile test bot now asserts that of the repository it sees only
+  `backend`, so no file at the root is visible to bots.
+- A fresh clone migrated and answered health and readiness from `.env` alone.
+- The plan's CI scanning belongs to BIO-813, which is not yet pushed.
+
+No requirement status changed.
