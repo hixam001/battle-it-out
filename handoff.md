@@ -3777,3 +3777,11 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Changed: `backend/webapp/` (`tests_exposure.py`, `settings.py`), `frontend/index.html`, `frontend/prerender.mjs`.
 - Found and fixed: `OPTIONS` described every view; no referrer policy on the website.
 - Checks: 13 new tests; web 375 (1 skipped); PostgreSQL library suite 658 (25 skipped); 70 browser tests; build.
+
+### 2026-12-09 — BIO-811 / CN-237: local environment file
+
+- Changed: `.env.example`, `backend/services/env_file.py` and its tests, `manage.py`, `wsgi.py`, `runner.py`,
+  `run_tests.py`, a sandbox assertion and two READMEs.
+- Checks: unit matrix 911 on each of four Pythons (62 skipped); 37 sandbox tests with real engine games; web 375
+  (1 skipped); PostgreSQL library suite 667 (25 skipped); a fresh clone ran from `.env` alone.
+- Open: the CI secret and advisory scans wait for BIO-813.

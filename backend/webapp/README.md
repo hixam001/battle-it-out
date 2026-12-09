@@ -24,6 +24,14 @@ uv venv --python backend/.venvs/py3.15/bin/python backend/.venvs/web
 uv pip install --python backend/.venvs/web/bin/python -r backend/webapp/requirements.lock.txt
 ```
 
+For development, copy [`.env.example`](../../.env.example) to `.env` at the
+repository root, run `chmod 600 .env` and fill it in. `manage.py` (except
+`test`), the WSGI application and the service runner read it; variables already
+set win, only `BIO_` names are accepted, and a file other users can read is
+refused. `BIO_ENV_FILE` names another file, or none when empty. Bots cannot see
+the file; keep the repository outside `/usr`, which their sandbox mounts.
+Servers should keep a protected environment file of their service manager.
+
 Supply `BIO_WEB_SECRET_KEY` from a protected environment/secret mechanism
 (a private random value), `BIO_PGDATABASE`, `BIO_PGUSER`, `BIO_PGPASSWORD`,
 `BIO_PGHOST`, `BIO_PGPORT`, and `BIO_DATA_DIR`. All application and service
