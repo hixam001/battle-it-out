@@ -1,0 +1,30 @@
+[
+  {
+    "id": "GHSA-ffg3-p8fm-mjx2",
+    "package": "RestrictedPython",
+    "version": "8.1",
+    "reason": "SEC-016, open pending owner decision D-01: the engine package pins this version, and bot code is contained by the operating-system sandbox, not by RestrictedPython.",
+    "until": "2027-03-08"
+  },
+  {
+    "id": "PYSEC-2026-3917",
+    "package": "RestrictedPython",
+    "version": "8.1",
+    "reason": "Same advisory as GHSA-ffg3-p8fm-mjx2.",
+    "until": "2027-03-08"
+  },
+  {
+    "id": "GHSA-hp3v-5vw7-fx9w",
+    "package": "RestrictedPython",
+    "version": "8.1",
+    "reason": "SEC-016, open pending owner decision D-01: the engine package pins this version, and bot code is contained by the operating-system sandbox, not by RestrictedPython.",
+    "until": "2027-03-08"
+  },
+  {
+    "id": "PYSEC-2026-4161",
+    "package": "RestrictedPython",
+    "version": "8.1",
+    "reason": "Same advisory as GHSA-hp3v-5vw7-fx9w.",
+    "until": "2027-03-08"
+  }
+]

@@ -2971,6 +2971,21 @@ dependency or database migration changed.
 
 Planning only: no behaviour or requirement status changed.
 
+## CN-233 (2026-12-08): CI/CD pipeline and merging into `dev`
+
+- **BIO-813 / BIO-804 / BIO-811:** the owner asked for a complete CI/CD
+  pipeline in which each task branch is merged into `dev`, and `main` changes
+  only on their instruction.
+- Every existing check now runs for `dev` as well as `main`. A secret scan, a
+  dependency advisory check and a packaging step are new, and a pull request
+  into `main` also runs the full engine integration suite and refuses the
+  dev-only run scripts. See [CI/CD pipeline](CI_CD.md).
+- The scans are small scripts in `backend/ci/` instead of third-party scanner
+  binaries. They recognise fewer secret shapes than a dedicated scanner.
+- The two RestrictedPython advisories of SEC-016 are accepted in CI until
+  2027-03-08 so that new ones stand out. SEC-016 stays open.
+- Delivery stops at a stored package. No deployment target has been chosen.
+
 ## CN-234 (2026-12-08): Semantic page structure
 
 - **BIO-712 / BIO-NFR-12:** controls that only move between pages are links;

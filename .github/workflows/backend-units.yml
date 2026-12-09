@@ -2,15 +2,15 @@ name: Backend unit matrix
 
 on:
   pull_request:
-    branches: [main]
+    branches: [dev, main]
     paths:
       - backend/**
-      - .github/workflows/backend-units.yml
+      - .github/workflows/**
   push:
-    branches: [main]
+    branches: [dev, main]
     paths:
       - backend/**
-      - .github/workflows/backend-units.yml
+      - .github/workflows/**
 
 permissions:
   contents: read

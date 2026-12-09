@@ -22,8 +22,14 @@ remaining backlog after every task.
 
 ## Verified checkpoint and where Claude stopped
 
-- Current workflow (owner, 2026-12-08): branch from `origin/dev`, pull request
-  into `dev`, merge there; `main` changes only when the owner asks.
+- **Current workflow (owner, 2026-12-08, CN-233):** cut task branches from
+  `origin/dev`, open pull requests into `dev` and merge them once checks pass.
+  `main` changes only when the owner asks. See `CI_CD.md`, including how to
+  promote without the dev-only run scripts. This replaces older notes about
+  starting from and targeting `main`.
+- BIO-813 / CN-233 adds the pipeline (checks on `dev`, secret and advisory
+  scans, packaged delivery). Open: branch protection, deployment (no host
+  chosen).
 - BIO-811 / CN-237 adds the `.env` loader; a new `BIO_` setting must be listed
   in `.env.example`. BIO-813's CI scans complete BIO-811 once pushed.
 - BIO-812 / CN-236 tests the URL and response exposure rules; a new route,
@@ -31,13 +37,11 @@ remaining backlog after every task.
 - BIO-713 / CN-235 pre-renders the landing page and sets titles and `noindex`.
   Open: preview image, event data, domain, Lighthouse run, the `app.html`
   server rule.
-- BIO-712 / CN-234 gives every route its landmarks and one top heading. Next in
-  the phase plan: BIO-713 (SEO), then BIO-812 and BIO-811. BIO-813 (CI/CD,
-  CN-233) waits on the `workflow` token scope.
+- BIO-712 / CN-234 gives every route its landmarks and one top heading.
 - CN-232 plans the next phase in `SECURITY_AND_SEO_PLAN.md`: BIO-809 to BIO-812
   (second audit, fixes, `.env`, URL and API exposure) and BIO-712 to BIO-713
-  (semantic pages, SEO). Nothing is started. Owner decided against sending
-  every request as POST.
+  (semantic pages, SEO). BIO-809 (needs the agent budget) and BIO-810 are not
+  started. Owner decided against sending every request as POST.
 - BIO-501 / CN-231 imports the registration form's response sheet (one response
   per team) and returns an invitation sheet with one code per person. The code
   now proves the email, so registration is one step;

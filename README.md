@@ -73,6 +73,7 @@ All backend tests: `python3 backend/run_tests.py` (this Python), `--matrix` (eve
 | [`docs/REQUIREMENTS_COVERAGE.md`](docs/REQUIREMENTS_COVERAGE.md) | See, requirement by requirement, what Battlecode provides, what is built and what we still must develop |
 | [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md) | Use the current participant and Organizer console |
 | [`docs/ADMIN_GUIDE.md`](docs/ADMIN_GUIDE.md) | Use the Admin console and understand planned workflows |
+| [`docs/CI_CD.md`](docs/CI_CD.md) | Branch flow, hosted checks, packaged builds and promotion to `main` |
 | [`docs/OPERATIONS_RUNBOOK.md`](docs/OPERATIONS_RUNBOOK.md) | Triage service incidents and rehearse local backup, recovery and signing-key rotation |
 
 Documents label what is confirmed, proposed (needs approval), and unresolved (`[DECIDE]`). Do not turn a proposal into a requirement silently.

@@ -3,7 +3,9 @@
 **Date:** 2026-12-08\
 **Change notice:** CN-232\
 **Audience:** the project owner and contributors who carry out this phase.\
-**Status:** planned. No task below has started.
+**Status (2026-12-09):** BIO-712, BIO-811 and BIO-812 are implemented and
+BIO-713 partly (see the [task list](JIRA_BREAKDOWN.md)). BIO-809 waits for the
+owner's agreement to its agent budget, and BIO-810 for BIO-809.
 
 ## 1. Goal
 
@@ -40,7 +42,8 @@ needed before launch.
 
 ## 4. Order
 
-Each task has its own branch from `main` and its own pull request.
+Each task has its own branch from `dev` and its own pull request into `dev`
+(CN-233). `main` changes only when the owner asks.
 
 | Order | Key | Task | Needs |
 |---|---|---|---|
@@ -114,7 +117,8 @@ fixed or has a recorded owner decision.
 - The loader refuses a `.env` that other users of the machine can read.
 - A hostile test bot proves that it cannot read `.env`. The sandbox mounts only
   the interpreter, the runner folder and that team's bot today.
-- CI scans for committed secrets and for package advisories.
+- CI scans for committed secrets and for package advisories (done early in
+  BIO-813, CN-233).
 
 **Done when** a fresh clone runs from `.env` alone and CI fails on a planted
 secret.
