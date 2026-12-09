@@ -11,6 +11,7 @@ Audit of Battle It Out, 2026-12-08, of `origin/main` `dc5e81f`; fixes on
 | [SECURITY_TEST_PLAN.md](SECURITY_TEST_PLAN.md) / [SECURITY_TEST_RESULTS.md](SECURITY_TEST_RESULTS.md) | tests, and what actually ran |
 | [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md) | release verdict |
 | [MANUAL_ACTIONS.md](MANUAL_ACTIONS.md) | work only an operator or owner can do |
+| [SECOND_AUDIT.md](SECOND_AUDIT.md) | second audit (BIO-809): findings SEC-023 onwards, summary only until fixed |
 
 ## Method and limits
 

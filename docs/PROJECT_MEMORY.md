@@ -40,8 +40,9 @@ remaining backlog after every task.
 - BIO-712 / CN-234 gives every route its landmarks and one top heading.
 - CN-232 plans the next phase in `SECURITY_AND_SEO_PLAN.md`: BIO-809 to BIO-812
   (second audit, fixes, `.env`, URL and API exposure) and BIO-712 to BIO-713
-  (semantic pages, SEO). BIO-809 is approved at no more than 40 agent calls;
-  BIO-810 follows it. Owner decided against sending every request as POST.
+  (semantic pages, SEO). BIO-809 ran (CN-239): SEC-023 High, SEC-024 to SEC-028
+  Medium, SEC-029 to SEC-033 Low, SEC-034 and SEC-035 leads; details are held by
+  the owner until fixed (public repository). BIO-810 fixes them next. Owner decided against sending every request as POST.
 - BIO-501 / CN-231 imports the registration form's response sheet (one response
   per team) and returns an invitation sheet with one code per person. The code
   now proves the email, so registration is one step;
@@ -1138,8 +1139,9 @@ provisioning. Target runtime deployment remains BIO-804 work.
     (`A. Download v1` covered or off screen) on the development machine, also on
     untouched `main`; CI passes.
 
-**Security and SEO phase (CN-232):** open are BIO-809 (second audit) and BIO-810
-(fixes). Waiting on the owner: a domain name, event facts and artwork, and a
+**Security and SEO phase (CN-232):** open is BIO-810 (fixes for SEC-023 to SEC-035,
+SEC-016, SEC-019, the rest of SEC-022; the audit left eight units unhunted, see
+`docs/security/SECOND_AUDIT.md`). Waiting on the owner: a domain name, event facts and artwork, and a
 server.
 
 ## Decision register and next work

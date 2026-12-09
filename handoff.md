@@ -3800,3 +3800,12 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Built landing page, served locally: SEO, accessibility and best practices 100; performance 96 mobile, 100 desktop.
 - This machine's `node` could not start (`libsimdjson.so.37` missing after a system update); a copy of the library
   from the package cache was used through `LD_LIBRARY_PATH`. A full system upgrade should fix it.
+
+### 2026-12-09 — BIO-809 / CN-239: second security audit
+
+- Standard profile, 40 agent calls used (the owner's cap). Output is outside the repository (public repo, unfixed
+  issues); `docs/security/SECOND_AUDIT.md` has identifiers, severity and area only.
+- Result: 1 High, 5 Medium, 5 Low confirmed (SEC-023 to SEC-033), 2 leads (SEC-034, SEC-035); ASVS 5.0 level 2: 103
+  pass, 51 fail, 76 not applicable, 23 owner. Secret scan and `npm audit` clean.
+- Partial coverage: 8 units deferred; no ZAP run; no real engine, browser or spreadsheet application in the sandbox.
+- Next: BIO-810, highest severity first, each fix with a test that fails without it.
