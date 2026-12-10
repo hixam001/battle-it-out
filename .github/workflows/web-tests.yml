@@ -23,6 +23,15 @@ concurrency:
 
 jobs:
   test:
+    name: ${{ matrix.check }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - storage: file
+            check: test
+          - storage: postgresql
+            check: test (PostgreSQL)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     services:
@@ -76,6 +85,7 @@ jobs:
             printf 'BIO_DATA_DIR=%s\n' "$test_root/state"
           } >> "$GITHUB_ENV"
       - name: Run Django web tests
+        if: ${{ matrix.storage == 'file' }}
         run: |
           python=backend/.venvs/web/bin/python
           manage=backend/webapp/manage.py
@@ -87,6 +97,8 @@ jobs:
       - name: Run service library suites against PostgreSQL
         run: backend/.venvs/web/bin/python backend/webapp/manage.py test backend.webapp.postgres_library_suite --noinput
       - name: Run Playwright on disposable local services
+        env:
+          BIO_CI_STORAGE: ${{ matrix.storage }}
         run: |
           python=backend/.venvs/web/bin/python
           manage=backend/webapp/manage.py
@@ -95,6 +107,23 @@ jobs:
           "$BIO_BROWSER_PATH" --version
           "$python" "$manage" migrate --noinput
           "$python" -m frontend.tests.seed_fixture
+          if [[ "$BIO_CI_STORAGE" == postgresql ]]; then
+            dsn="host=$BIO_PGHOST port=$BIO_PGPORT dbname=$BIO_PGDATABASE user=$BIO_PGUSER password=$BIO_PGPASSWORD"
+            export BIO_WORK_QUEUE_DSN="$dsn" BIO_NOTIFICATION_STORE_DSN="$dsn" BIO_EMAIL_ALERT_RECEIPTS_DSN="$dsn"
+            export BIO_TOURNAMENT_STORE_DSN="$dsn" BIO_REGISTRATION_STORE_DSN="$dsn" BIO_SUBMISSION_REGISTRY_DSN="$dsn"
+            export BIO_REPLAY_INDEX_DSN="$dsn" BIO_MATCH_STORE_DSN="$dsn"
+            "$python" "$manage" import_work_queue "$BIO_DATA_DIR/queue.json"
+            "$python" "$manage" import_notifications "$BIO_DATA_DIR/notifications.json"
+            "$python" "$manage" import_tournaments "$BIO_DATA_DIR/tournaments.json"
+            "$python" "$manage" import_registration "$BIO_DATA_DIR/registration.json"
+            "$python" "$manage" import_submission_registry "$BIO_DATA_DIR/registry.json"
+            "$python" "$manage" import_replay_index "$BIO_DATA_DIR/replays.json"
+            "$python" "$manage" import_match_store "$BIO_DATA_DIR/matches.json"
+            legacy_dir=$(mktemp -d "$RUNNER_TEMP/bio-legacy-store-fixture.XXXXXX")
+            for store in queue notifications tournaments registration registry replays matches; do
+              mv "$BIO_DATA_DIR/$store.json" "$legacy_dir/"
+            done
+          fi
           export BIO_ENGINE_JAR="$BIO_DATA_DIR/fixture-engine.jar"
           "$python" "$manage" runserver 127.0.0.1:8000 --noreload > "$RUNNER_TEMP/bio-django.log" 2>&1 &
           django_pid=$!
@@ -109,5 +138,5 @@ jobs:
           }
           trap cleanup EXIT
           curl --fail --silent --show-error --max-time 2 --retry 20 --retry-delay 1 --retry-all-errors \
-            http://127.0.0.1:5173/api/v1/health/
+            http://127.0.0.1:5173/api/v1/ready/
           npm test --prefix frontend -- --max-failures=1
