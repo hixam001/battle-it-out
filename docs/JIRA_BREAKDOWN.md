@@ -130,8 +130,8 @@ These prepare for BIO-801, which still needs an independent reviewer.
 
 | Key | Task | State today | Needs |
 |---|---|---|---|
-| BIO-809 | Second security audit against OWASP ASVS 5.0 Level 2, the API Top 10 and the Top 10 | Done as far as the budget allowed (CN-239): [summary](security/SECOND_AUDIT.md); partial coverage, no ZAP run | Agent budget approved |
-| BIO-810 | Fix its findings and the ones still open | Planned: §6; SEC-023 to SEC-035 | BIO-809 |
+| BIO-809 | Second security audit against OWASP ASVS 5.0 Level 2, the API Top 10 and the Top 10 | Done (CN-239, CN-240): [summary](security/SECOND_AUDIT.md); all units hunted, ZAP baseline and all three checklists run; browser, Excel and the deployed site untested | Agent budget approved |
+| BIO-810 | Fix its findings and the ones still open | Planned: §6; SEC-023 to SEC-043 | BIO-809 |
 | BIO-811 | Ignored `.env`, committed example, secret and advisory scanning | **Implemented (CN-233/237):** environment file, example, loader and the CI secret and advisory scans | A dedicated scanner would recognise more secret shapes |
 | BIO-812 | Tested rules for what URLs and API responses may expose | **Implemented (CN-236):** `backend/webapp/tests_exposure.py` checks the seven rules over every classified route | The server must keep the referrer policy and ship no source maps (BIO-804) |
 | BIO-813 | CI/CD pipeline: checks on `dev` and `main`, secret and advisory scanning, packaged delivery, promotion gate | **Implemented (CN-233):** see [pipeline](CI_CD.md). Deployment is not set up | Branch protection (owner); a target host for BIO-804 |

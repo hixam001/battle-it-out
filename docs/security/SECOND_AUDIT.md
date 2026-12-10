@@ -1,33 +1,42 @@
-# Second security audit (BIO-809, CN-239)
+# Second security audit (BIO-809, CN-239, CN-240)
 
-**Date:** 2026-12-09. **Source:** `origin/dev` at `ca03a8a` (same tree as the audited commit `2084dd7`).
+**Date:** 2026-12-09 and 2026-12-10. **Source:** the tree of `origin/dev` at `ca03a8a` (audited commit `2084dd7`).
 **Audience:** the owner and the people who fix the findings (BIO-810).
 
 ## Disclosure note
 
 This repository is public. The detailed report (traces, reproductions, fixes) stays with the owner, outside the
 repository, until each finding is fixed. This page lists only identifiers, severity and the affected area. The
-checklist table and details move into `docs/security/` after BIO-810 closes them.
+checklist tables and details move into `docs/security/` after BIO-810 closes them.
 
 ## Method and limits
 
-- Standard profile, whole repository, 40 agent calls set by the owner and all used: reconnaissance, 11 hunters
-  over 26 coverage units, 3 checklist reviewers, 3 coverage critics, 13 independent verifiers of candidates and
-  5 final-record checks. The final checks were batched, with several records per agent, to stay in budget.
+- Standard profile, whole repository. The owner set 40 agent calls, then on 2026-12-09 approved 30 more ("use OWASP
+  ZAP and all the things not done, complete them"); all 70 were used. The first 40: reconnaissance, 11 hunters
+  over 26 coverage units, 3 checklist reviewers, 3 coverage critics, 13 independent verifiers and 5 final-record
+  checks. The extension: 8 hunters (the 8 deferred units plus 2 gaps named by the last critic), a checklist agent
+  (OWASP API Security Top 10 2023 and Top 10 2025), an injection-test agent, 8 verifiers, 2 final-record checks and
+  a final critic. Eight extension agents were stopped by an account usage limit and resumed.
 - Target code ran only in a sandbox: no external network, read-only checkout, empty environment, scratch-only
-  writes and resource limits, with a throwaway PostgreSQL. Nothing deployed was tested; none exists.
+  writes and resource limits, with a throwaway PostgreSQL. The extension added a mode with the real Java engine.
+  Nothing deployed was tested; none exists.
+- **OWASP ZAP baseline** (passive, container image) against a disposable local stack with its own database and
+  made-up data: 0 failures. The warnings are missing security headers on the Vite preview server (the real web
+  server must send them; see `MANUAL_ACTIONS.md`) and the development server's `Server` header. To be repeated on
+  the deployed site. No active or authenticated scan was run.
 - Parent-run scans: secret scan of tracked files and history (no match), OSV query (only the four accepted
   RestrictedPython advisories, SEC-016), `npm audit` (0).
-- Not done: OWASP ZAP baseline (not installed, not downloaded); real Java engine matches, the browser and a
-  spreadsheet application were not available in the sandbox.
-- **Partial coverage.** Eight units were not hunted for lack of budget or because they need the real engine
-  (listed below). A clean result here does not cover them.
+- **Coverage.** All 36 units were hunted. It is still not a clean claim: the last two units had no critic pass
+  after them, SEC-043 has no verifier, and SEC-040 to SEC-042 have no separate final-record check.
+- Not done: a browser (SPA rendering, the CSP meta tag, the replay decoder against a hostile file); Excel; the
+  deployed environment; operator-supplied mail adapters and operator-only scripts (read, not executed).
 
 ## Findings
 
 | ID | Severity | Area | Status |
 |---|---|---|---|
 | SEC-023 | High | Match runner and result handling | OPEN: reproduced and independently verified |
+| SEC-035 | High | Match runner and engine frames (opponent attribution) | OPEN: reproduced on the real engine and verified |
 | SEC-024 | Medium | Bracket draw and upload checks | OPEN: reproduced and verified |
 | SEC-025 | Medium | Bot upload check in the web process | OPEN: reproduced and verified |
 | SEC-026 | Medium | Registration limits (a design decision is needed) | OPEN: reproduced and verified |
@@ -38,24 +47,36 @@ checklist table and details move into `docs/security/` after BIO-810 closes them
 | SEC-031 | Low | Spreadsheet import memory | OPEN: reproduced and verified |
 | SEC-032 | Low | Registration locking | OPEN: reproduced and verified (file store only) |
 | SEC-033 | Low | Audit feed after a tournament is deleted | OPEN: reproduced and verified |
-| SEC-034 | Lead | Invitation sheet export | NEEDS VALIDATION (no spreadsheet application) |
-| SEC-035 | Lead | Match runner and engine frames | NEEDS VALIDATION (needs the real engine) |
+| SEC-036 | Low | Registry incidents after a tournament is deleted | OPEN: reproduced and verified |
+| SEC-038 | Low | Spreadsheet import XML guard | OPEN: reproduced and verified |
+| SEC-039 | Info | Spreadsheet preview input check | OPEN: reproduced and verified |
+| SEC-040 | Low | Anonymous registration cost | OPEN: reproduced and verified |
+| SEC-041 | Low | Worker image build | OPEN: reproduced and verified |
+| SEC-042 | Low | Dispute reply storage | OPEN: reproduced and verified |
+| SEC-034 | Lead | Invitation sheet export | NEEDS VALIDATION (not reproduced in LibreOffice; Excel untested) |
+| SEC-037 | Lead | Bot upload compile memory | NEEDS VALIDATION (depends on host memory limits) |
+| SEC-043 | Lead | Live-board polling cost | NEEDS VALIDATION (no verifier; deployment facts) |
 
-Also found by the hunters and queued for BIO-810 as ordinary defects: the worker-image build fails at the
-`psycopg` step because of the hash lines in the lock file; an undefined name in the tournament purge error path;
-an unchecked field in the spreadsheet request; and the other hardening notes of the run.
+Also queued for BIO-810 as ordinary defects: an undefined name in the tournament purge error path, and the other
+hardening notes of the run (kept in the private report).
 
-## Deferred coverage
+## Checklists
 
-Roster mutators and the invitation-code lifecycle; the sibling attempt budgets (reset, resend, sign-in);
-reused team keys after deletion (state outside the audit feed); the worker-side compile of a stored upload;
-identifier-to-path derivation; email adapters and the outbox; store query construction and migrations; and the
-Java engine's handling of runner frames.
+- **ASVS 5.0, level 1 and 2:** 253 requirements, each answered once with evidence: pass 103, fail 51, not
+  applicable 76, needs owner observation 23. Most fails are hardening only; the ones with real impact are covered
+  by SEC-026, SEC-029 and SEC-031 or are listed for BIO-810: no second factor for participants (V6.3.3), no idle
+  session timeout (V7.3.1), data left on screen after logout or expiry (V14.3.1), and missing authentication,
+  authorization and rate-limit logging (V16.2.1, V16.3.1 to V16.3.3). The 23 owner items need a deployed system.
+  The extension findings were not mapped back into the ASVS list.
+- **OWASP API Security Top 10 (2023):** 7 pass (API1, 3, 5, 7, 8, 9, 10), 3 fail (API2, API4, API6). All 72 routes
+  were checked and the project's permission matrix passed in the sandbox.
+- **OWASP Top 10 (2025):** 2 pass (A01, A02), 8 fail (A03 to A10), each tied to findings above or to the known
+  open items (SEC-016 advisories, authenticator secrets stored unencrypted).
+- **Injection tests (plan section 5):** 11 tests; 8 pass, 3 fail (XML parsing, expansion bombs, wrong JSON types),
+  all tied to SEC-031, SEC-038 and SEC-039. About 40,000 hostile requests on 74 routes found no SQL, command,
+  path, header, log or email-header injection and no mass assignment.
 
-## ASVS 5.0, level 1 and 2
+## Next
 
-253 requirements, each answered once with evidence: pass 103, fail 51, not applicable 76, needs owner
-observation 23. Most fails are hardening only; the ones with real impact are covered by SEC-026, SEC-029 and
-SEC-031 or are listed for BIO-810: no second factor for participants (V6.3.3), no idle session timeout
-(V7.3.1), data left on screen after logout or expiry (V14.3.1), and missing authentication, authorization and
-rate-limit logging (V16.2.1, V16.3.1 to V16.3.3). The 23 owner items need a deployed system.
+BIO-810 fixes the findings, highest severity first, each with a test that fails without the fix. SEC-023 and
+SEC-035 come first.
