@@ -3103,3 +3103,20 @@ No requirement status changed.
 - Decision: fixing (BIO-810) follows, SEC-023 and SEC-035 first.
 
 No requirement status changed.
+
+## CN-241 (2026-12-10): leftover branches merged into dev
+
+- Owner asked to push all branches and merge everything into `dev` without conflicts. Six branches carried commits
+  `dev` did not have; all are now merged, and every local branch is on `origin`.
+- Three old stacked-PR branches (`BIO-205-failure-classification`, `BIO-206-structured-logs`,
+  `BIO-EPIC-01-bot-execution-limits`): content was already in `dev`; merged for history only.
+- `BIO-804-verify-browser-postgres-storage`: browser CI now also runs against PostgreSQL storage (a matrix in
+  `web-tests.yml`). `BIO-606-sync-replay-files-before-index-commit`: replay files and folders are flushed before the
+  index record is committed; one conflict in `replays.py` resolved by keeping both the worker-replay sweep and the
+  directory sync; the new test and the 186 orchestrator tests pass.
+- `BIO-EPIC-00-pr-44-54-reconciliation`: a local combination of PRs 44 to 54, all of which reached `dev` one by one.
+  Merged with the `ours` strategy so `dev` keeps its content; its only unique commit (a dated record of local
+  verification) is not carried over and stays readable on that branch.
+
+No requirement status changed.
+

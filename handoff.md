@@ -3780,6 +3780,10 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   policy errors; 70 browser tests passed on disposable local services.
 - Open: preview image, event structured data, domain, Lighthouse run, server rule for `app.html`.
 
+### 2026-12-10 — CN-241: leftover branches merged into dev
+
+- Six branches with commits not in `dev` merged (three no-op stacked PRs, BIO-804 browser CI on PostgreSQL, BIO-606 replay directory sync with one resolved conflict, the PR 44-54 reconciliation branch recorded with `ours`). All local branches pushed. Orchestrator tests: 186 pass.
+
 ### 2026-12-10 — BIO-809 / CN-240: audit extension (ZAP, deferred units, checklists)
 
 - Owner approved 30 more agent calls; 70 used in total. Deferred units hunted (no new High from them), engine mode added to the
