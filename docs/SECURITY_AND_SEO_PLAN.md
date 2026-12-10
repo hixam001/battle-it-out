@@ -6,7 +6,7 @@
 **Status (2026-12-09):** BIO-712, BIO-713, BIO-811 and BIO-812 are implemented
 as far as local work goes (see the [task list](JIRA_BREAKDOWN.md)). The owner
 approved a standard-profile budget of at most 40 agent calls for BIO-809, which
-is done (CN-239, partial coverage). BIO-810 is next.
+is done (CN-239, CN-240: 70 calls after a 30-call extension, ZAP baseline and all checklists run). BIO-810 is next.
 
 ## 1. Goal
 

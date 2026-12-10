@@ -3086,3 +3086,20 @@ No requirement status changed.
 - Decision: the budget is spent. Fixing the findings (BIO-810) follows, highest severity first.
 
 No requirement status changed.
+
+## CN-240 (2026-12-10): second security audit, extension
+
+- **BIO-809 completed.** The owner approved 30 more agent calls ("use OWASP ZAP and all the things not done,
+  complete them"); all 70 calls are used. The eight deferred units, two gaps named by the final critic, the
+  OWASP API Security Top 10 (2023) and Top 10 (2025) checklists and the plan's injection test list were done.
+  The sandbox gained a mode with the real Java engine. Result in `docs/security/SECOND_AUDIT.md`: two High (SEC-023 and
+  SEC-035, now reproduced on the real engine), five Medium, ten Low and one informational finding, three leads.
+- OWASP ZAP baseline (passive) against a disposable local stack: 0 failures; header warnings belong to the
+  development servers and must be rechecked on the deployed site.
+- The page still lists only identifiers, severity and area (public repository). The private report holds details.
+- Coverage is now complete in the sense that no unit is deferred, but not clean: the last two units had no critic
+  pass after them, SEC-043 has no verifier and SEC-040 to SEC-042 have no separate final-record check.
+- Not done: browser checks, Excel (SEC-034), the deployed environment, active and authenticated ZAP scans.
+- Decision: fixing (BIO-810) follows, SEC-023 and SEC-035 first.
+
+No requirement status changed.

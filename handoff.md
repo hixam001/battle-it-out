@@ -3780,6 +3780,15 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   policy errors; 70 browser tests passed on disposable local services.
 - Open: preview image, event structured data, domain, Lighthouse run, server rule for `app.html`.
 
+### 2026-12-10 — BIO-809 / CN-240: audit extension (ZAP, deferred units, checklists)
+
+- Owner approved 30 more agent calls; 70 used in total. Deferred units hunted (no new High from them), engine mode added to the
+  sandbox, SEC-035 settled on the real engine and raised to High, API Top 10 (2023), Top 10 (2025) and the injection list run.
+- OWASP ZAP baseline (podman image `ghcr.io/zaproxy/zaproxy:stable`) against a disposable local stack: 0 failures.
+- Result: 21 records, SEC-023 to SEC-043 (2 High, 5 Medium, 10 Low, 1 informational, 3 leads). Page: `docs/security/SECOND_AUDIT.md`.
+- Not done: browser, Excel, deployed site, active ZAP scan; SEC-043 has no verifier; SEC-040 to SEC-042 no final-record check.
+- Next: BIO-810, SEC-023 and SEC-035 first, each fix with a test that fails without it.
+
 ### 2026-12-08 — BIO-812 / CN-236: URL and response exposure rules
 
 - Changed: `backend/webapp/` (`tests_exposure.py`, `settings.py`), `frontend/index.html`, `frontend/prerender.mjs`.
