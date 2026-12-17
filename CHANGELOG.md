@@ -4,6 +4,12 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Security
+
+- **Django 6.1.4 (BIO-815, CN-243):** the website now runs on Django 6.1.4,
+  which fixes seven published Django security advisories that affected the
+  previously pinned 6.1.3.
+
 ### Added
 
 - **Agent harness (BIO-814, CN-242):** several coding agents can now take

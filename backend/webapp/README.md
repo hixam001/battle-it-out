@@ -517,7 +517,7 @@ official game references, empty histories and current permissions. Staff
 history and validation reads are audited in PostgreSQL. Staff source/bundle
 downloads retain the registry's existing audit and integrity checks.
 
-Pinned web versions are Django 6.1.3, DRF 3.18.3 and psycopg 3.3.9; the separate
+Pinned web versions are Django 6.1.4, DRF 3.18.3 and psycopg 3.3.9; the separate
 web environment preserves the bot environment pins. Django documents Python 3.15
 support from 6.1.3 in its [6.1 release notes](https://docs.djangoproject.com/en/6.1/releases/6.1/).
 The [DRF requirements](https://www.django-rest-framework.org/) informed the chosen
