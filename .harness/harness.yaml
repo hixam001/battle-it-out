@@ -9,7 +9,7 @@ repo:
   pr_base_branch: dev            # pull requests target dev, never main
   protected_branches: [main]     # the harness refuses to push to or target these
   branch_template: "feat/{ticket}"
-  pr_title_template: "{ticket} {title}"        # matches the repository's existing PR and commit subjects
+  pr_title_template: "{ticket} {title}"
   commit_template: "{ticket} {title}"
   merge_method: squash           # squash | merge | rebase
   auto_merge: true               # merge once every GitHub Actions check passes
@@ -53,14 +53,14 @@ backends:
   local_qwen:
     kind: opencode
     health_url: http://127.0.0.1:18200/v1/models
-    launcher: "qwen-code --kvmem"          # starts the KVMem server when it is down
-    command: [opencode, run, --model, kvmem/qwen4-pi-agent, --format, json, --archived]
-    read_only_args: [--agent, plan]
-    write_args: [--agent, build, --auto]
-    audit_args: [--agent, build, --auto]
-    max_concurrent: 1                       # one KVMem job at a time, enforced by a process lock
+    launcher: "qwen-code --kvmem"
+    command: [opencode, run, --format, json, --archived]
+    read_only_args: [--model, "kvmem/qwen4-pi-agent#low", --agent, plan]
+    write_args: [--model, "kvmem/qwen4-pi-agent#medium", --agent, build, --auto]
+    audit_args: [--model, "kvmem/qwen4-pi-agent#medium", --agent, build, --auto]
+    max_concurrent: 1
     max_reasoning_tokens: 4096
-    timeout_minutes: 60
+    timeout_minutes: 25
   claude:
     kind: claude
     command: [claude, -p, --output-format, json]
@@ -79,7 +79,7 @@ backends:
     timeout_minutes: 60
   antigravity:
     kind: antigravity
-    command: [agy, -p]                      # prompt on stdin; install with omarchy-install-ai-cli-agy
+    command: [agy, -p]
     read_only_args: []
     write_args: []
     audit_args: []
@@ -95,8 +95,6 @@ roles:
   reviewer:       {stage: NEEDS_REVIEW, prompt: prompts/reviewer.md,       schema: schemas/review.schema.json, mode: read_only}
   live_auditor:   {stage: NEEDS_AUDIT,  prompt: prompts/live_auditor.md,   schema: schemas/audit.schema.json,  mode: audit}
 
-# Which backends may take each role, in order of preference. A worker takes a stage only if its
-# backend is listed for that role in the active profile. Override with --profile.
 active_profile: squad
 profiles:
   multi_hybrid:
@@ -106,7 +104,7 @@ profiles:
     coder_frontend: [antigravity, local_qwen, codex]
     reviewer: [claude, codex]
     live_auditor: [antigravity, claude]
-  squad:                                   # antigravity + claude + local_qwen side by side
+  squad:
     planner: [claude, local_qwen, antigravity]
     coder_backend: [local_qwen, claude, antigravity]
     coder_engine: [claude, local_qwen, antigravity]
@@ -118,8 +116,6 @@ profiles:
   single_antigravity: {solo: antigravity}
   single_local: {solo: local_qwen}
 
-# Progressive disclosure: each role reads only these. Forms: "path", "path#Heading" (one section),
-# "path@head:N", "path@tail:N". Never all of docs/. handoff.md alone is about 80k tokens.
 role_context:
   planner:
     - .harness/AGENTS.md
@@ -152,12 +148,12 @@ role_context:
     - docs/security/THREAT_MODEL.md
     - docs/security/SECURITY_FINDINGS.md@head:200
     - docs/PROJECT_MEMORY.md#Rules and non-obvious lessons to preserve
-  live_auditor:                            # blind: no source, no diff
+  live_auditor:
     - PRODUCT.md
     - DESIGN.md
     - docs/APP_FLOW.md
     - docs/TEST_PLAN.md@head:200
-context_char_budget: 120000
+context_char_budget: 40000
 
 circuit_breakers:
   max_coder_retries: 3
@@ -167,21 +163,18 @@ circuit_breakers:
   feedback_tail_lines: 150
 
 leases:
-  seconds: 300            # renewed every 60 s while a stage runs; a dead worker's job returns after this
+  seconds: 300
   heartbeat_seconds: 60
 
 queue:
-  # A row whose "State today" starts with one of these is finished work, not queued.
   done_patterns: ['^\**(implemented|complete|done|delivered)\b']
-  # Open rows whose "Needs" match these wait for a person (owner decision, provider, reviewer).
   human_patterns: ['\bowner\b', '\breviewer\b', '\bprovider\b', 'hardware', 'hosting', 'domain', 'budget', 'sign-off', 'approval']
-  # Tasks that are people's work by their nature, whatever the Needs column says.
   human_task_patterns: ['\bpilot\b', 'go-live', '\bsign-off\b', '^deployment\b']
   migration_patterns: ['\bmigration', '\bschema\b']
   epic_priority: {P0: 0, P1: 1, P2: 2}
-  include: []             # if set, only these keys are queued
+  include: []
   exclude: []
-  overrides: {}           # e.g. BIO-810: {priority: 0, file_scope: [backend/webapp/], requires_db_migration: false}
+  overrides: {}
 
 areas:
   engine: [backend/match_runner/, backend/match_orchestrator/, backend/bot_validator/, backend/submission_check/,

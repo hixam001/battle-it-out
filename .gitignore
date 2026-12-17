@@ -40,3 +40,8 @@ backend/webapp/.state/
 .harness/BOARD.yaml
 .harness/handoffs/*
 !.harness/handoffs/TEMPLATE.md
+.worktrees/
+.harness/memory/state.db*
+.harness/artifacts/
+.harness/logs/
+.harness/handoffs/
