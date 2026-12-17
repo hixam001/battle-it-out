@@ -45,3 +45,4 @@ backend/webapp/.state/
 .harness/artifacts/
 .harness/logs/
 .harness/handoffs/
+backend/.cache/
