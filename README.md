@@ -56,6 +56,7 @@ All backend tests: `python3 backend/run_tests.py` (this Python), `--matrix` (eve
 | `PRODUCT.md` | Product context for design tooling, derived from the docs |
 | `handoff.md` | Current state, working rules, and task log: read this first |
 | `CHANGELOG.md` | Notable changes |
+| `.harness/` | Multi-agent harness: shared ticket queue, role prompts, `verify.sh`, merge gate into `dev` ([guide](.harness/README.md)) |
 
 ## Documentation
 

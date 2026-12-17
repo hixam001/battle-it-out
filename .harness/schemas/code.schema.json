@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Coder result (becomes .harness/handoffs/<TICKET_ID>.md and the status-document updates)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status", "summary", "files_changed", "tests_added", "tests_run", "changelog", "task_log", "change_notice", "memory_bullet", "coverage_updates", "risks", "decisions"],
+  "properties": {
+    "status": {"enum": ["DONE", "BLOCKED_MANUAL_ACTION"]},
+    "manual_action": {"type": "string"},
+    "summary": {"type": "string", "minLength": 20},
+    "files_changed": {"type": "array", "items": {"type": "string"}},
+    "tests_added": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["name", "ac_ids"],
+        "properties": {
+          "name": {"type": "string"},
+          "ac_ids": {"type": "array", "items": {"type": "string"}},
+          "regression_for": {"type": "string", "description": "The defect this test pins, on a retry"}
+        }
+      }
+    },
+    "tests_run": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["command", "result"],
+        "properties": {"command": {"type": "string"}, "result": {"type": "string"}}
+      }
+    },
+    "changelog": {
+      "type": "object", "additionalProperties": false, "required": ["section", "title", "text"],
+      "properties": {
+        "section": {"enum": ["Added", "Changed", "Fixed", "Security", "Removed"]},
+        "title": {"type": "string", "description": "Short bold lead, e.g. 'Registration form import'"},
+        "text": {"type": "string", "description": "One or two plain sentences for readers of the changelog"}
+      }
+    },
+    "task_log": {"type": "array", "minItems": 2, "items": {"type": "string"}, "description": "handoff.md bullets: Changed / Checks / Owner decisions / Open. Write CN-XXX where the change-notice number belongs."},
+    "change_notice": {"type": "string", "description": "Markdown body of the change notice (bullets). The merge gate adds the heading and number."},
+    "memory_bullet": {"type": "string", "description": "One PROJECT_MEMORY checkpoint sentence; the gate prefixes '<TICKET> / CN-NNN'."},
+    "coverage_updates": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["requirement_id", "status"],
+        "properties": {
+          "requirement_id": {"type": "string", "pattern": "^(SRD|BIO-REQ|BIO-NFR)-\\d+$"},
+          "status": {"enum": ["DONE", "PARTIAL", "TODO"]},
+          "gap": {"type": "string"}
+        }
+      }
+    },
+    "jira_state_today": {"type": "string", "description": "New 'State today' cell for the ticket row, e.g. '**Implemented (CN-XXX):** ...'"},
+    "risks": {"type": "array", "items": {"type": "string"}},
+    "decisions": {"type": "array", "items": {"type": "string"}}
+  }
+}

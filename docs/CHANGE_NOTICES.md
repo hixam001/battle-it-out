@@ -3120,3 +3120,46 @@ No requirement status changed.
 
 No requirement status changed.
 
+## CN-242 (2026-12-17): Multi-agent harness
+
+- Owner request: run Claude Code, Antigravity and the local KVMem model (through OpenCode), and
+  optionally Codex, together or one at a time on the open tickets of `JIRA_BREAKDOWN.md`, following
+  the CI/CD pipeline of CN-233: a branch per ticket from `origin/dev`, a pull request into `dev`,
+  automated checks, and a merge on GitHub after the Actions checks pass.
+- Added `.harness/`: `orchestrator.py` with a SQLite (WAL) queue in `.harness/memory/state.db`,
+  atomic claims (`BEGIN IMMEDIATE`), leases with stale-lease recovery, file-scope locks, a serialized
+  migration lock, per-backend concurrency (one KVMem job at a time), worker loops, a serialized merge
+  daemon, `autopilot`, a tmux launcher and a dry-run simulator. Role prompts and JSON schemas for
+  planner, three coders, reviewer and blind live auditor; `verify.sh`, which mirrors CI on random
+  ports; `tools/stack.sh` (disposable PostgreSQL, API and website); a browser probe for the auditor.
+- Gates in code, not in agent claims: diffs outside the planned files, edits to status documents,
+  workflows or `.harness/`, and skip/`TODO`/lint-disable shortcuts are rejected; reviewer findings
+  whose quote is not in the diff are dropped; identical diffs, retries, audit cycles and cost trip
+  breakers that hand the ticket to a person and let the queue continue.
+- Status documents: agents never edit them. The merge daemon writes the changelog, handoff, change
+  notice, project memory, coverage and Jira entries from the ticket's structured result on the
+  ticket branch, one ticket at a time, and drops that commit when the ticket goes back to a coder,
+  so change-notice numbers never collide.
+- Also: `CLAUDE.md` and `.agent/rules/harness.md` link to `.harness/AGENTS.md` (root `AGENTS.md`
+  stays ignored and is created by `init`); `opencode.json` points OpenCode at the KVMem server;
+  `.worktreeinclude`; `frontend/tests/fixtures/runtime-sensor.ts` fails a browser test on page
+  errors, console errors, HTTP 5xx and broken images (not yet used by the existing specs); the
+  development website reads `BIO_WEB_API_URL` for its `/api` proxy (listed in `.env.example`).
+- Decisions (reversible, recorded in `harness.yaml`): branches `feat/<TICKET_ID>` as the owner's
+  request specified (the handoff rule asks for Jira notation; the key is kept); squash merges with
+  the repository's "`BIO-NNN Title`" subjects; open rows that need the owner, a provider, a reviewer
+  or people's work start as `BLOCKED_NEEDS_HUMAN`. `opencode.json` leaves `handoff.md` out of the
+  instructions: it is about 80k tokens, most of the local model's context.
+- Verified: 19 harness tests; the concurrency self-test (six worker processes and the merge daemon,
+  about 390 claims over 82 tickets, no double claim, no overlapping lock, no SQLite error, KVMem at
+  most one job); two end-to-end runs in a throwaway clone with a local bare `origin`, fake agent and
+  `gh` CLIs: one ticket went from plan to a squash merge on `dev` with all six status documents; the
+  second survived a grounded review finding, a red CI run with its log fed back, and `dev` moving
+  mid-flight (rebase and re-verify). `verify.sh --stage web,build,e2e` (Brave as the browser): web
+  375 (1 skipped), PostgreSQL library suite 669 (26 skipped), build, 70 browser tests, exit 0; the
+  auditor's browser probe ran against a live `stack.sh` stack. Stages that need the engine did not
+  run here (no JDK on this machine); `static` fails on new public Django 6.1.3 advisories that
+  predate this change.
+- Open: no ticket has been delivered by real agents; `agy` and `claude` are not installed on this
+  machine and the KVMem server was down; the blind audit is enforced by prompt and working
+  directory, not by a sandbox; branch protection on `dev` (owner).

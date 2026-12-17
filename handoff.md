@@ -3822,3 +3822,23 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   pass, 51 fail, 76 not applicable, 23 owner. Secret scan and `npm audit` clean.
 - Partial coverage: 8 units deferred; no ZAP run; no real engine, browser or spreadsheet application in the sandbox.
 - Next: BIO-810, highest severity first, each fix with a test that fails without it.
+
+### 2026-12-17 — BIO-814 / CN-242: multi-agent harness
+
+- Added: `.harness/` (orchestrator, SQLite job queue, worker and merge daemon, prompts, schemas, `verify.sh`,
+  isolated stack and live probe), `CLAUDE.md` and `.agent/rules/harness.md` links, `opencode.json`,
+  `.worktreeinclude`, `frontend/tests/fixtures/runtime-sensor.ts`. Changed: `frontend/vite.config.ts` reads
+  `BIO_WEB_API_URL` (listed in `.env.example`); the `.env` example test also scans the Vite config.
+- Flow: one worktree and `feat/<ID>` branch per ticket from `origin/dev`; plan, code, cross-model review, blind live
+  audit; the merge daemon rebases, writes the status documents, pushes, opens a pull request into `dev`, waits for
+  GitHub checks, then squash-merges (`auto_merge` in `harness.yaml`). Never touches `main`.
+- Checks: harness tests 19 OK; concurrency self-test PASS (no double claim, no lock overlap, `local_qwen` peak 1);
+  end-to-end runs against a local bare remote with stand-in agents and `gh` (merge, review and CI loop-backs,
+  rebase, stop at a green PR); `verify.sh --stage web,build,e2e` with Brave as the browser: web 375 (1 skipped),
+  PostgreSQL library suite 669 (26 skipped), build, 70 browser tests, exit 0. One earlier browser run failed a
+  canvas pixel test by 1 to 2 colour values; Brave alters canvas reads, the next run passed.
+- Not run: `preflight`, `unit` and `engine` stages (no JDK on this machine); real agent CLIs (`agy` and `claude` not
+  installed, KVMem server down).
+- Open, found here, not part of this ticket: `static` fails on new public advisories for Django 6.1.3 (the pinned
+  version); the last `dev` CI run (CN-241 merge) failed `z-accessibility.spec.ts` "every console route can be walked
+  with the keyboard", which passes locally.

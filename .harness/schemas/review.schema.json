@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Adversarial review",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["verdict", "findings", "checked"],
+  "properties": {
+    "verdict": {"enum": ["APPROVED", "CHANGES_REQUIRED"]},
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["severity", "category", "file", "line", "quote", "title", "explanation", "fix"],
+        "properties": {
+          "severity": {"enum": ["blocker", "major", "minor", "nit"]},
+          "category": {"enum": ["correctness", "security", "privacy", "permission", "data-loss", "concurrency", "test-gap", "contract", "performance", "maintainability"]},
+          "file": {"type": "string", "description": "Path exactly as in the diff header (b/ side, without the b/)"},
+          "line": {"type": "integer", "minimum": 1},
+          "quote": {"type": "string", "minLength": 3, "description": "Verbatim code copied from the git diff; findings whose quote is not in the diff are discarded"},
+          "title": {"type": "string"},
+          "explanation": {"type": "string"},
+          "fix": {"type": "string"},
+          "threat_ref": {"type": "string", "description": "THREAT_MODEL / SEC-nnn reference when relevant"}
+        }
+      }
+    },
+    "checked": {"type": "array", "minItems": 3, "items": {"type": "string"}, "description": "What you verified and found sound"}
+  }
+}

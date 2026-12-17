@@ -10,7 +10,7 @@ PRD §10 and PROJECT_PLAN §6 define the tasks of BIO-EPIC-00 to BIO-EPIC-03 and
 ## How to read this
 
 - **Covers** lists requirement IDs (`SRD-nnn`, `BIO-REQ-nn`, `BIO-NFR-nn`) of `REQUIREMENTS_COVERAGE.md`, and the test cases of `TEST_PLAN.md`. A requirement is closed only when its row in the coverage matrix says so.
-- **State today** records repository evidence. The table has 65 proposed keys, with 37 locally implemented scopes and 28 open items:
+- **State today** records repository evidence. The table has 66 proposed keys, with 38 locally implemented scopes and 28 open items:
   - **Library done**: the rules exist as a tested library with JSON-file stores (`backend/...`, named by its change notice). What remains is the layer around it. It is not accepted by the owner or reviewed independently.
   - **Not started**: no code exists.
   - **Owner first**: an open decision (`DEC-nn`) must be answered before the task can be finished. Nothing is invented here; the default in force is named where one exists.
@@ -135,6 +135,7 @@ These prepare for BIO-801, which still needs an independent reviewer.
 | BIO-811 | Ignored `.env`, committed example, secret and advisory scanning | **Implemented (CN-233/237):** environment file, example, loader and the CI secret and advisory scans | A dedicated scanner would recognise more secret shapes |
 | BIO-812 | Tested rules for what URLs and API responses may expose | **Implemented (CN-236):** `backend/webapp/tests_exposure.py` checks the seven rules over every classified route | The server must keep the referrer policy and ship no source maps (BIO-804) |
 | BIO-813 | CI/CD pipeline: checks on `dev` and `main`, secret and advisory scanning, packaged delivery, promotion gate | **Implemented (CN-233):** see [pipeline](CI_CD.md). Deployment is not set up | Branch protection (owner); a target host for BIO-804 |
+| BIO-814 | Multi-agent harness: a shared ticket queue that Claude Code, Antigravity and the local KVMem model drain together or alone, with planner, coder, cross-model reviewer, blind live auditor and a merge gate into `dev` after GitHub Actions | **Implemented (CN-242):** see [harness](../.harness/README.md). Simulated and fake-CLI runs only; no ticket has been delivered by real agents yet | A JDK and the Python 3.15 environment on the host for `verify.sh`; the `agy` and `claude` CLIs signed in; branch protection on `dev` (owner) |
 
 ## Order that the dependencies allow
 
