@@ -1,0 +1,214 @@
+# Battle It Out agent harness configuration (BIO-814).
+# Read by .harness/orchestrator.py. Paths are relative to the repository root.
+
+version: 1
+
+repo:
+  remote: origin
+  default_branch: dev            # tickets branch from origin/dev
+  pr_base_branch: dev            # pull requests target dev, never main
+  protected_branches: [main]     # the harness refuses to push to or target these
+  branch_template: "feat/{ticket}"
+  pr_title_template: "{ticket} {title}"        # matches the repository's existing PR and commit subjects
+  commit_template: "{ticket} {title}"
+  merge_method: squash           # squash | merge | rebase
+  auto_merge: true               # merge once every GitHub Actions check passes
+  ci_poll_seconds: 15
+  ci_timeout_minutes: 120
+  ci_no_checks_grace_minutes: 6  # a PR into dev always runs the scan and Delivery workflows
+  worktree_root: .worktrees
+
+paths:
+  state_db: .harness/memory/state.db
+  dryrun_db: .harness/memory/dryrun.db
+  board: .harness/BOARD.yaml
+  handoffs: .harness/handoffs
+  artifacts: .harness/artifacts
+  logs: .harness/logs
+  backlog: docs/JIRA_BREAKDOWN.md
+  verify: .harness/verify.sh
+  stack: .harness/tools/stack.sh
+  probe: .harness/tools/live_probe.mjs
+
+# Only the merge gate writes these, on the ticket branch, just before the final push.
+protected_docs:
+  - CHANGELOG.md
+  - handoff.md
+  - docs/PROJECT_MEMORY.md
+  - docs/JIRA_BREAKDOWN.md
+  - docs/REQUIREMENTS_COVERAGE.md
+  - docs/CHANGE_NOTICES.md
+
+# Agents must never edit these at all.
+forbidden_paths:
+  - .harness/
+  - .github/workflows/          # the gh token has no workflow scope; workflow edits need a human
+  - AGENTS.md
+  - CLAUDE.md
+  - .env
+  - run-dev.sh
+  - run-dev.ps1
+
+backends:
+  local_qwen:
+    kind: opencode
+    health_url: http://127.0.0.1:18200/v1/models
+    launcher: "qwen-code --kvmem"          # starts the KVMem server when it is down
+    command: [opencode, run, --model, kvmem/qwen4-pi-agent, --format, json, --archived]
+    read_only_args: [--agent, plan]
+    write_args: [--agent, build, --auto]
+    audit_args: [--agent, build, --auto]
+    max_concurrent: 1                       # one KVMem job at a time, enforced by a process lock
+    max_reasoning_tokens: 4096
+    timeout_minutes: 60
+  claude:
+    kind: claude
+    command: [claude, -p, --output-format, json]
+    read_only_args: [--allowedTools, "Read,Grep,Glob"]
+    write_args: [--permission-mode, acceptEdits, --allowedTools, "Read,Grep,Glob,Edit,Write,Bash"]
+    audit_args: [--allowedTools, "Read,Write,Bash(node:*)"]
+    max_concurrent: 2
+    timeout_minutes: 60
+  codex:
+    kind: codex
+    command: [codex, exec, --json, --ephemeral, --skip-git-repo-check]
+    read_only_args: [--sandbox, read-only]
+    write_args: [--sandbox, workspace-write]
+    audit_args: [--sandbox, workspace-write]
+    max_concurrent: 2
+    timeout_minutes: 60
+  antigravity:
+    kind: antigravity
+    command: [agy, -p]                      # prompt on stdin; install with omarchy-install-ai-cli-agy
+    read_only_args: []
+    write_args: []
+    audit_args: []
+    auth_error_patterns: ["not authenticated", "not logged in", "please log in", "login required", "unauthenticated", "invalid credentials", "authentication required"]
+    max_concurrent: 2
+    timeout_minutes: 60
+
+roles:
+  planner:        {stage: NEEDS_PLAN,   prompt: prompts/planner.md,        schema: schemas/plan.schema.json,   mode: read_only}
+  coder_backend:  {stage: NEEDS_CODE,   prompt: prompts/coder_backend.md,  schema: schemas/code.schema.json,   mode: write}
+  coder_engine:   {stage: NEEDS_CODE,   prompt: prompts/coder_engine.md,   schema: schemas/code.schema.json,   mode: write}
+  coder_frontend: {stage: NEEDS_CODE,   prompt: prompts/coder_frontend.md, schema: schemas/code.schema.json,   mode: write}
+  reviewer:       {stage: NEEDS_REVIEW, prompt: prompts/reviewer.md,       schema: schemas/review.schema.json, mode: read_only}
+  live_auditor:   {stage: NEEDS_AUDIT,  prompt: prompts/live_auditor.md,   schema: schemas/audit.schema.json,  mode: audit}
+
+# Which backends may take each role, in order of preference. A worker takes a stage only if its
+# backend is listed for that role in the active profile. Override with --profile.
+active_profile: squad
+profiles:
+  multi_hybrid:
+    planner: [claude, local_qwen]
+    coder_backend: [local_qwen, codex, claude]
+    coder_engine: [codex, local_qwen, claude]
+    coder_frontend: [antigravity, local_qwen, codex]
+    reviewer: [claude, codex]
+    live_auditor: [antigravity, claude]
+  squad:                                   # antigravity + claude + local_qwen side by side
+    planner: [claude, local_qwen, antigravity]
+    coder_backend: [local_qwen, claude, antigravity]
+    coder_engine: [claude, local_qwen, antigravity]
+    coder_frontend: [antigravity, local_qwen, claude]
+    reviewer: [claude, antigravity, local_qwen]
+    live_auditor: [antigravity, claude]
+  single_claude: {solo: claude}
+  single_codex: {solo: codex}
+  single_antigravity: {solo: antigravity}
+  single_local: {solo: local_qwen}
+
+# Progressive disclosure: each role reads only these. Forms: "path", "path#Heading" (one section),
+# "path@head:N", "path@tail:N". Never all of docs/. handoff.md alone is about 80k tokens.
+role_context:
+  planner:
+    - .harness/AGENTS.md
+    - PRODUCT.md
+    - docs/PROJECT_MEMORY.md#Rules and non-obvious lessons to preserve
+    - docs/PROJECT_MEMORY.md#Architecture and working code
+    - docs/TECHNICAL_DOCUMENTATION.md@head:160
+    - docs/TEST_PLAN.md@head:120
+    - handoff.md@tail:60
+  coder_backend:
+    - .harness/AGENTS.md
+    - docs/PROJECT_MEMORY.md#Rules and non-obvious lessons to preserve
+    - docs/PROJECT_MEMORY.md#Runtime and verification
+    - docs/API_CONTRACT.md@head:200
+    - docs/DATA_MODEL.md@head:150
+  coder_engine:
+    - .harness/AGENTS.md
+    - docs/PROJECT_MEMORY.md#Rules and non-obvious lessons to preserve
+    - docs/PROJECT_MEMORY.md#Runtime and verification
+    - docs/BOT_POLICY.md
+    - backend/match_runner/README.md@head:150
+  coder_frontend:
+    - .harness/AGENTS.md
+    - DESIGN.md
+    - PRODUCT.md
+    - docs/APP_FLOW.md@head:200
+    - frontend/README.md
+  reviewer:
+    - .harness/AGENTS.md
+    - docs/security/THREAT_MODEL.md
+    - docs/security/SECURITY_FINDINGS.md@head:200
+    - docs/PROJECT_MEMORY.md#Rules and non-obvious lessons to preserve
+  live_auditor:                            # blind: no source, no diff
+    - PRODUCT.md
+    - DESIGN.md
+    - docs/APP_FLOW.md
+    - docs/TEST_PLAN.md@head:200
+context_char_budget: 120000
+
+circuit_breakers:
+  max_coder_retries: 3
+  max_live_audit_cycles: 2
+  max_identical_diff_count: 2
+  max_cost_usd_per_ticket: 4.00
+  feedback_tail_lines: 150
+
+leases:
+  seconds: 300            # renewed every 60 s while a stage runs; a dead worker's job returns after this
+  heartbeat_seconds: 60
+
+queue:
+  # A row whose "State today" starts with one of these is finished work, not queued.
+  done_patterns: ['^\**(implemented|complete|done|delivered)\b']
+  # Open rows whose "Needs" match these wait for a person (owner decision, provider, reviewer).
+  human_patterns: ['\bowner\b', '\breviewer\b', '\bprovider\b', 'hardware', 'hosting', 'domain', 'budget', 'sign-off', 'approval']
+  # Tasks that are people's work by their nature, whatever the Needs column says.
+  human_task_patterns: ['\bpilot\b', 'go-live', '\bsign-off\b', '^deployment\b']
+  migration_patterns: ['\bmigration', '\bschema\b']
+  epic_priority: {P0: 0, P1: 1, P2: 2}
+  include: []             # if set, only these keys are queued
+  exclude: []
+  overrides: {}           # e.g. BIO-810: {priority: 0, file_scope: [backend/webapp/], requires_db_migration: false}
+
+areas:
+  engine: [backend/match_runner/, backend/match_orchestrator/, backend/bot_validator/, backend/submission_check/,
+           backend/submission_bundle/, backend/live_view/, backend/work_queue/, backend/battlecode26-scaffold/]
+  frontend: [frontend/]
+  migration: [backend/webapp/migrations/]
+
+validators:
+  forbidden_added_patterns:
+    - '\b(it|test|describe)\.(skip|only)\('
+    - '\btest\.fixme\('
+    - '@unittest\.skip\('
+    - '\bskipTest\('
+    - '@pytest\.mark\.(skip|xfail)'
+    - 'eslint-disable'
+    - '@ts-(ignore|nocheck)'
+    - '#\s*noqa'
+    - '#\s*type:\s*ignore'
+    - '\bTODO\b'
+    - '\bFIXME\b'
+    - '\bXXX\b'
+    - '(?i)co-authored-by:'
+    - 'Generated with \[?Claude'
+
+stack:
+  api_host: 127.0.0.1
+  boot_timeout_seconds: 120
+  fixture_accounts:
+    password: test-fixture-passphrase
+    users: [captain-a, captain-b, organizer, admin, outsider]

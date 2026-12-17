@@ -70,10 +70,12 @@ class Example(unittest.TestCase):
     def read_by_code(self):
         names = set()
         patterns = [r"environ(?:\.get\(|\[)\s*'(BIO_[A-Z0-9_]+)'", r'environ(?:\.get\(|\[)\s*"(BIO_[A-Z0-9_]+)"',
-                    r"^[A-Z_]*(?:DATABASE|ENV) = ['\"](BIO_[A-Z0-9_]+)['\"]", r"process\.env\.(BIO_[A-Z0-9_]+)"]
+                    r"^[A-Z_]*(?:DATABASE|ENV) = ['\"](BIO_[A-Z0-9_]+)['\"]", r"process\.env\.(BIO_[A-Z0-9_]+)",
+                    r"loadEnv\([^)]*\)\.(BIO_[A-Z0-9_]+)"]
         files = [path for path in BACKEND.rglob("*.py") if not {".venvs", ".cache", "tests"} & set(path.parts)
                  and not path.name.startswith("tests")]
-        files += [E.ROOT / "frontend/prerender.mjs", E.ROOT / "frontend/playwright.config.ts"]
+        files += [E.ROOT / "frontend/prerender.mjs", E.ROOT / "frontend/playwright.config.ts",
+                  E.ROOT / "frontend/vite.config.ts"]
         for path in files:
             text = path.read_text(encoding="utf-8")
             for pattern in patterns:

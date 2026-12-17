@@ -1,0 +1,11 @@
+# Ignored files the harness copies from the primary checkout into each .worktrees/<TICKET_ID>
+# when it creates the worktree (glob patterns, one per line). Heavy caches (backend/.venvs,
+# backend/.cache, Gradle) are linked rather than copied, and frontend/node_modules is hard-linked
+# or installed, by .harness/harnesslib/worktree.py.
+#
+# Careful: .env points at your development database. verify.sh and the isolated audit stack never
+# read it (BIO_ENV_FILE is empty there), but a coder running manage.py by hand in its worktree would.
+.env
+backend/.env
+frontend/.env
+frontend/.env.local

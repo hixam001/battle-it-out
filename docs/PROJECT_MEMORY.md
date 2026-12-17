@@ -3,7 +3,7 @@ id: battle-it-out-project-memory
 type: project
 status: active
 created: 2026-11-26
-updated: 2026-12-08
+updated: 2026-12-17
 confidence: high
 source: Claude project memory and sessions, repository sources, and GitHub PR status
 tags:
@@ -27,6 +27,10 @@ remaining backlog after every task.
   `main` changes only when the owner asks. See `CI_CD.md`, including how to
   promote without the dev-only run scripts. This replaces older notes about
   starting from and targeting `main`.
+- BIO-814 / CN-242 adds the agent harness in `.harness/` (see its README):
+  workers claim tickets from `JIRA_BREAKDOWN.md`, work in `.worktrees/<ID>`,
+  and the merge daemon delivers pull requests into `dev`. Open: Django 6.1.3
+  advisories fail the scan; the keyboard-walk browser test failed on `dev` CI.
 - BIO-813 / CN-233 adds the pipeline (checks on `dev`, secret and advisory
   scans, packaged delivery). Open: branch protection, deployment (no host
   chosen).

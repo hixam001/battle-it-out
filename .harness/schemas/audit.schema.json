@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Blind live product audit",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["verdict", "acceptance_results", "runtime_cleanliness", "checks", "defects"],
+  "properties": {
+    "verdict": {"enum": ["VERIFIED_USABLE", "DEFECT_FOUND"]},
+    "acceptance_results": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["ac_id", "result", "evidence"],
+        "properties": {
+          "ac_id": {"type": "string"},
+          "result": {"enum": ["PASS", "FAIL", "NOT_VERIFIABLE_IN_UI"]},
+          "evidence": {"type": "string"}
+        }
+      }
+    },
+    "checks": {
+      "type": "object", "additionalProperties": false,
+      "required": ["cold_start_navigation", "persistence_after_reload", "hostile_inputs", "visual_usability"],
+      "properties": {
+        "cold_start_navigation": {"type": "string"},
+        "persistence_after_reload": {"type": "string"},
+        "hostile_inputs": {"type": "string"},
+        "visual_usability": {"type": "string"}
+      }
+    },
+    "runtime_cleanliness": {
+      "type": "object", "additionalProperties": false,
+      "required": ["console_errors", "page_errors", "http_5xx", "broken_images"],
+      "properties": {
+        "console_errors": {"type": "integer", "minimum": 0},
+        "page_errors": {"type": "integer", "minimum": 0},
+        "http_5xx": {"type": "integer", "minimum": 0},
+        "broken_images": {"type": "integer", "minimum": 0}
+      }
+    },
+    "defects": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["severity", "title", "ac_id", "repro_steps", "expected", "actual", "screenshots"],
+        "properties": {
+          "severity": {"enum": ["blocker", "major", "minor", "cosmetic"]},
+          "title": {"type": "string"},
+          "ac_id": {"type": "string"},
+          "url": {"type": "string"},
+          "repro_steps": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+          "expected": {"type": "string"},
+          "actual": {"type": "string"},
+          "screenshots": {"type": "array", "items": {"type": "string"}, "description": "Paths relative to your working directory, e.g. screens/ac-2.png"},
+          "console_excerpt": {"type": "string"}
+        }
+      }
+    }
+  }
+}

@@ -6,6 +6,12 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- **Agent harness (BIO-814, CN-242):** several coding agents can now take
+  tickets from one shared queue, alone or side by side. Each ticket is
+  planned, coded in its own worktree, reviewed by a different model, checked
+  in a running copy of the site and merged into `dev` only after every GitHub
+  check passes.
+
 - **Registration form import (BIO-501, CN-231):** staff upload the Google Form
   response sheet and download one invitation code per person. The code now
   proves the email, so participants register in one step.

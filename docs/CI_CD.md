@@ -97,3 +97,10 @@ git push
   force them to pass before a merge. Required checks also need an answer for the
   path filters above.
 - Deployment, environments and their secrets (BIO-804).
+
+## Agent harness (BIO-814, CN-242)
+
+`.harness/` follows this same flow automatically: a branch per ticket from `origin/dev`, its
+checks locally (`.harness/verify.sh`), a pull request into `dev`, and a squash merge only after
+`gh pr checks` reports every check green. It never targets `main`. See `.harness/README.md`.
+

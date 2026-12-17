@@ -1,4 +1,4 @@
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 
 // Content Security Policy of the built site. Development is left alone: Vite's dev server needs inline
@@ -25,7 +25,8 @@ const contentSecurityPolicy: Plugin = {
   ],
 };
 
-export default defineConfig({
+// BIO_WEB_API_URL lets parallel isolated stacks (.harness/tools/stack.sh) use their own API port.
+export default defineConfig(({ mode }) => ({
   plugins: [react(), contentSecurityPolicy],
-  server: { proxy: { "/api": "http://127.0.0.1:8000" } },
-});
+  server: { proxy: { "/api": loadEnv(mode, ".", "BIO_WEB_API_URL").BIO_WEB_API_URL || "http://127.0.0.1:8000" } },
+}));
