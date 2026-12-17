@@ -28,6 +28,11 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Fixed
 
+- **Intermittent tournament approval browser test (BIO-816, CN-244):** the
+  test could ask the Admin's queue for the resubmitted tournament before the
+  server had stored the resubmission, and then wait until it timed out. It now
+  waits for the resubmission to be accepted first.
+
 - **Long tournament, roster, code and bot-version lists (BIO-404, CN-175):**
   these lists took everything in one response. They are now paged, 50 at a time
   by default, and the roster and invitation screens have Previous and Next.

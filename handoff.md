@@ -3850,3 +3850,12 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Checks: advisory scan passes (four accepted RestrictedPython advisories remain); static; web 375 (1 skipped);
   PostgreSQL library suite 669 (26 skipped); build; browser 69 of 70 with Brave (the canvas pixel test fails under
   Brave's canvas noise, as it did on 6.1.3). Engine stages not run (no JDK).
+
+### 2026-12-17 — BIO-816 / CN-244: tournament approval browser test race
+
+- Changed: `frontend/tests/browser.spec.ts` waits for "The Admin is reviewing this version." after resubmitting,
+  before the Admin refreshes the approval queue.
+- Why: the PostgreSQL browser job on PR #256 timed out there; a re-run passed. The previous wait matched text
+  already on screen.
+- Checks: browser 69 of 70 with Brave (this test passes; the canvas pixel test fails under Brave); static passes.
+- Open: the keyboard-walk accessibility test failed once on `dev` CI (2026-12-10).
