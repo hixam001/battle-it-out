@@ -5,17 +5,17 @@ version: 1
 
 repo:
   remote: origin
-  default_branch: dev            # tickets branch from origin/dev
-  pr_base_branch: dev            # pull requests target dev, never main
-  protected_branches: [main]     # the harness refuses to push to or target these
+  default_branch: dev
+  pr_base_branch: dev
+  protected_branches: [main]
   branch_template: "feat/{ticket}"
   pr_title_template: "{ticket} {title}"
   commit_template: "{ticket} {title}"
-  merge_method: squash           # squash | merge | rebase
-  auto_merge: true               # merge once every GitHub Actions check passes
+  merge_method: squash
+  auto_merge: true
   ci_poll_seconds: 15
   ci_timeout_minutes: 120
-  ci_no_checks_grace_minutes: 6  # a PR into dev always runs the scan and Delivery workflows
+  ci_no_checks_grace_minutes: 6
   worktree_root: .worktrees
 
 paths:
@@ -30,7 +30,6 @@ paths:
   stack: .harness/tools/stack.sh
   probe: .harness/tools/live_probe.mjs
 
-# Only the merge gate writes these, on the ticket branch, just before the final push.
 protected_docs:
   - CHANGELOG.md
   - handoff.md
@@ -39,10 +38,9 @@ protected_docs:
   - docs/REQUIREMENTS_COVERAGE.md
   - docs/CHANGE_NOTICES.md
 
-# Agents must never edit these at all.
 forbidden_paths:
   - .harness/
-  - .github/workflows/          # the gh token has no workflow scope; workflow edits need a human
+  - .github/workflows/
   - AGENTS.md
   - CLAUDE.md
   - .env
