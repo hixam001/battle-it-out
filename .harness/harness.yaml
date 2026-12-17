@@ -54,7 +54,7 @@ backends:
     kind: opencode
     health_url: http://127.0.0.1:18200/v1/models
     launcher: "qwen-code --kvmem"
-    command: [opencode, run, --format, json, --archived]
+    command: [opencode, run, --format, json]
     read_only_args: [--model, "kvmem/qwen4-pi-agent#low", --agent, plan]
     write_args: [--model, "kvmem/qwen4-pi-agent#medium", --agent, build, --auto]
     audit_args: [--model, "kvmem/qwen4-pi-agent#medium", --agent, build, --auto]
