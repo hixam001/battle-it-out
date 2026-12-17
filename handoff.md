@@ -3842,3 +3842,11 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - Open, found here, not part of this ticket: `static` fails on new public advisories for Django 6.1.3 (the pinned
   version); the last `dev` CI run (CN-241 merge) failed `z-accessibility.spec.ts` "every console route can be walked
   with the keyboard", which passes locally.
+
+### 2026-12-17 — BIO-815 / CN-243: Django 6.1.4
+
+- Changed: `backend/webapp/requirements.lock.txt` (`django==6.1.4` with PyPI hashes), `backend/webapp/README.md`.
+- Why: seven published Django 6.1.3 advisories failed the CI advisory scan on `dev`; all are fixed in 6.1.4.
+- Checks: advisory scan passes (four accepted RestrictedPython advisories remain); static; web 375 (1 skipped);
+  PostgreSQL library suite 669 (26 skipped); build; browser 69 of 70 with Brave (the canvas pixel test fails under
+  Brave's canvas noise, as it did on 6.1.3). Engine stages not run (no JDK).

@@ -3163,3 +3163,23 @@ No requirement status changed.
 - Open: no ticket has been delivered by real agents; `agy` and `claude` are not installed on this
   machine and the KVMem server was down; the blind audit is enforced by prompt and working
   directory, not by a sandbox; branch protection on `dev` (owner).
+
+## CN-243 (2026-12-17): Django 6.1.4
+
+- Why: the scheduled and pull-request advisory scan (`python3 -m backend.ci.advisories`) failed on
+  `dev` after BIO-814 merged. osv.dev lists seven published advisories for the pinned Django 6.1.3:
+  GHSA-2q44-jvmf-fqjp, GHSA-6v66-qxmf-99r3, GHSA-863v-qwvv-xg3r, GHSA-c7wh-8726-4mmj,
+  GHSA-fh3p-824r-m74q, GHSA-hp5x-9rj6-742r and GHSA-q4vj-h54x-h77f. Each is fixed in 6.1.4 (also
+  6.0.11 and 5.2.20). These are public upstream advisories, not findings about this project.
+- Changed: `backend/webapp/requirements.lock.txt` pins `django==6.1.4` with the wheel and source
+  hashes PyPI publishes; `backend/webapp/README.md` names the new version. No code, migration or
+  setting changed; DRF 3.18.3 and psycopg 3.3.9 stay.
+- Verified: `uv pip install --require-hashes` into a fresh web environment (Python 3.15.2) installed
+  6.1.4; the advisory scan passes with the four accepted RestrictedPython advisories left (SEC-016,
+  listed in `accepted_advisories.json`); `verify.sh --stage static,web,build`: Django check,
+  migration check, TypeScript, secret scan, web 375 (1 skipped), PostgreSQL library suite 669
+  (26 skipped), build. Browser tests with Brave: 69 of 70 pass; the canvas pixel test in
+  `browser.spec.ts` fails under Brave, which adds noise to canvas reads (it failed the same way on
+  6.1.3 earlier the same day); the GitHub run with Playwright's Chromium is the evidence for it.
+- Not run: engine stages (no JDK on this machine); GitHub's engine smoke test and unit matrix cover
+  them.

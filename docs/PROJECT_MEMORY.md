@@ -29,8 +29,9 @@ remaining backlog after every task.
   starting from and targeting `main`.
 - BIO-814 / CN-242 adds the agent harness in `.harness/` (see its README):
   workers claim tickets from `JIRA_BREAKDOWN.md`, work in `.worktrees/<ID>`,
-  and the merge daemon delivers pull requests into `dev`. Open: Django 6.1.3
-  advisories fail the scan; the keyboard-walk browser test failed on `dev` CI.
+  and the merge daemon delivers pull requests into `dev`. BIO-815 / CN-243
+  moved the web pin to Django 6.1.4 after seven 6.1.3 advisories failed the
+  advisory scan. Open: the keyboard-walk browser test failed once on `dev` CI.
 - BIO-813 / CN-233 adds the pipeline (checks on `dev`, secret and advisory
   scans, packaged delivery). Open: branch protection, deployment (no host
   chosen).
