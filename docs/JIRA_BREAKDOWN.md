@@ -10,7 +10,7 @@ PRD §10 and PROJECT_PLAN §6 define the tasks of BIO-EPIC-00 to BIO-EPIC-03 and
 ## How to read this
 
 - **Covers** lists requirement IDs (`SRD-nnn`, `BIO-REQ-nn`, `BIO-NFR-nn`) of `REQUIREMENTS_COVERAGE.md`, and the test cases of `TEST_PLAN.md`. A requirement is closed only when its row in the coverage matrix says so.
-- **State today** records repository evidence. The table has 67 proposed keys, with 39 locally implemented scopes and 28 open items:
+- **State today** records repository evidence. The table has 68 proposed keys, with 40 locally implemented scopes and 28 open items:
   - **Library done**: the rules exist as a tested library with JSON-file stores (`backend/...`, named by its change notice). What remains is the layer around it. It is not accepted by the owner or reviewed independently.
   - **Not started**: no code exists.
   - **Owner first**: an open decision (`DEC-nn`) must be answered before the task can be finished. Nothing is invented here; the default in force is named where one exists.
@@ -137,6 +137,7 @@ These prepare for BIO-801, which still needs an independent reviewer.
 | BIO-813 | CI/CD pipeline: checks on `dev` and `main`, secret and advisory scanning, packaged delivery, promotion gate | **Implemented (CN-233):** see [pipeline](CI_CD.md). Deployment is not set up | Branch protection (owner); a target host for BIO-804 |
 | BIO-814 | Multi-agent harness: a shared ticket queue that Claude Code, Antigravity and the local KVMem model drain together or alone, with planner, coder, cross-model reviewer, blind live auditor and a merge gate into `dev` after GitHub Actions | **Implemented (CN-242):** see [harness](../.harness/README.md). Simulated and fake-CLI runs only; no ticket has been delivered by real agents yet | A JDK and the Python 3.15 environment on the host for `verify.sh`; the `agy` and `claude` CLIs signed in; branch protection on `dev` (owner) |
 | BIO-815 | Move the web pin from Django 6.1.3 to 6.1.4: seven published advisories made the CI advisory scan fail on `dev` | **Implemented (CN-243):** `backend/webapp/requirements.lock.txt` pins 6.1.4 with its PyPI hashes; the advisory scan passes | None |
+| BIO-816 | Remove the race in the browser test "Organizer creates, revises and opens an approved tournament", which failed the PostgreSQL browser job on PR #256 | **Implemented (CN-244):** the test waits for the resubmission to be accepted before the Admin refreshes the queue | None |
 
 ## Order that the dependencies allow
 

@@ -3183,3 +3183,19 @@ No requirement status changed.
   6.1.3 earlier the same day); the GitHub run with Playwright's Chromium is the evidence for it.
 - Not run: engine stages (no JDK on this machine); GitHub's engine smoke test and unit matrix cover
   them.
+
+## CN-244 (2026-12-17): tournament approval browser test race
+
+- Why: the PostgreSQL browser job on PR #256 timed out in `frontend/tests/browser.spec.ts` "Organizer
+  creates, revises and opens an approved tournament", waiting for the Admin's "Pending tournament"
+  list; a re-run of the same commit passed. After "Resubmit for approval" the test waited for
+  "Revised fixture description.", which was already on screen after the save, so the Admin could
+  refresh the queue before the resubmission was stored. The queue was then empty, showed no list,
+  and the test waited until its 30 second limit.
+- Changed: the test now waits for "The Admin is reviewing this version.", shown only once the
+  tournament is pending approval, before the Admin refreshes. Test only; the product is unchanged.
+- Verified: with Brave, 69 of 70 browser tests pass, this test included; the canvas pixel test
+  fails under Brave's canvas noise as in CN-243. `verify.sh --stage static` passes, advisory scan
+  included.
+- Open: `z-accessibility.spec.ts` "every console route can be walked with the keyboard" failed once
+  on `dev` CI (2026-12-10) and has passed since; no cause found yet.

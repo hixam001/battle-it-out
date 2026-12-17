@@ -31,7 +31,8 @@ remaining backlog after every task.
   workers claim tickets from `JIRA_BREAKDOWN.md`, work in `.worktrees/<ID>`,
   and the merge daemon delivers pull requests into `dev`. BIO-815 / CN-243
   moved the web pin to Django 6.1.4 after seven 6.1.3 advisories failed the
-  advisory scan. Open: the keyboard-walk browser test failed once on `dev` CI.
+  advisory scan. BIO-816 / CN-244 removed a race in the tournament approval
+  browser test. Open: the keyboard-walk browser test failed once on `dev` CI.
 - BIO-813 / CN-233 adds the pipeline (checks on `dev`, secret and advisory
   scans, packaged delivery). Open: branch protection, deployment (no host
   chosen).

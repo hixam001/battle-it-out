@@ -1288,6 +1288,9 @@ test("Organizer creates, revises and opens an approved tournament", async ({ pag
     await page.getByRole("button", { name: "Save settings" }).click();
     await expect(page.getByText("Tournament settings saved.")).toBeVisible();
     await page.getByRole("button", { name: "Resubmit for approval" }).click();
+    // The revised text was already on screen; wait for the server to accept the resubmission
+    // before the Admin refreshes the queue, or the queue can still be empty.
+    await expect(page.getByText("The Admin is reviewing this version.")).toBeVisible();
     await expect(page.getByText("Revised fixture description.")).toBeVisible();
 
     await admin.getByRole("button", { name: "Refresh queue" }).click();
