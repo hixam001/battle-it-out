@@ -127,6 +127,36 @@ class RoundActionsAPI(TestCase):
         self.assertIn('pending submission', response.json()['error']['message'])
         self.assertNotIn(self.tid, self.rt.flow.registry.store.snapshot()['pins'])
 
+    def test_staff_can_draw_without_a_check_that_stopped_but_not_without_one_that_runs(self):
+        organizer = self.session(self.org)
+        self.select(organizer)
+        queue = self.rt.flow.queue
+        uploads = [self.upload('roster-c', 'draw-c', 'stopped-check'), self.upload('roster-a', 'draw-a', 'late-check')]
+        stopped, running = [J.enqueue_check(queue, upload['id']) for upload in uploads]
+        self.close_window()
+        skip = {'confirm': True, 'skip_stopped_checks': True}
+
+        def give_up(job):
+            claim = J.claim_next(queue, 'check-worker', kinds=(J.CHECK_SUBMISSION,))
+            self.assertEqual(claim.job_id, job['id'])
+            J.fail(queue, claim, 'no result', permanent=True)
+
+        give_up(stopped)
+        response = self.send(organizer, 'bracket/generate/', skip)
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.json()['error']['details'], {'waiting_teams': ['draw-a'], 'stopped_teams': []})
+        give_up(running)
+        response = self.draw(organizer)
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.json()['error']['details'],
+                         {'waiting_teams': [], 'stopped_teams': ['draw-a', 'draw-c']})
+        self.assertNotIn(self.tid, self.rt.flow.registry.store.snapshot()['pins'])
+        self.assertEqual(self.send(organizer, 'bracket/generate/', {**skip, 'skip_stopped_checks': 1}).status_code, 400)
+        drawn = self.send(organizer, 'bracket/generate/', skip)
+        self.assertEqual(drawn.status_code, 200, drawn.content)
+        self.assertEqual(drawn.json()['excluded'], ['draw-c'])
+        self.assertEqual(self.rt.flow.registry.store.snapshot()['pins'][self.tid]['teams']['draw-a'], 'draw-a-v1')
+
     def test_draw_stores_one_bracket_and_notices_without_starting_rounds(self):
         organizer = self.session(self.org)
         self.select(organizer)

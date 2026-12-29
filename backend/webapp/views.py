@@ -489,9 +489,12 @@ def submissions(request, tid, team):
     if not R.KEY_RE.fullmatch(key):
         raise ValidationError('A safe Idempotency-Key of 1–128 characters is required.')
     upload = request.FILES['file']
-    with transaction.atomic():
-        if not attempts.record_action('upload', f'{tid}\0{team}', attempts.UPLOADS_PER_TEAM, retry_key=key):
-            return private({'error': {'message': 'Too many uploads. Try again later.'}}, 429)
+    # Sending a stored upload again is free. Anything else costs a source check, so it is counted.
+    known = R.known_upload(rt.flow.registry, team, key)
+    if not known:
+        with transaction.atomic():
+            if not attempts.record_action('upload', f'{tid}\0{team}', attempts.UPLOADS_PER_TEAM):
+                return private({'error': {'message': 'Too many uploads. Try again later.'}}, 429)
     is_bundle = upload.name.endswith('.zip')
     limit = min(rt.flow.registry.max_bytes, BU.MAX_BYTES) if is_bundle else rt.flow.registry.max_bytes
     raw = upload.read(limit + 1)
@@ -499,13 +502,15 @@ def submissions(request, tid, team):
         return private({'error': {'message': f'Upload is larger than {limit} bytes.'}}, 413)
     if not is_bundle and upload.name != R.STORED_NAME:
         return private({'error': {'message': 'Name the Python file bot.py, or upload a Python bundle ZIP.'}}, 422)
-    # Hold the tournament lock while storing the version against its current deadline.
     try:
+        # The source check can take seconds: it runs before the tournament lock is taken (SEC-025).
+        checked = None if known else R.check_upload(upload.name, raw, bundle=is_bundle)
+        # Hold the tournament lock while storing the version against its current deadline.
         with rt.tournaments.store.transaction() as state:
             record = state['tournaments'].get(tid)
             if not record or record['status'] == T.DELETED:
                 raise NotFound('No such tournament.')
-            result = F.upload(rt.flow, who, team, tid, upload.name, raw, bundle=is_bundle,
+            result = F.upload(rt.flow, who, team, tid, upload.name, raw, bundle=is_bundle, checked=checked,
                               idempotency_key=key, deadline_at=record['deadlines'][T.SUBMISSION])
     except BU.TooLarge as exc:
         return private({'error': {'message': str(exc)}}, 413)

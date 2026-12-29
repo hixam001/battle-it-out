@@ -6,6 +6,7 @@ tournament match from stored versions and needs `BIO_INTEGRATION=1`.
 
     python3 -m unittest backend.submission_registry.tests.test_registry -v
 """
+import contextlib
 import hashlib
 import os
 import shutil
@@ -14,6 +15,7 @@ import tempfile
 import threading
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from backend.match_runner import launcher as L
 from backend.match_orchestrator import orchestrator as O
@@ -516,7 +518,43 @@ class Pins(Base):
             self.pin()
         self.assertEqual(cm.exception.teams, ["ta"])
         self.assertEqual(self.state()["pins"], {})
-        self.assertEqual(self.pin(allow_unchecked=True)["ta"], "ta-v1")
+        self.assertEqual(self.pin(allow_unchecked=["ta"])["ta"], "ta-v1")
+
+    def test_a_rejected_later_upload_does_not_hide_an_unfinished_earlier_one(self):
+        self.up(GOOD3)                                       # ta-v2 validating, ta-v1 is active
+        self.up(b"print('no turn function')\n")              # ta-v3 is refused at once
+        self.clock.t = DEADLINE
+        with self.assertRaises(R.PendingChecks) as cm:
+            self.pin()
+        self.assertEqual(cm.exception.teams, ["ta"])
+        self.assertEqual(R.undecided_versions(self.reg, ["ta", "tb"]), {"ta": ["ta-v2"]})
+
+    def test_only_the_named_teams_may_be_unchecked(self):
+        self.up(GOOD3)
+        self.clock.t = DEADLINE
+        with self.assertRaises(R.PendingChecks):
+            self.pin(allow_unchecked=["tb"])
+
+    def test_the_source_check_runs_before_the_store_is_locked(self):
+        inside = []
+
+        @contextlib.contextmanager
+        def watched(real=self.reg.store.transaction):
+            with real() as state:
+                inside.append(True)
+                yield state
+                inside.pop()
+
+        def static(name, data, real=R._static):
+            self.assertEqual(inside, [])
+            return real(name, data)
+        with mock.patch.object(self.reg.store, "transaction", watched), mock.patch.object(R, "_static", static):
+            self.assertEqual(self.up(GOOD3)["validation_status"], R.VALIDATING)
+
+    def test_a_check_of_another_file_is_refused(self):
+        with self.assertRaises(ValueError):
+            R.submit(self.reg, CAPTAIN, "ta", "t1", "bot.py", GOOD3, idempotency_key="other", deadline_at=DEADLINE,
+                     now=self.clock, checked=R.check_upload("bot.py", GOOD))
 
     def test_a_preview_shows_the_pins_without_writing_anything_or_waiting_for_the_deadline(self):
         before = self.state()

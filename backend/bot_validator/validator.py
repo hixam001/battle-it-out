@@ -28,6 +28,7 @@ POLICY_PATH = Path(__file__).resolve().parent / "policy.json"
 # limit (policy `max_bytes`, still an owner decision, DEC): it only keeps a hostile file from using the
 # validator's memory. A policy limit may be lower, never higher.
 HARD_READ_LIMIT = 2 << 20
+MAX_FINDINGS = 100      # of each kind; a hostile file could otherwise produce one per two bytes
 
 
 def load_policy(path: Path = POLICY_PATH) -> dict:
@@ -95,6 +96,8 @@ class _Binder(ast.NodeVisitor):
 
 
 def validate_source(source: str, policy: dict | None = None, *, require_entry_point: bool = True) -> dict:
+    """Check one source in this process. It costs whatever the source makes it cost: for a participant's file
+    use `bounded.validate_source`. `imports` lists the modules a source that parses asks for."""
     policy = policy or load_policy()
     errors: list[dict] = []
     warnings: list[dict] = []
@@ -134,13 +137,19 @@ def _check_tree(tree: ast.AST, policy: dict, errors: list, warnings: list, *, re
             errors.append(_finding("E-TURN-SIGNATURE", f"{entry}() must take no parameters", t))
 
     allowed_imports = set(policy["allowed_imports"])
+    imports: set[str] = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             for alias in node.names:
-                if alias.name not in allowed_imports:
+                imports.add(alias.name)
+                if len(errors) < MAX_FINDINGS and alias.name not in allowed_imports:
                     errors.append(_finding("E-IMPORT", f"import of '{alias.name}' is not allowed "
                                            f"(allowed: {', '.join(sorted(allowed_imports))})", node))
         elif isinstance(node, ast.ImportFrom):
+            if node.module:
+                imports.add(node.module)
+            if len(errors) >= MAX_FINDINGS:
+                continue
             if node.level:
                 errors.append(_finding("E-IMPORT", "relative imports are not allowed", node))
             elif node.module not in allowed_imports:
@@ -156,20 +165,21 @@ def _check_tree(tree: ast.AST, policy: dict, errors: list, warnings: list, *, re
     seen_names: set[tuple[str, int | None]] = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load):
-            if node.id not in known and (node.id, node.lineno) not in seen_names:
+            if len(errors) < MAX_FINDINGS and node.id not in known and (node.id, node.lineno) not in seen_names:
                 seen_names.add((node.id, node.lineno))
                 errors.append(_finding("E-NAME", f"'{node.id}' is not defined for bots in the engine "
                                        "(it would raise NameError at run time)", node))
-            if node.id in risky_names:
+            if len(warnings) < MAX_FINDINGS and node.id in risky_names:
                 warnings.append(_finding("W-RISKY-NAME", f"'{node.id}' is allowed by the engine but "
                                          "matters for isolation", node))
-        elif isinstance(node, ast.Attribute) and node.attr in risky_attrs:
+        elif isinstance(node, ast.Attribute) and node.attr in risky_attrs and len(warnings) < MAX_FINDINGS:
             warnings.append(_finding("W-RISKY-ATTRIBUTE", f"attribute '{node.attr}' is allowed by the "
                                      "engine but is the usual way out of a sandbox", node))
-    return {"ok": not errors, "errors": errors, "warnings": warnings}
+    return {"ok": not errors, "errors": errors, "warnings": warnings, "imports": sorted(imports)}
 
 
-def validate_path(path: Path, policy: dict | None = None) -> dict:
+def validate_path(path: Path, policy: dict | None = None, *, check=validate_source) -> dict:
+    """`check` checks the source once the file itself is in order: `bounded.validate_source` for a participant's."""
     policy = policy or load_policy()
     bot_file = policy["bot_file"]
     if path.is_dir():
@@ -185,7 +195,7 @@ def validate_path(path: Path, policy: dict | None = None) -> dict:
         if (path / bot_file).is_symlink() or (path / bot_file).is_dir():   # a link or folder named bot.py
             problems.append(_finding("E-FILES", f"{bot_file} must be a regular file, not a link or folder"))
             return {"ok": False, "errors": problems, "warnings": []}
-        result = validate_path(path / bot_file, policy)
+        result = validate_path(path / bot_file, policy, check=check)
         result["errors"] = problems + result["errors"]
         result["ok"] = not result["errors"]
         return result
@@ -199,7 +209,7 @@ def validate_path(path: Path, policy: dict | None = None) -> dict:
         source = raw.decode("utf-8")
     except UnicodeDecodeError:
         return {"ok": False, "errors": [_finding("E-ENCODING", "the file is not valid UTF-8")], "warnings": []}
-    return validate_source(source, policy)
+    return check(source, policy)
 
 
 def _read_regular_file(path: Path) -> bytes | dict:

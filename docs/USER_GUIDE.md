@@ -60,7 +60,8 @@ ask the Organizer to confirm your account and current roster or assignment.
    **Submission history** for specific findings.
 5. Your latest valid upload becomes active. A newer rejected or inconclusive
    upload leaves your earlier valid version active. A completed draw pins the
-   versions used by tournament games.
+   versions used by tournament games. A trial game stops after two minutes; a bot
+   that used most of that time itself is rejected as too slow.
 
 Registered team members can read their team's submission history and download its
 files. Assigned Organizers and Admins have audited source access. Ask the
@@ -185,6 +186,9 @@ choose the tied teams and the free places, confirm, and the system picks at
 random, once. Everyone in the tournament sees the result on **Bracket &
 results**. Teams not picked are left out of the bracket, which is drawn
 automatically at the submission deadline, so make this draw before then. The draw pins bot versions.
+The draw waits for unfinished submission checks. If a check stopped without a
+result, ask an Admin to run it again, or choose to draw without it: that team
+plays with its last valid bot, or is left out if it has none.
 Confirm **Start round** separately for a ready round. Refresh the controls
 for current round state or open **Bracket & results** to review progression.
 

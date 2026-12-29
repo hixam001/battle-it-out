@@ -11,7 +11,7 @@ The upload check for a participant's `bot.py` (BIO-202, BIO-REQ-04, SRD-050/051;
 | Status | Meaning | Participant told |
 |---|---|---|
 | `valid` | static check passed and no bot failure on either side | may become active (`may_activate`) |
-| `rejected` | static error, or the bot crashed, hung, broke the protocol or breached a limit | what to change, per reason (`S-*` static, `T-CRASH`, `T-LIMIT`) |
+| `rejected` | static error, or the bot crashed, hung, broke the protocol, breached a limit, or used most of the time of a trial game that was stopped | what to change, per reason (`S-*` static, `T-CRASH`, `T-LIMIT`, `T-SLOW`) |
 | `inconclusive` | platform failure, busy host, or the reference bot failed | nobody blamed; try again; never active |
 
 Losing every game is still `valid`: the check asks whether the bot runs, not whether it is good. A participant fault in one game wins over an inconclusive other game.

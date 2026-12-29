@@ -883,6 +883,9 @@ includes these fields.
   history with `error.details.submission_id` and `error.details.reasons`
   including a stable code, actionable message and a line when available.
   No check is queued for it. The active version is retained.
+- `429` after 20 uploads for a team in 15 minutes. Refused uploads count; a
+  retry of a stored one does not.
+- `503` when the source check could not run. Nothing is stored; try again.
 
 ### GET `/teams/{team_id}/submissions`
 
@@ -931,7 +934,12 @@ this endpoint if no manual override is required.
 
 **Purpose:** Generate single-elimination bracket.\
 **Access:** Admin or assigned Organizer before bracket lock.\
-**Request:** `{"confirm":true}`\
+**Request:** `{"confirm":true}`, optionally with `"skip_stopped_checks":true`\
+**Conflict:** `409` while submission checks are unfinished, with
+`error.details.waiting_teams` (a check can still finish) and
+`error.details.stopped_teams` (every unfinished check has stopped for good).
+`skip_stopped_checks` draws without the second kind only: those teams play with
+their active version or are excluded.\
 **Success:** bracket version and pairing summary. Random pairing,
 automatic byes, human-team bye priority; house-bot rules pending
 decision.

@@ -3227,3 +3227,20 @@ No requirement status changed.
 - Tests: new `test_result_integrity.py` and six hostile bots. Two older router tests spoke before the
   engine did, which the protocol never does; they now follow it. The classification tests of the
   replaced rule were rewritten for the new one.
+
+## CN-247 (2026-12-29): upload checks and the draw (SEC-024, SEC-025, SEC-037)
+
+- Why: two Medium findings of the second audit and one lead, worked out again from the code; see
+  `docs/security/SECOND_AUDIT.md`.
+- Source check: new `backend/bot_validator/bounded.py` runs the validator in a child process (512 MiB, 10 CPU
+  seconds, two at a time; interim numbers). The registry, bundles and the trial use it. The upload view runs it before
+  the tournament lock, the registry before its own. Reading a stored bundle compares its digest and no longer checks its
+  sources again. The validator reports at most 100 errors and 100 warnings.
+- Upload limit: an upload that is not already stored is always counted, also when it is refused.
+- Trial: when a game reaches the trial's time limit and the candidate used more than half of it, the bot is rejected
+  (`T-SLOW`) and the second game is not played. Before, it was `inconclusive` and tried again.
+- Draw: every undecided version newer than the active one holds the draw. `skip_stopped_checks` (API) and a checkbox on
+  **Manage rounds** let staff draw without checks whose job is dead. The scheduler never does this by itself.
+- For the owner to know: a bot inside the official 600 second budget can still fail the 120 second trial. It could not
+  become active before either, but now its team is told. Excluding a team without a valid bot is the existing rule.
+- No migration and no new setting.

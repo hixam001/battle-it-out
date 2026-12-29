@@ -220,6 +220,23 @@ def main():
                                              idempotency_key=f'fixture-{team}', deadline_at=fixture.now - 1800,
                                              now=fixture.clock)
                 registry.record_verdict(stored, registry.claim_check(stored, submission['id']), verdict(BOT))
+            # Its third team's upload check stopped without a result.
+            fixture.make_cup('stopped-fixture', fixture.now - 3600, fixture.now - 1800)
+            fixture.register('stopped-fixture', [('a', 'stop-a'), ('b', 'stop-b'), ('c', 'stop-c')])
+            OrganizerAssignment.objects.create(user=FeatureAPI.org, tournament_id='stopped-fixture')
+            tournaments.edit(fixture.rt.tournaments, ADM, 'stopped-fixture', {'map_pool_id': 'browser-map-pool'},
+                             now=fixture.clock)
+            for team, person in (('stop-a', 'roster-a'), ('stop-b', 'roster-b'), ('stop-c', 'roster-c')):
+                actor = registration.actor_for(fixture.rt.registration, person)
+                submission = registry.submit(stored, actor, team, 'stopped-fixture', 'bot.py', BOT,
+                                             idempotency_key=f'fixture-{team}', deadline_at=fixture.now - 1800,
+                                             now=fixture.clock)
+                if team == 'stop-c':
+                    jobs.enqueue_check(queue, submission['id'])
+                    claim = jobs.claim_next(queue, 'fixture-worker', kinds=(jobs.CHECK_SUBMISSION,))
+                    jobs.fail(queue, claim, 'Fixture stopped check', permanent=True)
+                else:
+                    registry.record_verdict(stored, registry.claim_check(stored, submission['id']), verdict(BOT))
             # Only the password change test signs in as this account, because it changes the password.
             get_user_model().objects.create_user('password-fixture', password='test-fixture-passphrase')
             relief = get_user_model().objects.create_user('relief-organizer', password='test-fixture-passphrase')

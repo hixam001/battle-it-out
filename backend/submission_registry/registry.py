@@ -39,9 +39,9 @@ import stat
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Collection
 
-from backend.bot_validator import validator as V
+from backend.bot_validator import bounded
 from backend.match_orchestrator.incident_store import PostgresIncidentStore
 from backend.match_orchestrator.store import JsonFileStore
 from backend.submission_check import trial as T
@@ -99,7 +99,8 @@ class PendingChecks(Conflict):
 
 
 class Unavailable(RegistryError):
-    """A stored file is missing or no longer matches its hash (503); a staff incident was recorded."""
+    """503: a stored file is missing or no longer matches its hash (a staff incident was recorded), or the source
+    check of an upload could not run (nothing was stored; try again)."""
 
 
 @dataclass(frozen=True)
@@ -122,6 +123,17 @@ class Claim:
     token: str
     folder: Path            # holds exactly bot.py; pass it to `trial.check_submission`
     sha256: str
+
+
+@dataclass(frozen=True)
+class CheckedUpload:
+    """An upload whose source was checked but which is not stored yet; made by `check_upload`."""
+    data: bytes                         # bot.py
+    bundle: dict[str, bytes] | None     # every file of a bundle, bot.py included
+    digest: str
+    size: int
+    reasons: list[dict]
+    warnings: list[dict]
 
 
 @dataclass(frozen=True)
@@ -267,7 +279,10 @@ def _static(file_name, data: bytes) -> tuple[list[dict], list[dict]]:
         source = data.decode("utf-8")
     except UnicodeDecodeError:
         return [_finding("S-E-ENCODING", "the file is not valid UTF-8")], []
-    res = V.validate_source(source)
+    try:
+        res = bounded.validate_source(source)
+    except bounded.Unavailable as e:
+        raise Unavailable(str(e)) from e
     return ([_finding(f"S-{e['code']}", e["message"], e.get("line")) for e in res["errors"]],
             res.get("warnings", []))
 
@@ -308,11 +323,34 @@ def _team(state: dict, team_id: str) -> dict | None:
 
 # ---------------------------------------------------------------------------------------------- upload
 
+def known_upload(reg: Registry, team_id: str, idempotency_key: str) -> bool:
+    """Whether this key already stored a version for the team: sending it again only returns that version."""
+    return f"{team_id}\x00{idempotency_key}" in reg.store.snapshot()["idempotency"]
+
+
+def check_upload(file_name: str, data: bytes, *, bundle: bool = False) -> CheckedUpload:
+    """The static check of an upload, without the registry. It can take seconds, so a caller that holds a lock
+    while it stores the version runs this first and passes the result to `submit` or `submit_bundle` (SEC-025).
+    The caller has already limited the size. A bundle with a problem raises `bundle.Invalid`."""
+    if not bundle:
+        return CheckedUpload(data, None, _sha(data), len(data), *_static(file_name, data))
+    return _check_bundle(BU.expand(data))
+
+
+def _check_bundle(files: dict[str, bytes]) -> CheckedUpload:
+    try:
+        BU.validate(files)
+    except bounded.Unavailable as e:
+        raise Unavailable(str(e)) from e
+    return CheckedUpload(files[STORED_NAME], files, BU.digest(files), sum(map(len, files.values())), [], [])
+
+
 def submit(reg: Registry, actor: Actor | None, team_id: str, tournament_id: str, file_name: str, data: bytes, *,
            idempotency_key: str, deadline_at: float, now: Callable[[], float] = time.time,
-           _bundle: dict[str, bytes] | None = None) -> dict:
+           checked: CheckedUpload | None = None, _bundle: dict[str, bytes] | None = None) -> dict:
     """Store a new version. Returns its view: `validating`, or `invalid` with the reasons (the participant
-    sees them at once, and the invalid version stays in the history)."""
+    sees them at once, and the invalid version stays in the history). The source check runs before the store
+    is locked; `checked` is its result when the caller already has it."""
     _check_id("team id", team_id)
     _check_id("tournament id", tournament_id, TOURNAMENT_ID_RE)
     if not isinstance(idempotency_key, str) or not KEY_RE.fullmatch(idempotency_key):
@@ -329,9 +367,16 @@ def submit(reg: Registry, actor: Actor | None, team_id: str, tournament_id: str,
         raise NotFound("no such team")
     t = now()
     key = f"{team_id}\x00{idempotency_key}"
-    digest = BU.digest(_bundle) if _bundle is not None else _sha(data)
-    size = sum(map(len, _bundle.values())) if _bundle is not None else len(data)
-    with reg.store.transaction() as state:
+    if checked is not None:
+        _bundle, digest, size = checked.bundle, checked.digest, checked.size
+        if checked.data != data:
+            raise ValueError("the check is about another file")
+    else:
+        digest = BU.digest(_bundle) if _bundle is not None else _sha(data)
+        size = sum(map(len, _bundle.values())) if _bundle is not None else len(data)
+
+    def settled(state: dict) -> dict | None:
+        """The stored version of a retried request, None for a new one that may be stored, or the refusal."""
         known = state["idempotency"].get(key)
         if known:                                   # a retry of an earlier request: same answer, always
             if known["hash"] != digest:
@@ -344,15 +389,23 @@ def submit(reg: Registry, actor: Actor | None, team_id: str, tournament_id: str,
             raise DeadlineClosed("the submission deadline has passed")
         if size > reg.max_bytes:
             raise TooLarge(f"the file is larger than {reg.max_bytes} bytes")
+        if team and team["next_version"] > reg.max_versions:
+            raise Conflict(f"the team has reached the limit of {reg.max_versions} versions")
+        return None
+
+    if checked is None:
+        earlier = settled(reg.store.snapshot())
+        if earlier is not None:
+            return earlier
+        checked = _check_bundle(_bundle) if _bundle is not None else check_upload(file_name, data)
+    reasons, warnings = checked.reasons, checked.warnings
+    with reg.store.transaction() as state:
+        earlier = settled(state)
+        if earlier is not None:
+            return earlier
         team = state["teams"].setdefault(team_id, {"tournament_id": tournament_id, "next_version": 1,
                                                    "active": None})
         version = team["next_version"]
-        if version > reg.max_versions:
-            raise Conflict(f"the team has reached the limit of {reg.max_versions} versions")
-        reasons, warnings = _static(file_name, data)
-        if _bundle is not None:
-            BU.validate(_bundle)
-            reasons, warnings = [], []
         sid = f"{team_id}-v{version}"
         _write_new(reg.root / sid, data)
         if _bundle is not None:
@@ -397,7 +450,7 @@ def _problem(reg: Registry, rec: dict) -> str | None:
         if not stat.S_ISDIR(st.st_mode):
             return "the submission folder is not a plain folder"
         if "bundle_files" in rec:
-            files = BU.snapshot(folder)
+            files = BU.read_files(folder)
             if sorted(files) != rec["bundle_files"] or BU.digest(files) != rec["content_hash"]:
                 return "the stored bundle no longer matches its hash"
             return None
@@ -634,18 +687,31 @@ def download(reg: Registry, actor: Actor | None, submission_id: str, *,
 
 # ---------------------------------------------------------------------------------------------- pins
 
+def _undecided(state: dict, team_id: str, active: str | None) -> list[str]:
+    """The team's versions without a verdict that would replace `active` if they turned out valid."""
+    newest = state["submissions"][active]["version"] if active else 0
+    return sorted(sid for sid, r in state["submissions"].items() if r["team_id"] == team_id
+                  and r["version"] > newest and r["validation_status"] in (VALIDATING, INCONCLUSIVE))
+
+
+def undecided_versions(reg: Registry, team_ids: list[str]) -> dict[str, list[str]]:
+    """`{team: [submission ids]}` for the teams whose unfinished checks hold up a draw."""
+    state = reg.store.snapshot()
+    found = {tid: _undecided(state, tid, (state["teams"].get(tid) or {}).get("active")) for tid in team_ids}
+    return {tid: sids for tid, sids in found.items() if sids}
+
+
 def _collect_pins(state: dict, tournament_id: str, team_ids: list[str]) -> tuple[dict, list[str]]:
-    """`({team: active submission or None}, teams whose newest version is still being checked)`. Reads only."""
+    """`({team: active submission or None}, teams with an unfinished check that could still change it)`. Reads
+    only. That is any undecided version newer than the active one, not only the newest version: a later upload
+    that was rejected does not decide an earlier one."""
     pins, pending = {}, []
     for tid in team_ids:
         team = _team(state, tid)
         if team is not None and team["tournament_id"] != tournament_id:
             raise Conflict(f"team {tid} belongs to another tournament")
         active = team["active"] if team else None
-        latest = max((r for r in state["submissions"].values() if r["team_id"] == tid),
-                     key=lambda r: r["version"], default=None)
-        if latest and latest["validation_status"] in (VALIDATING, INCONCLUSIVE) and (
-                active is None or state["submissions"][active]["version"] < latest["version"]):
+        if _undecided(state, tid, active):
             pending.append(tid)
         pins[tid] = active
     return pins, pending
@@ -678,12 +744,12 @@ def preview_pins(reg: Registry, tournament_id: str, team_ids: list[str]) -> dict
 
 
 def pin_tournament(reg: Registry, tournament_id: str, team_ids: list[str], *, deadline_at: float,
-                   now: Callable[[], float] = time.time, allow_unchecked: bool = False) -> dict:
+                   now: Callable[[], float] = time.time, allow_unchecked: Collection[str] = ()) -> dict:
     """Record, once, which version each team plays with (SRD-054, SRD-055). Returns `{team_id: submission id or
     None}`; None = the team has no active version.
 
     Refused before the deadline, and while some team has a version still being checked (`PendingChecks`)
-    unless `allow_unchecked`. Write-once: a second call returns the stored pins and never changes them (a
+    unless it is named in `allow_unchecked`: that team plays with its active version, if any. Write-once: a second call returns the stored pins and never changes them (a
     later upload or an extension cannot move a bracket that is already drawn).
     """
     _check_team_ids(tournament_id, team_ids)
@@ -697,10 +763,12 @@ def pin_tournament(reg: Registry, tournament_id: str, team_ids: list[str], *, de
         if t < deadline_at:
             raise Conflict("submissions are still open")
         pins, pending = _collect_pins(state, tournament_id, team_ids)
-        if pending and not allow_unchecked:
-            raise PendingChecks(pending)
+        waiting = [tid for tid in pending if tid not in allow_unchecked]
+        if waiting:
+            raise PendingChecks(waiting)
         state["pins"][tournament_id] = {"pinned_at": _iso(t), "teams": pins}
-        _audit(state, t, "system", "pin", tournament_id=tournament_id, teams=len(pins))
+        _audit(state, t, "system", "pin", tournament_id=tournament_id, teams=len(pins),
+               **({"unchecked": pending} if pending else {}))
         return dict(pins)
 
 
@@ -740,12 +808,13 @@ def verify_pins(reg: Registry, tournament_id: str, *, now: Callable[[], float] =
     return bad
 
 
-def submit_bundle(reg, actor, team_id, tournament_id, data, **kwargs):
+def submit_bundle(reg, actor, team_id, tournament_id, data, *, checked=None, **kwargs):
     """Explicit multi-file upload; existing single-file callers remain unchanged."""
     if not _can_upload(actor, team_id):
         raise NotFound("no such team")
-    files = BU.unpack(data)
-    return submit(reg, actor, team_id, tournament_id, STORED_NAME, files[STORED_NAME], _bundle=files, **kwargs)
+    files = checked.bundle if checked is not None else BU.expand(data)
+    return submit(reg, actor, team_id, tournament_id, STORED_NAME, files[STORED_NAME],
+                  checked=checked, _bundle=files, **kwargs)
 
 
 def download_bundle(reg, actor, submission_id, *, now=time.time):
@@ -758,7 +827,7 @@ def download_bundle(reg, actor, submission_id, *, now=time.time):
         if problem:
             damage = _damaged(state, rec, problem, now())
         else:
-            files = BU.snapshot(reg.root / rec["id"])
+            files = BU.read_files(reg.root / rec["id"])
             if BU.digest(files) != rec["content_hash"]:
                 damage = _damaged(state, rec, "bundle changed during download", now())
             else:
