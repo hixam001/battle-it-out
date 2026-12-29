@@ -74,6 +74,7 @@ readable; it does not prove a restore on the target).
 If matches that count were played with the old code, review every `bot_crash` and every
 `platform_failure`. A server log that shows a winner, yet records a forfeit for the other side, with
 a `[server:error]` line straight after an `ERROR:` line, is the signature of a forged result.
+Since CN-246, also replay any forfeit recorded as `runner_unresponsive` (SEC-035).
 
 ## Before the event
 

@@ -3209,3 +3209,21 @@ No requirement status changed.
 - Kept: `CLAUDE.md`, now an ordinary file with the project rules (it was a link into `.harness/`),
   and the optional `BIO_WEB_API_URL` setting of the development website.
 - Replaces CN-242. No product code, migration or CI workflow changed.
+
+## CN-246 (2026-12-29): match result integrity (SEC-023, SEC-035)
+
+- Why: the two High findings of the second audit. Its private report is no longer available, so the
+  faults were worked out again from the code and reproduced on the real engine; see
+  `docs/security/SECOND_AUDIT.md`.
+- Router (`backend/match_runner/sandbox.py`): one engine message allows one runner frame; an early
+  frame ends the match as a `protocol_violation` by its sender. A runner is timed only while it owes
+  an answer, which now includes a unit's start-up code and excludes the opponent's turn.
+- Launcher (`launcher.py`): guard records are reduced to checked fields before they are used or
+  stored. A runner that leaves before the engine ends the game loses, whichever robot the engine
+  reports. When the engine stops first, nobody is charged.
+- Behaviour changes for the owner to know: a bot that leaves during its opponent's turn now loses;
+  before, the match was replayed. CN-153 D1 (approved in CN-154) stays: an engine exception never
+  selects a loser. The `violation` in a result no longer carries a copy of the usage record.
+- Tests: new `test_result_integrity.py` and six hostile bots. Two older router tests spoke before the
+  engine did, which the protocol never does; they now follow it. The classification tests of the
+  replaced rule were rewritten for the new one.

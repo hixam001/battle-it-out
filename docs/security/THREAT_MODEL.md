@@ -68,7 +68,8 @@ Critical.
 | Bot reads the opponent's source | blocked: separate processes, only its own folder mounted |
 | Bot forges engine output or the other team's moves | blocked by the router (earlier review SR-01 to SR-07) |
 | Losing bot has the match awarded to itself | was possible (SEC-020), fixed |
-| Losing bot voids the match instead of losing | was possible (SEC-021), fixed; two narrower ways remain (SEC-022) |
+| Losing bot voids the match instead of losing | was possible (SEC-021, SEC-023), fixed; what remains is under SEC-022 |
+| Hostile bot has its opponent charged | was possible (SEC-035), fixed |
 | Outsider plays the engine's client and picks a winner | detected and discarded (SEC-004); blocking needs a firewall |
 | Captain floods uploads to delay a round | was possible (SEC-007), fixed |
 | Participant reads another team's submissions, logs or replays | blocked; existing permission tests pass |

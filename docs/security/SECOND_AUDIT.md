@@ -35,8 +35,8 @@ checklist tables and details move into `docs/security/` after BIO-810 closes the
 
 | ID | Severity | Area | Status |
 |---|---|---|---|
-| SEC-023 | High | Match runner and result handling | OPEN: reproduced and independently verified |
-| SEC-035 | High | Match runner and engine frames (opponent attribution) | OPEN: reproduced on the real engine and verified |
+| SEC-023 | High | Match runner and result handling | FIXED (CN-246): see below |
+| SEC-035 | High | Match runner and engine frames (opponent attribution) | FIXED (CN-246): see below |
 | SEC-024 | Medium | Bracket draw and upload checks | OPEN: reproduced and verified |
 | SEC-025 | Medium | Bot upload check in the web process | OPEN: reproduced and verified |
 | SEC-026 | Medium | Registration limits (a design decision is needed) | OPEN: reproduced and verified |
@@ -60,6 +60,23 @@ checklist tables and details move into `docs/security/` after BIO-810 closes the
 Also queued for BIO-810 as ordinary defects: an undefined name in the tournament purge error path, and the other
 hardening notes of the run (kept in the private report).
 
+### Fixed: SEC-023 and SEC-035 (CN-246)
+
+The private report of this audit is no longer available, so both were worked out again from the area named above and
+from the engine's own code. The faults below were found and fixed; that they are the whole of the original two
+records cannot be checked.
+
+| ID | Fault | Fix |
+|---|---|---|
+| SEC-023 | A runner's usage record was used unchecked. A malformed one stopped the result being built, and the match was replayed | Records are reduced to the guard's own fields and sane numbers; anything else is left out |
+| SEC-023 | A runner that left during the opponent's turn made the engine report the opponent's robot, and nobody was charged | A runner that leaves before the engine ends the game is charged on the router's evidence |
+| SEC-023 | A unit's start-up code was not covered by the router's clock | It is now timed like a turn |
+| SEC-035 | A frame sent early waited in the connection and was read as the next robot's, possibly the opponent's | One engine message allows one frame; an early frame is a protocol violation by its sender |
+| SEC-035 | The team that had finished its turn was still being timed, and could be charged for the opponent's long turn | A runner is timed only while it owes the engine an answer |
+| SEC-035 | When the engine stopped by itself, the runner that closed first could be charged | Nobody is charged |
+
+Tests: `backend/match_runner/tests/test_result_integrity.py`, with real matches in both slots.
+
 ## Checklists
 
 - **ASVS 5.0, level 1 and 2:** 253 requirements, each answered once with evidence: pass 103, fail 51, not
@@ -79,4 +96,4 @@ hardening notes of the run (kept in the private report).
 ## Next
 
 BIO-810 fixes the findings, highest severity first, each with a test that fails without the fix. SEC-023 and
-SEC-035 come first.
+SEC-035 are done; SEC-024 to SEC-028 come next. Their details must be worked out again in the same way.
