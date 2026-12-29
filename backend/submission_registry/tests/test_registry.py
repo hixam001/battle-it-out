@@ -551,6 +551,13 @@ class Pins(Base):
         with mock.patch.object(self.reg.store, "transaction", watched), mock.patch.object(R, "_static", static):
             self.assertEqual(self.up(GOOD3)["validation_status"], R.VALIDATING)
 
+    def test_a_purge_with_bad_arguments_is_refused_and_removes_nothing(self):
+        admin, before = R.Actor("root", "admin"), self.state()
+        for tournament, confirm in (("t1", False), ("t1", 1), ("../t1", True), (None, True)):
+            with self.subTest(tournament=tournament, confirm=confirm), self.assertRaises(ValueError):
+                R.purge_tournament(self.reg, admin, tournament, confirm=confirm)
+        self.assertEqual(self.state(), before)
+
     def test_a_check_of_another_file_is_refused(self):
         with self.assertRaises(ValueError):
             R.submit(self.reg, CAPTAIN, "ta", "t1", "bot.py", GOOD3, idempotency_key="other", deadline_at=DEADLINE,

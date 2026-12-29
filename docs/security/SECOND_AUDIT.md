@@ -57,8 +57,8 @@ checklist tables and details move into `docs/security/` after BIO-810 closes the
 | SEC-037 | Lead | Bot upload compile memory | FIXED (CN-247): reproduced, same cause as SEC-025 |
 | SEC-043 | Lead | Live-board polling cost | NEEDS VALIDATION (no verifier; deployment facts) |
 
-Also queued for BIO-810 as ordinary defects: an undefined name in the tournament purge error path, and the other
-hardening notes of the run (kept in the private report).
+The undefined name in the tournament purge error path is fixed (CN-248). The other hardening notes of the run were in
+the private report and are lost with it.
 
 ### Fixed: SEC-023 and SEC-035 (CN-246)
 

@@ -3255,4 +3255,5 @@ No requirement status changed.
 - Sign-in: wrong authenticator codes also count towards one limit per account (10 in 15 minutes), whichever browser
   or address they come from. Somebody who knows a staff password can therefore block that account's sign-in for up to
   15 minutes at a time; before, they could keep guessing.
+- Submission registry: a purge with bad arguments now raises `ValueError`; it named an exception that does not exist.
 - No migration and no new setting.
