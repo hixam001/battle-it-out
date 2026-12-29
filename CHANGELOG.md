@@ -13,6 +13,12 @@ All notable changes to this project are recorded here. The format follows [Keep 
   without checks that stopped, and sources are checked in a separate process
   with memory and time limits.
 
+- **Form import and staff codes (BIO-810, CN-248, SEC-027 and SEC-028):**
+  somebody who used an existing team's name in the registration form could be
+  added to that team. Only the team's captain can now add people, and staff
+  are asked to check. Guesses at a staff authenticator code share one limit per
+  account.
+
 - **Match results a bot could influence (BIO-810, CN-246, SEC-023 and
   SEC-035):** a losing bot could have a match replayed instead of losing it,
   and a hostile bot could have its opponent charged with a forfeit. Both are

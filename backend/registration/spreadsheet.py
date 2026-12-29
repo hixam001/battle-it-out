@@ -10,6 +10,9 @@ export of the same form is safe; corrections are made on the roster itself. A ca
 their earlier answer; two captains cannot take the same team name, and nobody can be in two teams. A response with
 any problem is left out as a whole, so a team is never half imported.
 
+Anybody who has the form can write any team name and any address in it. So a response only adds people to a team
+that is already on the roster when it names that team's captain first, and staff are told to check it (SEC-027).
+
 Names are read only so staff can address each invitation. The roster does not store them. Standard library.
 """
 from __future__ import annotations
@@ -307,6 +310,9 @@ def plan(table, mapping: dict, entries: list[dict], tournament_id: str) -> dict:
             reason = f"somebody in this team is already in the team on row {row}"
         elif len({e["team_key"] for e in existing}) > 1:
             reason = "the roster has two teams with this name; add these people on the roster screen"
+        elif existing and not any(e["role_label"] == G.CAPTAIN and e["email"] == people[0][0] for e in existing):
+            reason = "this team is on the roster with another captain; if its captain agrees, add these people " \
+                     "with a roster file"
         elif any(email in by_email and by_email[email]["team_name"].casefold() != name.casefold()
                  for email, _ in people):
             reason = "somebody in this team is already on the roster in another team"
@@ -322,15 +328,13 @@ def plan(table, mapping: dict, entries: list[dict], tournament_id: str) -> dict:
         team_name = existing[0]["team_name"] if existing else name
         taken_keys.add(key)
         numbers = {e["member_number"] for e in existing}
-        has_captain = any(e["role_label"] == G.CAPTAIN for e in existing)
-        if existing and has_captain and people[0][0] in {email for email, _ in new}:
-            notes.append({"row": number, "reason": "the roster already has a captain for this team; "
-                                                   "this response's first email is added as a member"})
+        if existing and new:
+            notes.append({"row": number, "reason": "adds people to a team that is already on the roster; "
+                                                   "check with its captain before you continue"})
         for email, _ in new:
             member = next(n for n in range(1, G.MAX_MEMBER_NUMBER + 1) if n not in numbers)
             numbers.add(member)
-            role = G.CAPTAIN if not has_captain and email == people[0][0] else G.MEMBER
-            has_captain = has_captain or role == G.CAPTAIN
+            role = G.CAPTAIN if email == people[0][0] else G.MEMBER       # never new in an existing team
             rows.append({"email": email, "team_key": key, "team_name": team_name, "member_number": member,
                          "role": role})
         teams.append({"row": number, "team_name": team_name, "team_key": key,

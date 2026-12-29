@@ -847,9 +847,8 @@ def purge_tournament(reg: Registry, actor: Actor | None, tournament_id: str, *, 
     if not isinstance(actor, Actor) or actor.role != "admin" or not actor.user_id:
         raise Forbidden("only an Admin may purge")
     if confirm is not True:
-        raise Invalid("purging needs confirm=true")
-    if not isinstance(tournament_id, str) or not TOURNAMENT_ID_RE.fullmatch(tournament_id):
-        raise Invalid("tournament id is not a safe identifier")
+        raise ValueError("purging needs confirm=true")
+    _check_id("tournament id", tournament_id, TOURNAMENT_ID_RE)
     with reg.store.transaction() as state:
         ids = {sid for sid, rec in state["submissions"].items() if rec["tournament_id"] == tournament_id}
         for sid in sorted(ids):

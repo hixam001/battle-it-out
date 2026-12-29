@@ -40,8 +40,8 @@ checklist tables and details move into `docs/security/` after BIO-810 closes the
 | SEC-024 | Medium | Bracket draw and upload checks | FIXED (CN-247): see below |
 | SEC-025 | Medium | Bot upload check in the web process | FIXED (CN-247): see below |
 | SEC-026 | Medium | Registration limits (a design decision is needed) | OPEN: reproduced and verified |
-| SEC-027 | Medium | Registration form import | OPEN: reproduced and verified |
-| SEC-028 | Medium | Staff second factor and sign-in limits | OPEN: reproduced and verified |
+| SEC-027 | Medium | Registration form import | FIXED (CN-248): see below |
+| SEC-028 | Medium | Staff second factor and sign-in limits | FIXED (CN-248): see below |
 | SEC-029 | Low | Notification capacity | OPEN: reproduced and verified |
 | SEC-030 | Low | Roster corrections and invitation codes | OPEN: reproduced and verified |
 | SEC-031 | Low | Spreadsheet import memory | OPEN: reproduced and verified |
@@ -57,8 +57,8 @@ checklist tables and details move into `docs/security/` after BIO-810 closes the
 | SEC-037 | Lead | Bot upload compile memory | FIXED (CN-247): reproduced, same cause as SEC-025 |
 | SEC-043 | Lead | Live-board polling cost | NEEDS VALIDATION (no verifier; deployment facts) |
 
-Also queued for BIO-810 as ordinary defects: an undefined name in the tournament purge error path, and the other
-hardening notes of the run (kept in the private report).
+The undefined name in the tournament purge error path is fixed (CN-248). The other hardening notes of the run were in
+the private report and are lost with it.
 
 ### Fixed: SEC-023 and SEC-035 (CN-246)
 
@@ -92,6 +92,18 @@ Worked out again in the same way, with the same limit on what can be claimed.
 Tests: `test_bounded.py`, and new cases in `test_trial.py`, `test_registry.py`, `test_flow.py`,
 `tests_round_actions.py`, `tests_security.py` and `browser.spec.ts`.
 
+### Fixed: SEC-027 and SEC-028 (CN-248)
+
+| ID | Fault | Fix |
+|---|---|---|
+| SEC-027 | Form responses are not authenticated, but one that used the name of a team on the roster had its people added to that team, with codes that open the team's private data | Only a response whose first email is that team's captain can add people, and staff are told to check it |
+| SEC-028 | Every remembered browser had its own limit for authenticator codes, and each sign-in before the set-up made another one | Codes have one limit per account |
+
+What remains for SEC-027: a form answer still proves nothing about who sent it. Somebody who knows a captain's email
+can answer in their name, so staff must read the notes and the replaced responses in the preview (`MANUAL_ACTIONS.md`, M-15).
+
+Tests: new cases in `test_spreadsheet.py`, `tests_roster_sheet.py` and `tests_security.py`.
+
 ## Checklists
 
 - **ASVS 5.0, level 1 and 2:** 253 requirements, each answered once with evidence: pass 103, fail 51, not
@@ -111,4 +123,4 @@ Tests: `test_bounded.py`, and new cases in `test_trial.py`, `test_registry.py`, 
 ## Next
 
 BIO-810 fixes the findings, highest severity first, each with a test that fails without the fix. SEC-023 and
-SEC-035 (High) and SEC-024 and SEC-025 are done; SEC-026 to SEC-028 come next. Their details must be worked out again in the same way.
+SEC-035 (High) and SEC-024, SEC-025, SEC-027 and SEC-028 are done; SEC-026 needs an owner decision, and the Low findings come next. Their details must be worked out again in the same way.

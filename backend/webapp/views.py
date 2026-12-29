@@ -165,9 +165,13 @@ def login_view(request):
             if 'code' not in body:
                 return JsonResponse({'error': {'message': 'Enter the code from your authenticator app.',
                                                'code': 'SECOND_FACTOR_REQUIRED'}}, status=401)
+            code_key = attempts.code_key(user)
+            attempts.lock([code_key])
+            if attempts.limited([code_key]):
+                return JsonResponse({'error': {'message': 'Too many attempts. Try again later.'}}, status=429)
             factor = SF.spend(user, body['code'])
             if factor is None:
-                attempts.failed(keys)
+                attempts.failed([*keys, code_key])
                 return JsonResponse({'error': {'message': 'That code is not right or was already used.',
                                                'code': 'SECOND_FACTOR_REQUIRED'}}, status=401)
     login(request, user)

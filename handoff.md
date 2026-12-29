@@ -3890,3 +3890,11 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
 - On the old rule the real `slow_py` trial gives no verdict; it is now rejected as too slow.
 - Merged before this: PR #263 (CN-246).
 - Open: SEC-026 (owner decision), SEC-027 to SEC-034, SEC-036, SEC-038 to SEC-043. SEC-027 and SEC-028 are next.
+
+### 2026-12-29 — BIO-810 / CN-248: SEC-027 and SEC-028 fixed
+
+- Changed: `backend/registration/spreadsheet.py`, `backend/webapp/attempts.py`, `views.py`, their tests and documents.
+- Checks: the new tests fail without the fixes. With them, on Python 3.15.2 and a throwaway PostgreSQL: all
+  465 web tests, the PostgreSQL library suite, 970 unit tests (69 skipped: they need the real engine, which this change
+  does not touch) and all 71 browser tests pass.
+- Open: SEC-026 (owner decision), SEC-029 to SEC-034, SEC-036, SEC-038 to SEC-043.

@@ -738,6 +738,8 @@ numbers from 0, captain first), optional `apply` and `replace_codes`
 columns are guessed from their headings.\
 **Success `200`:** `columns`, `mapping`, `applied`, `teams` (row, name, members),
 `new_participants`, `problems` and `notes` (row and reason) and `not_in_sheet`.
+A response adds people to a team on the roster only when its first email is that
+team's captain; it is then listed in `notes`.
 A preview changes nothing. With `apply` it also returns `created`, `rejected`
 (email and reason), `codes` (`entry_id`, `code_id`, `code`, `email`, `name`,
 `team_name`, and `delivery` if a sender is configured), `registered`,

@@ -135,6 +135,10 @@ Codes are shown only once. Keep the page open until you have the file.
 
 - **Late responses:** download the sheet again and upload it. Only new people
   are added and only they appear in the new file.
+- **New people in an existing team:** the response must name the captain on the
+  roster first, otherwise it is left out. Anyone can type a captain's email into
+  the form, so ask the captain before you continue. To add people another way,
+  import a roster file.
 - **Lost file:** an Admin uploads the sheet again with **Also make new codes for
   people who already have one and have not registered** selected. The earlier
   codes of those people stop working.

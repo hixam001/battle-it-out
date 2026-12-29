@@ -20,6 +20,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.exceptions import ImproperlyConfigured
 from django.core.management import call_command
 from django.test import Client, RequestFactory, SimpleTestCase, TestCase, override_settings
+from django.utils import timezone
 
 from backend.bot_validator import bounded
 from backend.submission_registry import registry as R
@@ -390,6 +391,24 @@ class AuthenticatorCodes(TestCase):
         for _ in range(attempts.LIMIT):
             self.assertEqual(browser.login('boss', PASSWORD, code='000000').status_code, 401)
         self.assertEqual(browser.login('boss', PASSWORD, code='000000').status_code, 429)
+
+
+    def test_every_browser_shares_one_limit_for_codes(self):
+        """Each of these browsers is remembered before the code is set up, so each has its own sign-in limit."""
+        known = [Browser() for _ in range(3)]
+        for browser in known:
+            self.assertEqual(browser.login('boss', PASSWORD).status_code, 200)
+            browser.refresh()
+            browser.post('/api/v1/auth/logout/', {})
+            browser.refresh()
+        secret, backup = self.enrol(Browser(), self.admin)
+        answers = [known[n % 3].login('boss', PASSWORD, code='000000', REMOTE_ADDR=f'203.0.113.{n}').status_code
+                   for n in range(attempts.LIMIT + 3)]
+        self.assertEqual(answers, [401] * attempts.LIMIT + [429] * 3)
+        for code in (app_code(secret), backup[0]):       # the right code does not get past the limit either
+            self.assertEqual(Browser().login('boss', PASSWORD, code=code, REMOTE_ADDR='198.51.100.7').status_code, 429)
+        LoginAttempt.objects.update(at=timezone.now() - attempts.WINDOW * 2)
+        self.assertEqual(Browser().login('boss', PASSWORD, code=app_code(secret)).status_code, 200)
 
 
 class KnownBrowser(TestCase):

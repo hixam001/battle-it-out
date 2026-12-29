@@ -64,6 +64,12 @@ def sign_in_keys(request, account, user):
     return keys(request, account)
 
 
+def code_key(user):
+    """Authenticator codes have one limit per account, whatever browser or address they come from: the limits
+    of `sign_in_keys` are separate for every known browser, and each sign-in makes another one (SEC-028)."""
+    return digest(f'second-factor\0{user.pk}')
+
+
 def lock(items):
     """Serialize the limit check and the failure count, in stable order, until the transaction ends."""
     if connection.vendor == 'postgresql':

@@ -34,8 +34,11 @@ remaining backlog after every task.
 - BIO-810 / CN-247 fixes SEC-024, SEC-025 and SEC-037. A participant's source is
   checked only through `bot_validator/bounded.py`, never in the web or worker
   process, and never under a store lock. A slow bot fails its trial (`T-SLOW`);
-  staff can draw without checks that stopped. SEC-026 (owner decision), SEC-027
-  and SEC-028 are next.
+  staff can draw without checks that stopped.
+- BIO-810 / CN-248 fixes SEC-027 and SEC-028. A form response adds people to a
+  team on the roster only when its first email is that team's captain.
+  Authenticator codes have one limit per account. Next: SEC-026 (owner
+  decision), then the Low findings.
 - BIO-817 / CN-245 removes the agent harness of BIO-814 / CN-242 at the owner's
   request. Work is done directly; the project rules are in `CLAUDE.md`.
 - BIO-815 / CN-243
