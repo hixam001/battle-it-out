@@ -3244,3 +3244,15 @@ No requirement status changed.
 - For the owner to know: a bot inside the official 600 second budget can still fail the 120 second trial. It could not
   become active before either, but now its team is told. Excluding a team without a valid bot is the existing rule.
 - No migration and no new setting.
+
+## CN-248 (2026-12-29): form import and authenticator codes (SEC-027, SEC-028)
+
+- Why: two Medium findings of the second audit, worked out again from the code; see `docs/security/SECOND_AUDIT.md`.
+- Form import (`backend/registration/spreadsheet.py`): a response for a team that is already on the roster is left out
+  unless its first email is that team's captain. If it adds people, the preview has a note to check with the captain. This
+  changes CN-231: before, the first email of such a response was added as a member. The old test expected that and was
+  changed.
+- Sign-in: wrong authenticator codes also count towards one limit per account (10 in 15 minutes), whichever browser
+  or address they come from. Somebody who knows a staff password can therefore block that account's sign-in for up to
+  15 minutes at a time; before, they could keep guessing.
+- No migration and no new setting.

@@ -157,16 +157,33 @@ class Planning(unittest.TestCase):
     def test_a_later_export_only_adds_people(self):
         roster = [entry("a@uni.edu", "Alpha", "alpha-1"), entry("gone@uni.edu", "Alpha", "alpha-1", 2, G.MEMBER),
                   entry("z@uni.edu", "Zulu", "zulu-1")]
-        got = plan([team("ALPHA", "new-cap@uni.edu", "a@uni.edu"), team("Fresh", "f@uni.edu"),
+        got = plan([team("ALPHA", "a@uni.edu", "new@uni.edu"), team("Fresh", "f@uni.edu"),
                     team("Fresh Two", "z@uni.edu")], roster)
         self.assertEqual([(r["email"], r["team_key"], r["team_name"], r["member_number"], r["role"])
                           for r in got["rows"]][0],
-                         ("new-cap@uni.edu", "alpha-1", "Alpha", 3, "member"))
-        self.assertEqual([r["email"] for r in got["rows"]], ["new-cap@uni.edu", "f@uni.edu"])
+                         ("new@uni.edu", "alpha-1", "Alpha", 3, "member"))
+        self.assertEqual([r["email"] for r in got["rows"]], ["new@uni.edu", "f@uni.edu"])
         self.assertEqual(got["problems"], [{"row": 4,
                                             "reason": "somebody in this team is already on the roster in another team"}])
         self.assertEqual(got["not_in_sheet"], 1)
-        self.assertIn("already has a captain", got["notes"][0]["reason"])
+        self.assertEqual([n["row"] for n in got["notes"]], [2])
+        self.assertIn("check with its captain", got["notes"][0]["reason"])
+
+    def test_a_stranger_cannot_join_a_team_on_the_roster_by_using_its_name(self):
+        roster = [entry("a@uni.edu", "Alpha", "alpha-1"), entry("b@uni.edu", "Alpha", "alpha-1", 2, G.MEMBER)]
+        mine = team("Alpha", "a@uni.edu", "b@uni.edu")
+        for name, captain, member in (("Alpha", "stranger@uni.edu", ""), (" aLPHA ", "stranger@uni.edu", "a@uni.edu"),
+                                      ("Alpha", "b@uni.edu", "stranger@uni.edu")):
+            for rows in ([team(name, captain, member)], [team(name, captain, member), mine],
+                         [mine, team(name, captain, member)]):
+                with self.subTest(name=name, captain=captain, rows=len(rows)):
+                    got = plan(rows, roster)
+                    self.assertEqual((got["rows"], len(got["problems"])), ([], 1))
+                    self.assertEqual([t["team_name"] for t in got["teams"]], ["Alpha"] * (len(rows) - 1))
+
+    def test_a_roster_team_without_a_captain_is_left_to_staff(self):
+        got = plan([team("Alpha", "b@uni.edu", "new@uni.edu")], [entry("b@uni.edu", "Alpha", "alpha-1", 2, G.MEMBER)])
+        self.assertEqual((got["rows"], len(got["problems"])), ([], 1))
 
     def test_a_team_cannot_grow_past_the_limit(self):
         roster = [entry(f"m{n}@uni.edu", "Full", "full-1", n, G.CAPTAIN if n == 1 else G.MEMBER)

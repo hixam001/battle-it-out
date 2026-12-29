@@ -86,6 +86,7 @@ Since CN-246, also replay any forfeit recorded as `runner_unresponsive` (SEC-035
 | M-10 | Set up monitoring and alerts: repeated 429s and 401s, worker OOM kills, `platform_failure` of kind `engine_client_not_ours`, disk use of `BIO_DATA_DIR`. | all |
 | M-11 | **Done (BIO-813, CN-233):** CI runs `npm audit` and an OSV query over the Python pins. The RestrictedPython advisories are accepted there until 2027-03-08, pending D-01. | SEC-016 |
 | M-14 | Send each invitation code only to its own address, then delete the downloaded invitation sheet. With an email sender, consider `BIO_WEB_EMAIL_VERIFICATION=1`. | CN-231 |
+| M-15 | When importing form responses, read the notes and the replaced responses in the preview, and ask the captain before adding people to a team that is already on the roster. If the form allows it, let Google collect verified email addresses, so that a false captain can be noticed. | SEC-027 |
 | M-12 | Confirm branch protection and secret scanning on the GitHub repository. Not visible from the code. | — |
 
 ## Owner decisions

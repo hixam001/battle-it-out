@@ -68,6 +68,14 @@ class SpreadsheetImport(TestCase):
         again = self.upload(self.admin, key='sheet-two', apply='true').json()
         self.assertEqual((again['codes'], again['already_had_code'], again['new_participants']), ([], 3, 0))
 
+    def test_a_later_response_with_a_team_s_name_gets_no_code_for_that_team(self):
+        self.upload(self.admin, apply='true')
+        rows = [*SHEET[:3], team('Byte Raiders', 'stranger@uni.edu', captain_name='Eve')]
+        body = self.upload(self.admin, rows=rows, key='sheet-two', apply='true', replace_codes='true').json()
+        self.assertEqual((body['created'], [p['row'] for p in body['problems']]), (0, [4]))
+        self.assertNotIn('stranger@uni.edu', [c['email'] for c in body['codes']])
+        self.assertNotIn('stranger@uni.edu', [e['email'] for e in self.roster()])
+
     def test_only_an_admin_replaces_codes_for_a_lost_sheet(self):
         self.make_cup('mine', self.now + 2000, self.now + 3000)
         first = self.upload(self.admin, apply='true').json()['codes']
