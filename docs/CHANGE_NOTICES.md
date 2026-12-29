@@ -3199,3 +3199,13 @@ No requirement status changed.
   included.
 - Open: `z-accessibility.spec.ts` "every console route can be walked with the keyboard" failed once
   on `dev` CI (2026-12-10) and has passed since; no cause found yet.
+
+## CN-245 (2026-12-29): agent harness removed
+
+- Why: the owner asked for it. The harness of CN-242 had delivered no ticket: its local model ran
+  into the time limit on every coding attempt that started.
+- Removed: `.harness/`, `opencode.json`, `.worktreeinclude`, `.agent/rules/harness.md`, the unused
+  `frontend/tests/fixtures/runtime-sensor.ts`, and the related ignore rules and documentation.
+- Kept: `CLAUDE.md`, now an ordinary file with the project rules (it was a link into `.harness/`),
+  and the optional `BIO_WEB_API_URL` setting of the development website.
+- Replaces CN-242. No product code, migration or CI workflow changed.

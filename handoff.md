@@ -3859,3 +3859,10 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   already on screen.
 - Checks: browser 69 of 70 with Brave (this test passes; the canvas pixel test fails under Brave); static passes.
 - Open: the keyboard-walk accessibility test failed once on `dev` CI (2026-12-10).
+
+### 2026-12-29 — BIO-817 / CN-245: agent harness removed
+
+- Owner decision. Removed `.harness/` and its configuration, worktrees and local queue; `CLAUDE.md` is now an
+  ordinary file with the project rules. The changelog entry of BIO-814 is dropped because nothing was released.
+- Next: BIO-810, SEC-023 and SEC-035 first. The owner has no copy of the private audit report, so each finding is
+  worked out again from the code.

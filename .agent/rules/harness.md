@@ -1,1 +1,0 @@
-../../.harness/AGENTS.md

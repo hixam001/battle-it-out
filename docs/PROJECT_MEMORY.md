@@ -27,9 +27,9 @@ remaining backlog after every task.
   `main` changes only when the owner asks. See `CI_CD.md`, including how to
   promote without the dev-only run scripts. This replaces older notes about
   starting from and targeting `main`.
-- BIO-814 / CN-242 adds the agent harness in `.harness/` (see its README):
-  workers claim tickets from `JIRA_BREAKDOWN.md`, work in `.worktrees/<ID>`,
-  and the merge daemon delivers pull requests into `dev`. BIO-815 / CN-243
+- BIO-817 / CN-245 removes the agent harness of BIO-814 / CN-242 at the owner's
+  request. Work is done directly; the project rules are in `CLAUDE.md`.
+- BIO-815 / CN-243
   moved the web pin to Django 6.1.4 after seven 6.1.3 advisories failed the
   advisory scan. BIO-816 / CN-244 removed a race in the tournament approval
   browser test. Open: the keyboard-walk browser test failed once on `dev` CI.
