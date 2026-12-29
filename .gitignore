@@ -31,19 +31,3 @@ backend/webapp/.state/
 .env
 .env.*
 !.env.example
-
-# Agent harness runtime state (BIO-814): worktrees, shared memory, logs and generated files.
-.worktrees/
-.harness/memory/
-.harness/artifacts/
-.harness/logs/
-.harness/BOARD.yaml
-.harness/handoffs/*
-!.harness/handoffs/TEMPLATE.md
-.worktrees/
-.harness/memory/state.db*
-.harness/artifacts/
-.harness/logs/
-.harness/handoffs/
-backend/.cache
-backend/.venvs

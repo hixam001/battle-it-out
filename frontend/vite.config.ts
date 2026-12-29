@@ -25,7 +25,7 @@ const contentSecurityPolicy: Plugin = {
   ],
 };
 
-// BIO_WEB_API_URL lets parallel isolated stacks (.harness/tools/stack.sh) use their own API port.
+// BIO_WEB_API_URL lets a second local stack use its own API port.
 export default defineConfig(({ mode }) => ({
   plugins: [react(), contentSecurityPolicy],
   server: { proxy: { "/api": loadEnv(mode, ".", "BIO_WEB_API_URL").BIO_WEB_API_URL || "http://127.0.0.1:8000" } },
