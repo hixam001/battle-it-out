@@ -3866,3 +3866,13 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   ordinary file with the project rules. The changelog entry of BIO-814 is dropped because nothing was released.
 - Next: BIO-810, SEC-023 and SEC-035 first. The owner has no copy of the private audit report, so each finding is
   worked out again from the code.
+
+### 2026-12-29 — BIO-810 / CN-246: SEC-023 and SEC-035 fixed
+
+- Changed: `backend/match_runner/` (`sandbox.py`, `launcher.py`, tests, six hostile bots), security and technical documents.
+- Checks: Python 3.15.2 with the real engine: 443 tests pass, none skipped (`run_tests.py --integration` on the match
+  runner, orchestrator, submission check, submission registry and live view); the 17 new tests pass. Other backend unit
+  tests pass. On the old code five of the six hostile bots gave a wrong result; the sixth (frozen start-up) was not
+  replayed there, its unit test fails on the old code. Not run locally: Python 3.12 to 3.14, web and browser tests.
+- Host note: Gradle 8.10 cannot run on this machine's Java 27; the engine runs used a temporary JDK 21.
+- Open: SEC-024 to SEC-034 and SEC-036 to SEC-043. SEC-026 needs an owner decision.

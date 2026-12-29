@@ -23,6 +23,7 @@ All tests run locally with dummy accounts and fixtures. Nothing here probes a de
 | SEC-014 | `tests_account_deletion` refused-request test | PostgreSQL |
 | SEC-022 | `test_security_audit.HostileMatches`: a slow bot loses on thinking time | engine, bubblewrap |
 | SEC-020 | `test_security_audit.EngineLines`, `AfterTheGame`; `HostileMatches`: a losing bot prints a forged engine error in a real match | engine for the match |
+| SEC-023, SEC-035 | `test_result_integrity`: broken guard records, early frames, leaving mid-turn, long turns and frozen start-up code, in both slots | engine and bubblewrap for the matches |
 | SEC-021 | `test_security_audit.HostileMatches`: a losing bot exits with the guard status, or prints a record blaming nobody | engine, bubblewrap |
 | Authentication on every route | `tests_security.AnonymousAccess`: every route not on an explicit public list refuses all methods | PostgreSQL |
 | Object-level authorization, CSRF, privacy | existing `backend/webapp/tests*.py` | PostgreSQL |

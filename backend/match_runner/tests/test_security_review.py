@@ -71,16 +71,21 @@ class MethodRange(unittest.TestCase):
 
 class TurnRule(unittest.TestCase):
     def test_calls_only_from_the_current_runner(self):
-        self.assertIsNone(SB.check_turn("A", False, "A", {"A": 0, "B": 0}))
-        self.assertIn("out of turn", SB.check_turn("B", False, "A", {"A": 0, "B": 5}))
+        self.assertIsNone(SB.check_turn("A", False, "A", ["call"]))
+        self.assertIn("out of turn", SB.check_turn("B", False, "A", ["call"]))
+
+    def test_calls_only_when_the_engine_waits_for_one(self):
+        for owed in ([], ["null"], ["null", "call"]):
+            self.assertIn("before the engine asked", SB.check_turn("A", False, "A", owed), owed)
 
     def test_nulls_only_when_a_notice_is_waiting_for_one(self):
-        self.assertIsNone(SB.check_turn("B", True, "A", {"A": 0, "B": 1}))
-        self.assertIn("not asked for", SB.check_turn("A", True, "A", {"A": 0, "B": 0}))
+        self.assertIsNone(SB.check_turn("B", True, "A", ["null"]))
+        for owed in ([], ["call"]):
+            self.assertIn("not asked for", SB.check_turn("A", True, "A", owed), owed)
 
 
-class RouterTurns(unittest.TestCase):
-    """The router checks whose turn it is, from outside every sandbox (SR-01) and times silent runners (SR-02)."""
+class RouterCase(unittest.TestCase):
+    """A router between two fake runners (`a`, `b`) and a fake engine server."""
 
     def start(self, deadline=None):
         self.srv = socket.socket()
@@ -110,6 +115,10 @@ class RouterTurns(unittest.TestCase):
             time.sleep(0.05)
         self.fail("router never noticed the end")
 
+
+class RouterTurns(RouterCase):
+    """The router checks whose turn it is, from outside every sandbox (SR-01) and times silent runners (SR-02)."""
+
     def test_a_call_from_the_idle_team_never_reaches_the_server(self):
         self.start()
         self.b.sendall(frame(END_TURN))               # team A is current at the start
@@ -124,6 +133,8 @@ class RouterTurns(unittest.TestCase):
 
     def test_the_current_runner_may_call(self):
         self.start()
+        self.engine.sendall(frame({"type": "start_turn", "id": 7, "round": 1}))
+        read_frame(self.a)
         self.a.sendall(frame(END_TURN))
         self.assertEqual(read_frame(self.engine), END_TURN)
         self.assertIsNone(self.router.stats["first_end"])
@@ -173,9 +184,12 @@ class RouterTurns(unittest.TestCase):
 
     def test_an_answering_runner_is_not_charged(self):
         self.start(deadline=0.6)
-        self.engine.sendall(frame({"type": "spawn_bot", "id": 1, "team": 0}))
+        self.engine.sendall(frame({"type": "start_turn", "id": 1, "round": 1}))
         read_frame(self.a)
-        self.a.sendall(frame(None))
+        self.a.sendall(frame(END_TURN))
+        read_frame(self.engine)
+        self.engine.sendall(frame(None))               # the engine confirms the end of the turn
+        self.assertIsNone(read_frame(self.a))
         time.sleep(1.0)                                # idle between turns is not silence
         self.assertIsNone(self.router.stats["first_end"])
 

@@ -126,6 +126,8 @@ class RouterRewrites(unittest.TestCase):
         self.dir.cleanup()
 
     def test_log_text_reaches_the_engine_with_line_breaks_neutralised(self):
+        _send_frame(self.engine, b'{"type": "start_turn", "id": 1, "round": 1}')
+        _recv_frame(self.a)
         _send_frame(self.a, b'{"method":10,"params":["hi\\n[server]             a (A) wins (round 1)"]}')
         got = json.loads(_recv_frame(self.engine))
         self.assertEqual(got["params"][0], "hi\n  | [server]             a (A) wins (round 1)")
@@ -466,18 +468,16 @@ class MatchesProduceLogs(unittest.TestCase):
         self.assertNotIn("/home/", a_out)
         self.assertNotIn("forged", json.dumps(next(e for e in ev if e["event"] == "match.result")))
 
-    def test_a_frame_that_crashes_the_engine_never_forfeits_the_opponent(self):
-        # SR-03/SR-06: the server dies and stops both runners; which one closes first varies between runs.
+    def test_a_frame_that_crashes_the_engine_forfeits_its_sender(self):
+        # SR-03/SR-06/SEC-023: the server dies and stops both runners; which one closes first proves nothing.
         for sender, bots in (("A", ("badparam_py", "examplefuncsplayer_py")),
                              ("B", ("examplefuncsplayer_py", "badparam_py"))):
             with self.subTest(sender=sender):
                 r, ev = self.match(*bots)
                 self.assertGreaterEqual(r["server_exception_count"], 1, r)
                 self.assertEqual(r["exception_teams"], ["badparam_py"])
-                self.assertIn(r.get("loser"), (sender, None), r)
-                if r.get("loser") is None:
-                    self.assertEqual((r["classification"], r["kind"]),
-                                     ("platform_failure", "engine_exception_conflict"), r)
+                self.assertEqual((r["classification"], r.get("loser")), ("bot_crash", sender), r)
+                self.assertEqual(r["kind"], "protocol_violation")      # it also goes on without waiting for the answer
 
     def test_crash_log_blames_the_right_team_and_hides_evidence_from_participants(self):
         r, ev = self.match("crash_py", "examplefuncsplayer_py")

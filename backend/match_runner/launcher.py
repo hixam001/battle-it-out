@@ -62,7 +62,7 @@ HOST_MEMORY_FACTOR = 1.5
 FINISHED_RE = re.compile(r"^\[server\] -+ Match Finished -+\s*$", re.MULTILINE)
 SERVER_ERROR_RE = re.compile(r"^\[server:(?:warning|error)\] (?!\(Stacktrace Error\)$)(.+)$", re.MULTILINE)
 # An uncaught Java exception has no `[server...]` prefix (SR-06). It is kept as staff evidence. It never picks a
-# loser; it only stops one being picked when it names another team's robot thread (`_engine_disagrees`).
+# loser: a runner that leaves makes the engine report the robot that was playing, often the opponent's.
 SERVER_EXCEPTION_RE = re.compile(r'^Exception in thread "[^"\n]*".*$', re.MULTILINE)
 ROBOT_THREAD_RE = re.compile(r'^Exception in thread "([^"\n]+)\.RobotPlayer #\d+"', re.MULTILINE)
 MAX_SERVER_EXCEPTIONS = 20
@@ -204,14 +204,71 @@ GUARD_RE = re.compile(r"^BIO-GUARD-(VIOLATION|USAGE) (\{.*\})$", re.MULTILINE)
 
 
 def parse_guard_records(runner_log_text: str) -> dict:
-    """Read the guard's records from the runner log (last of each kind wins; bad JSON is ignored)."""
+    """Read the guard's records from the runner log (last of each kind wins; bad JSON is ignored).
+
+    A bot can write these lines too, so the content is unchecked: use `clean_usage` and `clean_violation`.
+    """
     out: dict = {}
     for kind, body in GUARD_RE.findall(runner_log_text):
         try:
             out[kind.lower()] = json.loads(body)
-        except ValueError:
+        except (ValueError, RecursionError):
             continue
     return out
+
+
+MAX_RECORD_NUMBER = 10**12
+_KIND_RE = re.compile(r"[a-z][a-z_]{0,39}")
+_USAGE_NUMBERS = ("peak_rss_mib", "peak_threads", "cpu_seconds", "wall_seconds")
+_TEAM_COUNTS = ("turns", "inits", "exceptions", "game_action_exceptions")
+_TEAM_SECONDS = ("max_turn_seconds", "total_turn_seconds", "max_init_seconds")
+
+
+def _record_number(value, kinds=(int, float)):
+    """`value` if it is a plain number in a sane range, else None (NaN and infinity compare false)."""
+    return value if type(value) in kinds and 0 <= value <= MAX_RECORD_NUMBER else None
+
+
+def clean_usage(record, side: str) -> dict | None:
+    """The usage record of `side`'s runner with exactly the guard's fields, or None if it is not one (SEC-023).
+
+    Anything a bot may have written must neither stop the result being recorded nor reach the database.
+    """
+    if not isinstance(record, dict):
+        return None
+    usage = {name: _record_number(record.get(name)) for name in _USAGE_NUMBERS}
+    if None in usage.values():
+        return None
+    usage["peak_vm_mib"] = _record_number(record.get("peak_vm_mib"))
+    teams = record.get("teams")
+    stats = teams.get(side) if isinstance(teams, dict) else None      # a process may only report on its own team
+    usage["teams"] = {}
+    if isinstance(stats, dict):
+        counted = {**{name: _record_number(stats.get(name), (int,)) for name in _TEAM_COUNTS},
+                   **{name: _record_number(stats.get(name)) for name in _TEAM_SECONDS}}
+        if None not in counted.values():
+            usage["teams"][side] = counted
+    return usage
+
+
+def clean_violation(record, side: str) -> dict | None:
+    """The violation record of `side`'s runner with checked fields, always about `side`; None if there is none."""
+    if not isinstance(record, dict):
+        return None
+
+    def name(value):
+        return value if isinstance(value, str) and _KIND_RE.fullmatch(value) else None
+
+    unit = record.get("unit")
+    violation = {"team": side, "kind": name(record.get("kind")) or "unspecified",
+                 "measured": _record_number(record.get("measured")), "limit": _record_number(record.get("limit")),
+                 "unit": unit if unit in ("seconds", "MiB") else None,
+                 "round": _record_number(record.get("round"), (int,)),
+                 "robot_id": _record_number(record.get("robot_id"), (int,))}
+    claimed = record.get("team")
+    if claimed != side:
+        violation["claimed_team"] = claimed if claimed in ("A", "B") else None
+    return violation
 
 
 def _stop_group(proc: subprocess.Popen, grace: float = 5.0) -> None:
@@ -274,27 +331,22 @@ def _runner_fault(end: dict, runner_exits: dict | None) -> dict:
             "evidence": {"first_end": end, **ex}}
 
 
-def _engine_disagrees(result: dict, end: dict, teams: dict | None) -> dict | None:
-    """A platform-failure verdict when the engine's exception contradicts blaming the runner that ended first.
+def _engine_stopped(result: dict, end: dict) -> dict:
+    """Verdict when the engine told both runners to stop before the game was finished: nobody is charged.
 
-    A frame the engine cannot parse crashes its robot thread, then the whole server, which tells BOTH runners to
-    stop. Which one closes first is timing, so the opponent of the sender could be charged. The engine's own line
-    names the thread's team. If that is not exactly the team about to be charged (or the names cannot tell the two
-    sides apart), nobody is charged. The router's own clock (`deadline`) is not affected.
+    Which runner then closes first is timing, or a hostile bot's choice, so it says nothing (SR-06, SEC-035).
+    A bot cannot bring this about with a bad call: that only ends its own robot, and the frames that used to
+    derail the engine are refused by the router first.
     """
-    named = set(result.get("exception_teams") or ())
-    if not named or teams is None or str(end.get("how") or "").startswith("deadline"):
-        return None
-    blamed = teams[end["leg"].split(":", 1)[1]]
-    if teams["A"] != teams["B"] and named == {blamed}:
-        return None
-    return {"classification": "platform_failure", "kind": "engine_exception_conflict",
-            "detail": "the engine's exception does not match the runner that ended first; no team is charged",
-            "evidence": {"first_end": end, "engine_exception_teams": sorted(named)}}
+    named = sorted(result.get("exception_teams") or ())
+    return {"classification": "platform_failure",
+            "kind": "engine_exception_conflict" if named else "engine_failure",
+            "detail": "the engine stopped before the game was finished; no team is charged",
+            "evidence": {"first_end": end, "engine_exception_teams": named}}
 
 
 def classify(result: dict, violation: dict | None, runner_exit: int | None, timed_out: bool,
-             router: dict | None = None, runner_exits: dict | None = None, teams: dict | None = None) -> dict:
+             router: dict | None = None, runner_exits: dict | None = None) -> dict:
     """Decide who is responsible (BIO-205). Never invents a winner for a platform failure.
 
     Rules, in order (PRD: a bot crash, timeout or limit breach is an automatic loss, no rematch;
@@ -312,9 +364,9 @@ def classify(result: dict, violation: dict | None, runner_exit: int | None, time
          that goes first after that is never charged (SEC-020, SEC-021).
       4. The match did NOT finish. With router evidence, who ended the connection first decides:
            * a team's runner never connected            -> platform (the platform failed to start it);
-           * a team's runner ended it first             -> `bot_crash`: that team loses, unless the engine
-             reported an uncaught exception in another team's robot thread -> platform (SR-06; `teams` maps
-             each side to its folder name);
+           * the engine told both runners to stop       -> platform, whichever leaves first (SR-06, SEC-035);
+           * a team's runner ended it first             -> `bot_crash`: that team loses, whatever the engine
+             reports afterwards: losing the connection crashes the thread of whichever robot was playing;
            * the engine server ended it first / no clue -> platform.
          A runner's own log is never used as proof: bot code runs inside that process and can print
          anything. The router sits outside every sandbox, so a bot cannot forge what it sees. The
@@ -351,8 +403,10 @@ def classify(result: dict, violation: dict | None, runner_exit: int | None, time
                     "detail": f"runner for team {', '.join(missing)} never connected to the engine"}
         end = router.get("first_end") or {}
         leg = end.get("leg", "")
+        if router.get("end_game_sent") and (not end or end.get("after_end_game")):
+            return _engine_stopped(result, end)
         if leg.startswith("runner:"):
-            return _engine_disagrees(result, end, teams) or _runner_fault(end, runner_exits)
+            return _runner_fault(end, runner_exits)
         if leg == "server":
             return {"classification": "platform_failure", "kind": "engine_failure",
                     "detail": "the engine server ended the connection first",
@@ -370,21 +424,17 @@ OUTCOME = {"normal": "completed", "bot_violation": "bot_failure", "bot_crash": "
 
 
 def merge_usage(per_side: dict[str, dict | None]) -> dict | None:
-    """Combine the two runner processes' usage records (one per team)."""
-    got = {k: v for k, v in per_side.items() if v}
+    """Combine the two runner processes' usage records (one per team). Unusable records are left out."""
+    got = {side: u for side, u in ((side, clean_usage(v, side)) for side, v in per_side.items()) if u}
     if not got:
         return None
-    teams: dict = {}
-    for side, u in got.items():
-        for team, stats in u.get("teams", {}).items():
-            if team == side:      # a process may only report on its own team
-                teams[team] = stats
+    teams = {side: u["teams"][side] for side, u in got.items() if side in u["teams"]}
     return {
         "peak_rss_mib": max(u["peak_rss_mib"] for u in got.values()),
         "peak_vm_mib": max((u.get("peak_vm_mib") or 0) for u in got.values()),
-        "peak_threads": max(u.get("peak_threads", 0) for u in got.values()),
-        "cpu_seconds": round(sum(u.get("cpu_seconds", 0) for u in got.values()), 2),
-        "wall_seconds": max(u.get("wall_seconds", 0) for u in got.values()),
+        "peak_threads": max(u["peak_threads"] for u in got.values()),
+        "cpu_seconds": round(sum(u["cpu_seconds"] for u in got.values()), 2),
+        "wall_seconds": max(u["wall_seconds"] for u in got.values()),
         "teams": teams,
         "processes": got,
     }
@@ -553,19 +603,13 @@ def run_match(scaffold: Path, py: Path, bots_dir: Path, team_a: str, team_b: str
         violation = {"team": over["team"], "kind": "thinking_time", "measured": over["seconds"],
                      "limit": limits.team_thinking_seconds, "unit": "s"}
     for side in died_order + [s_ for s_ in "AB" if s_ not in died_order]:
-        v = per_side[side].get("violation")
-        if violation is None and v is not None:
-            v = dict(v)
-            if v.get("team") != side:
-                v["claimed_team"] = v.get("team")
-                v["team"] = side
-            violation = v
+        if violation is None:
+            violation = clean_violation(per_side[side].get("violation"), side)
     usage = merge_usage({side: per_side[side].get("usage") or (per_side[side].get("violation") or {}).get("usage")
                          for side in "AB"})
     exits = [e for e in (runner_exit["A"], runner_exit["B"]) if e not in (0, None)]
     combined_exit = exits[0] if exits else (0 if None not in runner_exit.values() else None)
-    verdict = classify(result, violation, combined_exit, timed_out, router.stats, early_exit,
-                       {"A": team_a, "B": team_b})
+    verdict = classify(result, violation, combined_exit, timed_out, router.stats, early_exit)
     verdict["outcome"] = OUTCOME[verdict["classification"]]    # the worker contract's three values
     if verdict["classification"] in ("bot_violation", "bot_crash"):
         # The engine never finished this game; do not report its (absent) winner.

@@ -102,21 +102,26 @@ class Rules(unittest.TestCase):
         c = self.classify(res, r=router(ended("runner:B")), exits={"B": 3})
         self.assertEqual((c["classification"], c["loser"]), ("bot_crash", "B"))
 
-    def named(self, end, names, teams=("alpha", "beta")):
+    def named(self, end, names, stopped=False):
+        """`stopped`: the engine told both runners to stop, before either of them left."""
         result = {**UNFINISHED, "exception_teams": list(names)}
-        return L.classify(result, None, 0, False, router(end), {}, dict(zip("AB", teams)))
+        return L.classify(result, None, 0, False, {**router({**end, "after_end_game": stopped}), "end_game_sent": stopped})
 
-    def test_the_opponent_of_the_robot_that_crashed_the_engine_is_never_charged(self):
-        # The engine stops both runners after such a crash; which closes first is timing.
+    def test_nobody_is_charged_when_the_engine_stops_first(self):
+        # The engine then stops both runners; which closes first is timing, or a hostile bot's choice.
+        for leg in ("runner:A", "runner:B", "server"):
+            for names, kind in (([], "engine_failure"), (["alpha"], "engine_exception_conflict"),
+                                (["alpha", "beta"], "engine_exception_conflict")):
+                c = self.named(ended(leg), names, stopped=True)
+                self.assertEqual((c["classification"], c["kind"]), ("platform_failure", kind), (leg, names))
+                self.assertEqual(c["evidence"]["engine_exception_teams"], names)
+                self.assertNotIn("loser", c)
+                self.assertNotIn("winner_by_forfeit", c)
+
+    def test_a_runner_that_leaves_during_the_opponents_turn_is_charged(self):
+        # Losing the connection crashes the thread of the robot that was playing, so the engine names the opponent.
         c = self.named(ended("runner:B"), ["alpha"])
-        self.assertEqual((c["classification"], c["kind"]), ("platform_failure", "engine_exception_conflict"))
-        self.assertNotIn("loser", c)
-        self.assertNotIn("winner_by_forfeit", c)
-        self.assertEqual(c["evidence"]["engine_exception_teams"], ["alpha"])
-        for names in (["alpha", "beta"], ["somebody"]):
-            self.assertEqual(self.named(ended("runner:B"), names)["classification"], "platform_failure", names)
-        same = self.named(ended("runner:A"), ["alpha"], teams=("alpha", "alpha"))
-        self.assertEqual(same["classification"], "platform_failure")
+        self.assertEqual((c["classification"], c["loser"]), ("bot_crash", "B"))
 
     def test_the_sender_is_still_charged_when_the_engine_agrees_or_the_routers_clock_decides(self):
         c = self.named(ended("runner:A"), ["alpha"])

@@ -6,6 +6,11 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Security
 
+- **Match results a bot could influence (BIO-810, CN-246, SEC-023 and
+  SEC-035):** a losing bot could have a match replayed instead of losing it,
+  and a hostile bot could have its opponent charged with a forfeit. Both are
+  closed: each team is now judged only on what its own bot did.
+
 - **Django 6.1.4 (BIO-815, CN-243):** the website now runs on Django 6.1.4,
   which fixes seven published Django security advisories that affected the
   previously pinned 6.1.3.

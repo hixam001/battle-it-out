@@ -54,6 +54,7 @@ DISTANCE_SQUARED_TO = 2               # a pure query the engine also answers whi
 PICK_UP_CHEESE_AMOUNT = 81            # with no positive amount it only adds replay records, with no cooldown
 NO_EFFECT_COST = 1024                 # what such a call costs the budget
 OUTPUT_ONLY_METHODS = {LOG, 100, 101, 102, 103}   # LOG, indicator string/dot/line, timeline marker
+END_TURN_FRAME = b'{"method": 1, '      # how `canonical_runner_frame` begins an END_TURN call
 EXCEPTION_METHODS = {THROW_GAME_ACTION_EXCEPTION, THROW_EXCEPTION}
 MAX_TEXT_CHARS = 8192                 # one string in one frame
 TEXT_BUDGET_BYTES = 8 << 20           # per team per match, counted as forwarded frame bytes
@@ -492,19 +493,22 @@ def canonical_runner_frame(body: bytes, budget: OutputBudget | None = None) -> t
         raise MalformedFrame("frame is nested too deeply")
 
 
-def check_turn(team: str, is_null: bool, current: str, pending_null: dict) -> str | None:
-    """Is a frame from `team` allowed now? Returns the reason it is not, or None (SR-01, CN-008).
+def check_turn(team: str, is_null: bool, current: str, owed: list[str]) -> str | None:
+    """Is a frame from `team` allowed now? Returns the reason it is not, or None (SR-01, CN-008, SEC-035).
 
     The Java server has ONE connection for both teams and cannot tell the runners apart, so the router must.
     The server only ever talks to one robot at a time:
       * a call (anything but null) comes from the runner whose turn it is (`current`);
       * a null is the answer to a notice the router forwarded to that runner (`spawn_bot`, `destroy_bot`),
         which may be the other team's runner (a robot of the idle team can be destroyed in the middle of a turn).
-    Anything else would be read by the server as the current robot's own message.
+    Both only when that runner owes the server exactly that (`owed`, see `Router._deliver`): the server reads
+    one frame at a time, so a frame sent early would wait in the connection and be read as the next robot's own.
     """
     if is_null:
-        return None if pending_null.get(team, 0) > 0 else "protocol violation: null reply that was not asked for"
-    return None if team == current else "protocol violation: frame sent out of turn"
+        return None if owed[:1] == ["null"] else "protocol violation: null reply that was not asked for"
+    if team != current:
+        return "protocol violation: frame sent out of turn"
+    return None if owed[:1] == ["call"] else "protocol violation: call sent before the engine asked for one"
 
 
 def route_for(msg, owner: dict, current: str) -> tuple[list[str], str]:
@@ -564,9 +568,10 @@ class Router:
         self._stop = threading.Event()
         self._owner: dict[int, str] = {}
         self._budgets = {"A": OutputBudget(), "B": OutputBudget()}
-        self._state = threading.Lock()      # guards _current, _pending_null, _waiting
+        self._state = threading.Lock()      # guards _current, _owed, _in_flight, _waiting
         self._current = "A"
-        self._pending_null = {"A": 0, "B": 0}
+        self._owed: dict[str, list[str]] = {"A": [], "B": []}   # what each runner must send next: "null", "call"
+        self._in_flight: tuple[str, bool] | None = None   # (runner, is END_TURN) of the call the server is working on
         self._waiting: dict[str, float] = {}   # runner -> when the router last gave it something to answer
         for team, path in self.paths.items():
             srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
@@ -681,9 +686,13 @@ class Router:
                     since = self._waiting.pop(team, None)
                     if since is not None:
                         self.stats["thinking_seconds"][team] += time.monotonic() - since
-                    reason = check_turn(team, body == b"null", self._current, self._pending_null)
-                    if reason is None and body == b"null" and self._pending_null[team] > 0:
-                        self._pending_null[team] -= 1
+                    reason = check_turn(team, body == b"null", self._current, self._owed[team])
+                    if reason is None:
+                        self._owed[team].pop(0)
+                        if self._owed[team]:       # after a spawn notice: the start-up code runs now
+                            self._waiting[team] = time.monotonic()
+                        if body != b"null":
+                            self._in_flight = (team, body.startswith(END_TURN_FRAME))
                 if reason:
                     raise ProtocolViolation(reason)
                 if rewrites:
@@ -701,6 +710,34 @@ class Router:
         finally:
             self._shutdown()
 
+    def _deliver(self, kind: str | None, is_null: bool, targets: list[str]) -> None:
+        """Record what a server message makes its receivers owe. The caller holds `_state`.
+
+        The server answers a call before it reads the next frame, so one message earns one frame. Two
+        exceptions: a spawn notice earns a null and then the start-up code's first call, and the null that
+        confirms END_TURN earns nothing, because the server's next words are for the next robot (SEC-035).
+        A runner is timed only while it owes something.
+        """
+        if kind == "end_game":
+            self.stats["end_game_sent"] = True      # before the runners can react to it
+            self._waiting.clear()
+            return
+        for team in targets:
+            if kind == "destroy_bot":
+                self._owed[team].insert(0, "null")  # the server waits for it before anything else
+            elif kind in ("spawn_bot", "start_turn"):
+                # whatever the previous robot was doing is over
+                self._in_flight = None
+                self._waiting.clear()
+                self._owed = {"A": [], "B": [], team: ["null", "call"] if kind == "spawn_bot" else ["call"]}
+            else:
+                ended_turn = is_null and self._in_flight == (team, True)
+                self._in_flight = None
+                if not ended_turn:
+                    self._owed[team] = ["call"]
+            if self._owed[team]:
+                self._waiting[team] = time.monotonic()
+
     def _from_server(self):
         current = "A"
         try:
@@ -716,15 +753,7 @@ class Router:
                 kind = msg.get("type") if isinstance(msg, dict) else None
                 with self._state:
                     self._current = current
-                    if kind == "end_game":
-                        self.stats["end_game_sent"] = True      # before the runners can react to it
-                        self._waiting.clear()
-                    else:
-                        now = time.monotonic()
-                        for t in targets:
-                            self._waiting[t] = now
-                            if kind in ("spawn_bot", "destroy_bot"):
-                                self._pending_null[t] += 1     # the runner answers these with null
+                    self._deliver(kind, msg is None, targets)
                 data = struct.pack(">I", len(body)) + body
                 for t in targets:
                     try:

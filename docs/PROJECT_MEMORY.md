@@ -27,6 +27,10 @@ remaining backlog after every task.
   `main` changes only when the owner asks. See `CI_CD.md`, including how to
   promote without the dev-only run scripts. This replaces older notes about
   starting from and targeting `main`.
+- BIO-810 / CN-246 fixes SEC-023 and SEC-035 (match results and opponent
+  attribution). The router now allows one runner frame per engine message and
+  times a runner only while it owes an answer. The private audit report is gone:
+  work out each remaining finding from its area. SEC-024 to SEC-028 are next.
 - BIO-817 / CN-245 removes the agent harness of BIO-814 / CN-242 at the owner's
   request. Work is done directly; the project rules are in `CLAUDE.md`.
 - BIO-815 / CN-243
