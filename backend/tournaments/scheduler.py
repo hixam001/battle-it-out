@@ -154,7 +154,7 @@ def _open(reg, flow, rec, teams_of, catalogue, engine_version, rng, now, by, rep
 def open_ready_bracket(reg: T.Tournaments, flow: F.Flow, tid: str, *, teams_of: Callable[[str], list[str]],
                        catalogue: dict[str, str], engine_version: str, by: str,
                        tell: Callable[[str, list[str]], object] | None = None,
-                       rng=None, now: Callable[[], float] = time.time) -> dict:
+                       rng=None, now: Callable[[], float] = time.time, skip_stopped: bool = False) -> dict:
     """Draw exactly one eligible tournament and advance its lifecycle without starting a round."""
     teams = teams_of(tid)
     drawn = None
@@ -167,7 +167,8 @@ def open_ready_bracket(reg: T.Tournaments, flow: F.Flow, tid: str, *, teams_of: 
         if not entering:
             raise F.FlowError("no team to draw (none registered or none uploaded); nothing can be drawn")
         drawn = F.open_bracket(flow, tid, tid, entering, rec["map_pool_id"], catalogue, engine_version,
-                               deadline_at=rec["deadlines"][T.SUBMISSION], now=now, rng=rng)
+                               deadline_at=rec["deadlines"][T.SUBMISSION], now=now, rng=rng,
+                               skip_stopped=skip_stopped)
         if tell is not None:
             tell(tid, drawn["excluded"])
 

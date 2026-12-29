@@ -14,7 +14,8 @@ Three outcomes, on purpose:
   * `valid`        static check passed and the bot played a full game on side A and on side B without a bot
                    failure. Winning is not required; a bot that loses to the reference bot is still valid.
   * `rejected`     the participant must change something: the static check failed, or the bot crashed,
-                   hung, broke the protocol or breached a limit in the trial. Reasons are actionable.
+                   hung, broke the protocol, breached a limit or used up the time of the trial. Reasons are
+                   actionable.
   * `inconclusive` the platform could not tell (engine failure, busy host, the reference bot failed). The
                    participant is NOT blamed and the file does not become active; check it again later.
 """
@@ -26,6 +27,7 @@ import time
 from pathlib import Path
 from typing import Callable
 
+from backend.bot_validator import bounded
 from backend.bot_validator import validator as V
 from backend.submission_bundle import bundle as BU
 from backend.match_orchestrator import orchestrator as O
@@ -129,6 +131,22 @@ def _own_output(result: dict, side: str) -> list[dict]:
     return own[:MAX_LOG_ENTRIES]
 
 
+def _slow(result: dict, side: str) -> dict | None:
+    """The reason to reject a candidate that used up the trial game's time itself, or None (SEC-024).
+
+    The router times each team's answers from outside the sandbox. When the game ran out of time and most of it
+    was spent waiting for the candidate, playing it again would end the same way."""
+    if result.get("kind") != "match_timeout":
+        return None
+    router = result.get("router")
+    spent = (router.get("thinking_seconds") or {}).get(side) if isinstance(router, dict) else None
+    seconds = result.get("seconds")
+    if not isinstance(spent, (int, float)) or not isinstance(seconds, (int, float)) or spent * 2 <= seconds:
+        return None
+    return _finding("T-SLOW", f"your bot is too slow: the trial game was stopped after {seconds:.0f} seconds, and "
+                              f"your bot used {spent:.0f} of them")
+
+
 def _judge(result: dict, side: str) -> tuple[str, dict | None]:
     """One trial game -> ("pass" | "reject" | "inconclusive", reason). `side` is the candidate's side."""
     if not isinstance(result, dict):
@@ -152,6 +170,9 @@ def _judge(result: dict, side: str) -> tuple[str, dict | None]:
                                       v.get("round") if isinstance(v.get("round"), int) else None)
         kind = result.get("kind")
         return "reject", _finding("T-CRASH", _CRASH_MESSAGES.get(kind, _CRASH_MESSAGES["runner_ended_connection"]))
+    slow = _slow(result, side)
+    if slow is not None:
+        return "reject", slow
     return "inconclusive", _finding("T-PLATFORM", "the platform could not run the trial game; try again later")
 
 
@@ -182,7 +203,7 @@ def check_submission(candidate: Path, *, play: Play, scaffold: Path = L.DEFAULT_
         raw = bundle_files["bot.py"]
     else:
         # 1. static check of the structure, then of the exact bytes we will play
-        structure = V.validate_path(candidate, policy)
+        structure = V.validate_path(candidate, policy, check=bounded.validate_source)
         verdict["warnings"] = structure.get("warnings", [])
         if not structure["ok"]:
             return done("rejected", "static", [_finding(f"S-{e['code']}", e["message"], e.get("line"))
@@ -195,7 +216,7 @@ def check_submission(candidate: Path, *, play: Play, scaffold: Path = L.DEFAULT_
             source = raw.decode("utf-8")
         except UnicodeDecodeError:
             return done("rejected", "static", [_finding("S-E-ENCODING", "the file is not valid UTF-8")])
-        content = V.validate_source(source, policy)
+        content = bounded.validate_source(source, policy)
         verdict["warnings"] = content.get("warnings", [])
         if not content["ok"]:
             return done("rejected", "static", [_finding(f"S-{e['code']}", e["message"], e.get("line"))
@@ -228,6 +249,8 @@ def check_submission(candidate: Path, *, play: Play, scaffold: Path = L.DEFAULT_
             out = _own_output(result, side) if isinstance(result, dict) else []
             if out:
                 own_output[side] = out
+            if judgement == "reject" and reason["code"] == "T-SLOW":
+                break                     # a second game would hold the engine as long and change nothing
     verdict["own_output"] = own_output
     if reasons:                       # a participant fault is reported even if the other game was inconclusive
         return done("rejected", "trial", reasons)

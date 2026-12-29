@@ -6,6 +6,13 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Security
 
+- **Uploads that could block a draw or the website (BIO-810, CN-247, SEC-024,
+  SEC-025 and SEC-037):** one team's bot could keep its check from ever
+  finishing and so hold up the bracket for everybody, and a tiny file could use
+  up the website's memory. Slow bots now fail their check, staff can draw
+  without checks that stopped, and sources are checked in a separate process
+  with memory and time limits.
+
 - **Match results a bot could influence (BIO-810, CN-246, SEC-023 and
   SEC-035):** a losing bot could have a match replayed instead of losing it,
   and a hostile bot could have its opponent charged with a forfeit. Both are

@@ -37,8 +37,8 @@ checklist tables and details move into `docs/security/` after BIO-810 closes the
 |---|---|---|---|
 | SEC-023 | High | Match runner and result handling | FIXED (CN-246): see below |
 | SEC-035 | High | Match runner and engine frames (opponent attribution) | FIXED (CN-246): see below |
-| SEC-024 | Medium | Bracket draw and upload checks | OPEN: reproduced and verified |
-| SEC-025 | Medium | Bot upload check in the web process | OPEN: reproduced and verified |
+| SEC-024 | Medium | Bracket draw and upload checks | FIXED (CN-247): see below |
+| SEC-025 | Medium | Bot upload check in the web process | FIXED (CN-247): see below |
 | SEC-026 | Medium | Registration limits (a design decision is needed) | OPEN: reproduced and verified |
 | SEC-027 | Medium | Registration form import | OPEN: reproduced and verified |
 | SEC-028 | Medium | Staff second factor and sign-in limits | OPEN: reproduced and verified |
@@ -54,7 +54,7 @@ checklist tables and details move into `docs/security/` after BIO-810 closes the
 | SEC-041 | Low | Worker image build | OPEN: reproduced and verified |
 | SEC-042 | Low | Dispute reply storage | OPEN: reproduced and verified |
 | SEC-034 | Lead | Invitation sheet export | NEEDS VALIDATION (not reproduced in LibreOffice; Excel untested) |
-| SEC-037 | Lead | Bot upload compile memory | NEEDS VALIDATION (depends on host memory limits) |
+| SEC-037 | Lead | Bot upload compile memory | FIXED (CN-247): reproduced, same cause as SEC-025 |
 | SEC-043 | Lead | Live-board polling cost | NEEDS VALIDATION (no verifier; deployment facts) |
 
 Also queued for BIO-810 as ordinary defects: an undefined name in the tournament purge error path, and the other
@@ -77,6 +77,21 @@ records cannot be checked.
 
 Tests: `backend/match_runner/tests/test_result_integrity.py`, with real matches in both slots.
 
+### Fixed: SEC-024, SEC-025 and SEC-037 (CN-247)
+
+Worked out again in the same way, with the same limit on what can be claimed.
+
+| ID | Fault | Fix |
+|---|---|---|
+| SEC-024 | A legal but very slow bot ran every trial game into its time limit. That never gave a verdict, and one team without a verdict held up the draw for everybody | A bot that used most of the time of a stopped trial game is rejected as too slow |
+| SEC-024 | Staff had no way to draw when a check had stopped for good | Staff can choose to draw without checks the queue has given up on. A check that can still finish is never skipped |
+| SEC-024 | A rejected later upload hid an unfinished earlier one, and the draw went ahead without it | Every undecided version newer than the active one holds the draw |
+| SEC-025, SEC-037 | A file of a few hundred bytes could make the check use more than 1.6 GB in the web process | Sources are checked in a separate process with memory and CPU limits, two at a time |
+| SEC-025 | The check ran while the tournament and submission stores were locked, and refused uploads could be repeated without being counted | The check runs before either lock. Every upload that is not already stored is counted |
+
+Tests: `test_bounded.py`, and new cases in `test_trial.py`, `test_registry.py`, `test_flow.py`,
+`tests_round_actions.py`, `tests_security.py` and `browser.spec.ts`.
+
 ## Checklists
 
 - **ASVS 5.0, level 1 and 2:** 253 requirements, each answered once with evidence: pass 103, fail 51, not
@@ -96,4 +111,4 @@ Tests: `backend/match_runner/tests/test_result_integrity.py`, with real matches 
 ## Next
 
 BIO-810 fixes the findings, highest severity first, each with a test that fails without the fix. SEC-023 and
-SEC-035 are done; SEC-024 to SEC-028 come next. Their details must be worked out again in the same way.
+SEC-035 (High) and SEC-024 and SEC-025 are done; SEC-026 to SEC-028 come next. Their details must be worked out again in the same way.

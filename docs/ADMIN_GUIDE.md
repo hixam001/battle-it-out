@@ -181,6 +181,11 @@ worker jobs along with pending, sending, sent, failed and skipped email.
 2. Worker health is green and the worker image matches the approved one (`/admin`, system incidents and worker health).
 3. The Organizer starts the round. Starting is idempotent, so repeated clicks do not duplicate matches.
 
+**If the draw waits for submission checks:** a check that is still queued or running must finish first. If a check
+stopped without a result, you have an incident for its job: run it again, or select **Draw without the stopped
+checks** on **Manage rounds**. Each of those teams then plays with its last valid bot, or is left out if it has none.
+This cannot be changed after the draw.
+
 ### 5.2 Failure classes
 
 | What happened | Meaning | System behavior | Admin action |

@@ -99,17 +99,13 @@ def record_link_request(request, email, purpose):
     return True
 
 
-def record_action(kind, who, limit, retry_key=None):
-    """Count one costly action inside the caller's transaction; False when `who` is over the limit.
-    Repeating `retry_key` within the window is a retry of a counted request and is free."""
+def record_action(kind, who, limit):
+    """Count one costly action inside the caller's transaction; False when `who` is over the limit."""
     key = digest(kind + '\0' + who)
     lock([key])
-    retry = None if retry_key is None else digest(f'{kind}-retry\0{who}\0{retry_key}')
-    if retry and count(retry):
-        return True
     if count(key) >= limit:
         return False
-    failed([key] if retry is None else [key, retry])
+    failed([key])
     return True
 
 

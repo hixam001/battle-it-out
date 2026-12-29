@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { api } from "./api";
+import { api, ApiError } from "./api";
 import { QualificationControls } from "./qualification-draw";
 
 type Tournament = { id: string; name: string; status: string; deadlines: { submission: number } };
@@ -11,6 +11,7 @@ type Round = {
 };
 type Bracket = { rounds: Round[]; map_pool_id: string | null; teams: string[] };
 type Data = { bracket: Bracket | null; pools: MapPools };
+type Pending = { waiting_teams: string[]; stopped_teams: string[] };
 type Decision = { action: "draw" } | { action: "start"; round: number };
 
 export function RoundControls({ tournament }: { tournament?: Tournament }) {
@@ -29,6 +30,8 @@ function TournamentRounds({ tournament }: { tournament: Tournament }) {
   const [loadError, setLoadError] = useState("");
   const [actionError, setActionError] = useState("");
   const [message, setMessage] = useState("");
+  const [stopped, setStopped] = useState<string[]>([]);
+  const [skip, setSkip] = useState(false);
   const roundKeys = useRef(new Map<number, string>());
 
   useEffect(() => {
@@ -51,6 +54,8 @@ function TournamentRounds({ tournament }: { tournament: Tournament }) {
 
   function refresh() {
     setConfirmed(undefined);
+    setStopped([]);
+    setSkip(false);
     setActionError("");
     setRevision((value) => value + 1);
   }
@@ -65,6 +70,10 @@ function TournamentRounds({ tournament }: { tournament: Tournament }) {
       refresh();
     } catch (error) {
       setActionError((error as Error).message);
+      if (error instanceof ApiError && Array.isArray(error.details.stopped_teams)) {
+        const pending = error.details as Pending;
+        setStopped(pending.waiting_teams.length ? [] : pending.stopped_teams);
+      }
     } finally {
       setBusy(false);
     }
@@ -141,9 +150,15 @@ function TournamentRounds({ tournament }: { tournament: Tournament }) {
                         onChange={(event) => setConfirmed(event.target.checked ? { action: "draw" } : undefined)} />
                       Confirm bracket generation
                     </label>
+                    {stopped.length > 0 && <label className="review-confirm">
+                      <input type="checkbox" checked={skip} disabled={busy}
+                        onChange={(event) => setSkip(event.target.checked)} />
+                      Draw without the stopped checks of {stopped.join(", ")}. Each team plays with its last valid
+                      bot, or is left out if it has none.
+                    </label>}
                     <button className="primary" disabled={busy || confirmed?.action !== "draw"} onClick={() => run(async () => {
                       const result = await api<{ excluded: string[] }>(path + "bracket/generate/", {
-                        method: "POST", body: JSON.stringify({ confirm: true }),
+                        method: "POST", body: JSON.stringify({ confirm: true, ...(skip ? { skip_stopped_checks: true } : {}) }),
                       });
                       return result.excluded.length ? `Bracket generated. Excluded teams: ${result.excluded.join(", ")}.`
                         : "Bracket generated. No rounds have been started.";

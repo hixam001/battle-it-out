@@ -156,7 +156,8 @@ connect = psycopg.connect
 def exit_before_commit(*args, **kwargs):
     with connect(*args, **kwargs) as connection:
         yield connection
-        os._exit(73)
+        if (root / 'submissions' / 'alpha-v1' / 'bot.py').exists():     # the file is stored, its record is not
+            os._exit(73)
 
 psycopg.connect = exit_before_commit
 root = Path(sys.argv[1])

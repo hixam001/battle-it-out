@@ -266,7 +266,10 @@ test("Admin sees paused-match incidents, dead jobs and recent audit", async ({
   await reason.fill("Restored the fixture engine.");
   await page.getByRole("button", { name: "Confirm revival" }).click();
   await expect(page.getByText(/Job j\d+ returned to the queue/)).toBeVisible();
-  await expect(page.getByText("No dead jobs.")).toBeVisible();
+  await expect(job).toHaveCount(0);
+  const dead = page.getByRole("table", { name: "Dead jobs" });
+  await expect(dead.getByRole("rowheader")).toHaveCount(1);
+  await expect(dead.getByRole("row", { name: /check submission/ })).toBeVisible();
 
   const lost = page.getByRole("table", { name: "Open incidents" }).getByRole("row", { name: /close-fixture/ });
   await lost.getByRole("button", { name: "Close incident" }).click();
@@ -1748,6 +1751,22 @@ test("Organizer selects maps, generates a bracket and separately queues the read
   await page.goto("/organizer/tournaments/invite-fixture/rounds");
   await expect(page.getByText("This tournament is unavailable.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Generate bracket" })).toHaveCount(0);
+});
+
+test("Organizer draws without a team whose upload check stopped", async ({ page, useSession }) => {
+  await useSession(page, "organizer");
+  await page.goto("/organizer/tournaments/stopped-fixture/rounds");
+  const draw = page.getByRole("button", { name: "Generate bracket", exact: true });
+  const skip = page.getByRole("checkbox", { name: /^Draw without the stopped checks of stop-c\./ });
+  await page.getByRole("checkbox", { name: "Confirm bracket generation" }).check();
+  await expect(skip).toHaveCount(0);
+  await draw.click();
+  await expect(page.getByRole("alert")).toContainText("The pending submission checks stopped without a result.");
+  await expect(skip).not.toBeChecked();
+  await skip.check();
+  await draw.click();
+  await expect(page.getByText("Bracket generated. Excluded teams: stop-c.", { exact: true })).toBeVisible();
+  await expect(page.getByText("2 teams in the draw.", { exact: true })).toBeVisible();
 });
 
 test("Organizer views assigned teams and downloads verified source with audit", async ({ page, useSession }) => {

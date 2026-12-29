@@ -33,6 +33,12 @@ def limit(loser, kind="turn_wall_time", measured=3.2, limit_=2.0):
                           "round": 41}, "round": None, "seconds": 2.0}
 
 
+def timed_out(seconds=120.0, **thinking):
+    return {"outcome": "platform_failure", "classification": "platform_failure", "kind": "match_timeout",
+            "timed_out": True, "round": None, "seconds": seconds,
+            "router": {"thinking_seconds": {"A": 0.5, "B": 0.5, **thinking}}}
+
+
 PLATFORM = {"outcome": "platform_failure", "classification": "platform_failure", "kind": "engine_failure",
             "detail": "/home/secret/path engine ended", "round": None, "seconds": 1.0}
 
@@ -128,6 +134,21 @@ class TrialStage(Base):
 
     def test_losing_every_game_is_still_valid(self):
         self.assertEqual(self.check(Fake(completed(winner="B"), completed(winner="A")))["status"], "valid")
+
+    def test_a_bot_that_uses_up_the_trial_time_is_rejected_after_one_game(self):
+        fake = Fake(a=timed_out(A=100.0))
+        v = self.check(fake)
+        self.assertEqual((v["status"], [r["code"] for r in v["reasons"]]), ("rejected", ["T-SLOW"]))
+        self.assertIn("100 of them", v["reasons"][0]["message"])
+        self.assertEqual([c[0] for c in fake.calls], ["A"])
+        v = self.check(Fake(b=timed_out(B=61.0)))
+        self.assertEqual((v["status"], v["reasons"][0]["side"]), ("rejected", "B"))
+
+    def test_a_trial_that_ran_out_of_time_for_another_reason_blames_nobody(self):
+        for answer in (timed_out(), timed_out(B=100.0), timed_out(A=60.0), {**timed_out(A=100.0), "router": None},
+                       {**timed_out(A=100.0), "kind": "engine_failure"}):
+            with self.subTest(answer=answer):
+                self.assertEqual(self.check(Fake(a=answer))["status"], "inconclusive")
 
     def test_a_crash_on_only_one_side_rejects(self):
         for side, fake in (("A", Fake(a=crash("A"))), ("B", Fake(b=crash("B")))):
@@ -270,6 +291,12 @@ class RealTrials(Base):
         self.play = T.launcher_play(L.DEFAULT_SCAFFOLD, self.py, self.root / "out", lock_path=self.root / "host.lock",
                                     timeout=120)
         self.bots = Path(L.__file__).resolve().parent / "tests" / "bots"
+
+    def test_a_slow_bot_inside_every_turn_limit_is_rejected_when_the_trial_time_runs_out(self):
+        self.play = T.launcher_play(L.DEFAULT_SCAFFOLD, self.py, self.root / "out", lock_path=self.root / "host.lock",
+                                    timeout=30)
+        v = self.check_dir(self.bots / "slow_py")
+        self.assertEqual((v["status"], [r["code"] for r in v["reasons"]]), ("rejected", ["T-SLOW"]), v)
 
     def check_dir(self, src):
         d = self.root / "up" / Path(src).name

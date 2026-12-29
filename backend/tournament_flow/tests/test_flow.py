@@ -195,6 +195,54 @@ class Brackets(BracketBase):
             self.open(("ta", "tb"))
         self.assertEqual(self.flow.store.snapshot().get("brackets", {}), {})
 
+    def stop_checks(self, *submissions):
+        """Let the queue give up on these checks (`max_attempts` is 2 here); any other queued check passes."""
+        for _ in range(2):
+            self.check_all(dict.fromkeys(submissions, "inconclusive"))
+            self.clock.t += 100
+
+    def test_a_stopped_check_holds_the_draw_until_staff_choose_to_go_on_without_it(self):
+        for t in ("ta", "tb", "tc"):
+            self.up(t)
+        self.check_all({"tc-v1": "inconclusive"})
+        self.up("tb", data=BOT + b"# v2\n", key="k2")
+        self.clock.t += 100
+        self.stop_checks("tc-v1", "tb-v2")
+        self.clock.t = DEADLINE + 1
+        self.assertEqual(F.stopped_checks(self.flow, ["ta", "tb", "tc"]), ["tb", "tc"])
+        with self.assertRaises(R.PendingChecks):
+            self.open()
+        self.assertEqual(self.snap()["pins"], {})
+        out = self.open(skip_stopped=True)
+        self.assertEqual(out["excluded"], ["tc"])                    # it never had a valid bot
+        self.assertEqual(out["bracket"]["teams"], [{"team": "ta", "submission": "ta-v1"},
+                                                   {"team": "tb", "submission": "tb-v1"}])
+        self.assertEqual(self.snap()["audit"][-1]["unchecked"], ["tb", "tc"])
+
+    def test_a_check_that_can_still_finish_is_never_skipped(self):
+        self.up("ta"), self.up("tb"), self.up("tc")
+        self.check_all({"tc-v1": "inconclusive"})                    # one failure: the queue will try again
+        self.clock.t = DEADLINE + 1
+        with self.assertRaises(R.PendingChecks):
+            self.open(skip_stopped=True)
+        self.stop_checks("tc-v1")
+        F.upload(self.flow, captain("tc"), "tc", "t1", "bot.py", BOT + b"# v2\n",
+                                           idempotency_key="k2", deadline_at=self.clock() + 1, now=self.clock)
+        self.assertEqual(F.stopped_checks(self.flow, ["tc"]), [])    # one of its two checks is still queued
+        with self.assertRaises(R.PendingChecks):
+            self.open(skip_stopped=True)
+        self.assertEqual(self.snap()["pins"], {})
+
+    def test_going_on_without_stopped_checks_still_needs_two_teams(self):
+        self.up("ta"), self.up("tb")
+        self.check_all({"tb-v1": "inconclusive"})
+        self.clock.t += 100
+        self.stop_checks("tb-v1")
+        self.clock.t = DEADLINE + 1
+        with self.assertRaises(F.FlowError):
+            self.open(("ta", "tb"), skip_stopped=True)
+        self.assertEqual(self.snap()["pins"], {})
+
     def test_the_bracket_is_drawn_with_exactly_the_pinned_versions_and_remembers_its_tournament(self):
         self.ready()
         out = self.open()

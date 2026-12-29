@@ -3877,3 +3877,16 @@ DEC-01 code per participant vs team (rec: per participant) · DEC-02 captain-onl
   code; its unit test fails there. Not run locally: Python 3.12 to 3.14, web and browser tests.
 - Host note: Gradle 8.10 cannot run on this machine's Java 27; the engine runs used a temporary JDK 21.
 - Open: SEC-024 to SEC-034 and SEC-036 to SEC-043. SEC-026 needs an owner decision.
+
+### 2026-12-29 — BIO-810 / CN-247: SEC-024, SEC-025 and SEC-037 fixed
+
+- Changed: new `backend/bot_validator/bounded.py`; validator, bundle, registry, trial, draw flow, scheduler, the upload
+  and draw endpoints, **Manage rounds**, their tests, and the security, user, admin and API documents.
+- Checks (Python 3.15.2, throwaway PostgreSQL): `run_tests.py --integration` on the validator, bundle, check, registry,
+  flow, tournament and queue packages: 308 tests pass; 2 need the engine package and pass in `backend/.venvs/py3.15`.
+  The same 308 on Python 3.14 pass, 10 skipped (no real engine there). All 463 web tests and the PostgreSQL library
+  suite pass. Browser suite with Chromium: 70 of 71 passed; the operations test expected no second dead job in the
+  fixture, was adjusted, and passes.
+- On the old rule the real `slow_py` trial gives no verdict; it is now rejected as too slow.
+- Merged before this: PR #263 (CN-246).
+- Open: SEC-026 (owner decision), SEC-027 to SEC-034, SEC-036, SEC-038 to SEC-043. SEC-027 and SEC-028 are next.

@@ -2,7 +2,6 @@
 """Bounded flat Python bundles using the engine's native module loader (CN-028)."""
 from __future__ import annotations
 
-import ast
 import hashlib
 import io
 import json
@@ -13,6 +12,7 @@ import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 
+from backend.bot_validator import bounded
 from backend.bot_validator import validator as V
 
 MANIFEST = "bundle.json"
@@ -93,7 +93,15 @@ def digest(files: dict[str, bytes]) -> str:
 
 
 def unpack(raw: bytes) -> dict[str, bytes]:
-    """Never extract an archive onto disk or install participant dependencies."""
+    """`expand`, then the full check of the files."""
+    files = expand(raw)
+    validate(files)
+    return files
+
+
+def expand(raw: bytes) -> dict[str, bytes]:
+    """The files of an uploaded ZIP plus its curated dependencies; the sources are not checked yet.
+    Never extract an archive onto disk or install participant dependencies."""
     if len(raw) > MAX_BYTES:
         raise TooLarge("ZIP exceeds the interim 256 KiB limit")
     files = {}
@@ -136,7 +144,6 @@ def unpack(raw: bytes) -> dict[str, bytes]:
         files[name + ".py"] = _release(name, version).verified_source(name, version)
     files[MANIFEST] = json.dumps({"schema": 1, "dependencies": requirements,
                                  "files": sorted(files)}, sort_keys=True, separators=(",", ":")).encode()
-    validate(files)
     return files
 
 
@@ -165,21 +172,15 @@ def validate(files: dict[str, bytes]) -> None:
             if source is None or hashlib.sha256(source).hexdigest() != release.sha256:
                 raise Invalid("missing or changed curated dependency")
         graph = {}
-        for name, raw in files.items():
-            if name == MANIFEST:
-                continue
-            source = raw.decode("utf-8")
-            policy = {**V.load_policy(), "allowed_imports": sorted(set(V.load_policy()["allowed_imports"]) | modules)}
-            checked = V.validate_source(source, policy, require_entry_point=(name == "bot.py"))
+        policy = V.load_policy()
+        policy["allowed_imports"] = sorted(set(policy["allowed_imports"]) | modules)
+        names = [name for name in files if name != MANIFEST]
+        results = bounded.check_sources([{"source": files[name].decode("utf-8"), "policy": policy,
+                                          "require_entry_point": name == "bot.py"} for name in names])
+        for name, checked in zip(names, results, strict=True):
             if not checked["ok"]:
                 raise Invalid(name + ": " + "; ".join(e["message"] for e in checked["errors"])[:1000])
-            imports = set()
-            for node in ast.walk(ast.parse(source)):
-                if isinstance(node, ast.Import):
-                    imports.update(a.name for a in node.names)
-                elif isinstance(node, ast.ImportFrom):
-                    imports.add(node.module)
-            graph[name[:-3]] = imports & modules
+            graph[name[:-3]] = set(checked["imports"]) & modules
         def visit(name, visiting, visited):
             if name in visiting:
                 raise Invalid("cyclic local imports are not supported by the engine")
@@ -198,7 +199,15 @@ def validate(files: dict[str, bytes]) -> None:
 
 
 def snapshot(folder: Path) -> dict[str, bytes]:
-    """Read bounded regular files once; no links or extra unmanifested bytes."""
+    """`read_files`, then the full check of what was read."""
+    files = read_files(folder)
+    validate(files)
+    return files
+
+
+def read_files(folder: Path) -> dict[str, bytes]:
+    """Read bounded regular files once; no links or extra bytes. The sources are not checked: enough for a caller
+    that compares the digest with the one stored when they were."""
     if not stat.S_ISDIR(folder.lstat().st_mode):
         raise Invalid("bundle folder must be a real directory")
     names = os.listdir(folder)
@@ -218,7 +227,6 @@ def snapshot(folder: Path) -> dict[str, bytes]:
             os.close(fd)
         if sum(map(len, files.values())) > MAX_BYTES:
             raise Invalid("stored bundle exceeds byte ceiling")
-    validate(files)
     return files
 
 

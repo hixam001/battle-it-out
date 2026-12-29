@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Regression tests for the application security audit (docs/security/SECURITY_FINDINGS.md)."""
 import base64
+import contextlib
 import io
 import json
 import os
@@ -20,6 +21,8 @@ from django.core.exceptions import ImproperlyConfigured
 from django.core.management import call_command
 from django.test import Client, RequestFactory, SimpleTestCase, TestCase, override_settings
 
+from backend.bot_validator import bounded
+from backend.submission_registry import registry as R
 from backend.work_queue import jobs as J
 
 from . import attempts, delivery, network, views
@@ -193,6 +196,40 @@ class CostlyActions(TestCase):
         self.assertEqual(retry.status_code, 201, retry.data)
         checks = [j for j in J.list_jobs(self.rt.flow.queue) if j['kind'] == J.CHECK_SUBMISSION]
         self.assertEqual(len(checks), attempts.UPLOADS_PER_TEAM)
+
+    def test_a_refused_upload_is_counted_every_time(self):
+        path = self.make_upload_target()
+        for _ in range(attempts.UPLOADS_PER_TEAM):      # nothing is stored, so the same key is no retry
+            self.assertEqual(self.upload_file(path, name='bot.zip', raw=b'not a zip').status_code, 422)
+        self.assertEqual(self.upload_file(path, name='bot.zip', raw=b'not a zip').status_code, 429)
+
+    def test_the_source_check_runs_outside_the_tournament_lock(self):
+        path = self.make_upload_target()
+        locked = []
+        real, check = self.rt.tournaments.store.transaction, R.check_upload
+
+        @contextlib.contextmanager
+        def watched():
+            with real() as state:
+                locked.append(True)
+                yield state
+                locked.pop()
+
+        def checked(*args, **kw):
+            self.assertEqual(locked, [])
+            return check(*args, **kw)
+        with mock.patch.object(self.rt.tournaments.store, 'transaction', watched), \
+                mock.patch.object(R, 'check_upload', side_effect=checked) as called:
+            self.assertEqual(self.upload_file(path).status_code, 201)
+            self.assertEqual(called.call_count, 1)
+            self.assertEqual(self.upload_file(path).status_code, 201)    # a retry returns the stored version
+            self.assertEqual(called.call_count, 1)
+
+    def test_a_source_check_that_cannot_run_stores_nothing(self):
+        path = self.make_upload_target()
+        with mock.patch.object(bounded.subprocess, 'run', side_effect=OSError(12, 'no memory')):
+            self.assertEqual(self.upload_file(path).status_code, 503)
+        self.assertEqual(self.upload_file(path).status_code, 201)
 
     def test_an_official_round_goes_ahead_of_waiting_checks(self):
         J.enqueue_check(self.rt.flow.queue, 'waiting-check')

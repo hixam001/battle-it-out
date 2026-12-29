@@ -50,6 +50,16 @@ def conflict(message):
     return {'error': {'message': message}}
 
 
+def pending_checks(flow, teams):
+    """Say which checks are still running and which have stopped, since only the second kind can be skipped."""
+    stopped = F.stopped_checks(flow, teams)
+    waiting = sorted(set(teams) - set(stopped))
+    message = ('Wait for the pending submission checks before generating the bracket.' if waiting else
+               'The pending submission checks stopped without a result. An Admin can run them again, '
+               'or draw without them.')
+    return {'error': {'message': message, 'details': {'waiting_teams': waiting, 'stopped_teams': stopped}}}
+
+
 @api_view(['GET', 'PUT'])
 @parser_classes([SafeJSONParser])
 def map_pool(request, tid):
@@ -86,9 +96,12 @@ def map_pool(request, tid):
 def generate(request, tid):
     with transaction.atomic():
         actor, tournament = locked_scope(request, tid)
-        body = body_fields(request, ('confirm',), ('confirm',))
+        body = body_fields(request, ('confirm', 'skip_stopped_checks'), ('confirm',))
         if body['confirm'] is not True:
             raise ValidationError('Bracket generation requires confirmation.')
+        skip_stopped = body.get('skip_stopped_checks', False)
+        if not isinstance(skip_stopped, bool):
+            raise ValidationError('skip_stopped_checks must be true or false.')
         runtime = D.runtime()
         if tournament['status'] == T.RUNNING:
             stored = results.official_bracket(tid, D.bracket_for(tid)[1])
@@ -107,9 +120,10 @@ def generate(request, tid):
                 tell=lambda tournament_id, excluded: NS.draw_exclusions(
                     runtime.notifications, runtime.registration, tournament_id, excluded),
                 by=actor.user_id, catalogue=catalogue, engine_version=L.load_lock()['engine_version'],
+                skip_stopped=skip_stopped,
             )
-        except R.PendingChecks:
-            return private(conflict('Wait for the pending submission checks before generating the bracket.'), 409)
+        except R.PendingChecks as exc:
+            return private(pending_checks(runtime.flow, exc.teams), 409)
         except (F.FlowError, B.BracketError, M.MapError, O.ConflictError, T.Conflict) as exc:
             return private(conflict(str(exc)), 409)
     return private({'bracket': B.public_view(drawn['bracket']), 'excluded': drawn['excluded']})

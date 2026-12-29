@@ -51,15 +51,16 @@ class Flow:
 
 def upload(flow: Flow, actor: R.Actor | None, team_id: str, tournament_id: str, file_name: str, data: bytes, *,
            idempotency_key: str, deadline_at: float, now: Callable[[], float] = time.time,
-           bundle: bool = False) -> dict:
+           bundle: bool = False, checked: R.CheckedUpload | None = None) -> dict:
     """Store a Python file or explicit bundle and queue the check of the new version.
     Returns the version view plus `check_job`
     (the job id, or None when nothing needs checking: a statically invalid version).
 
     Retrying with the same idempotency key is safe at every point: the registry returns the same version and
-    the queue returns the same live job (or makes one if the first call died before queueing).
+    the queue returns the same live job (or makes one if the first call died before queueing). `checked` is
+    `registry.check_upload` of the same file, for a caller that holds a lock around this call.
     """
-    options = {"idempotency_key": idempotency_key, "deadline_at": deadline_at, "now": now}
+    options = {"idempotency_key": idempotency_key, "deadline_at": deadline_at, "now": now, "checked": checked}
     if bundle:
         view = R.submit_bundle(flow.registry, actor, team_id, tournament_id, data, **options)
     else:
@@ -97,13 +98,28 @@ def sweep_checks(flow: Flow, *, now: Callable[[], float] = time.time) -> dict:
 
 # ---------------------------------------------------------------------------------------------- brackets
 
+def stopped_checks(flow: Flow, team_ids: list[str]) -> list[str]:
+    """The teams whose unfinished checks have all stopped for good: every such version has a dead job and no live
+    one. The queue does not try those again; only an operator can (SEC-024)."""
+    jobs = {}
+    for job in J.list_jobs(flow.queue):
+        if job["kind"] == J.CHECK_SUBMISSION:
+            jobs.setdefault(job["payload"]["submission_id"], set()).add(job["status"])
+    def stopped(sid):
+        return J.DEAD in jobs.get(sid, ()) and not jobs[sid] & {J.QUEUED, J.RUNNING}
+    return sorted(team for team, sids in R.undecided_versions(flow.registry, team_ids).items()
+                  if all(map(stopped, sids)))
+
+
 def open_bracket(flow: Flow, tournament_id: str, bracket_id: str, team_ids: list[str], pool_id: str,
                  catalogue: dict[str, str], engine_version: str, *, deadline_at: float,
-                 now: Callable[[], float] = time.time, **bracket_kw) -> dict:
+                 now: Callable[[], float] = time.time, skip_stopped: bool = False, **bracket_kw) -> dict:
     """Pin the versions, then draw the bracket with them. Returns `{"bracket", "excluded"}`.
 
     * `registry.pin_tournament` refuses before the deadline and while a version is still being checked
       (`PendingChecks`: the caller waits for the queue; nothing is drawn).
+    * With `skip_stopped` (a decision of staff, never the default) a team whose check has stopped for good
+      (`stopped_checks`) does not hold the draw: it plays with its earlier active version, or is excluded.
     * A team with no active version is **excluded** and listed (it has no bot that may play); fewer than two
       playable teams is refused. Excluding is not a penalty decision about the team: whether a team without
       a valid bot may be replaced or counted as a loss is an owner decision (PRD 6.1 names byes and house
@@ -120,14 +136,15 @@ def open_bracket(flow: Flow, tournament_id: str, bracket_id: str, team_ids: list
     # playable teams could never be corrected by an Admin extension (the pins would stay). Unfinished checks
     # and the deadline are left to `pin_tournament`, which raises its own errors first.
     preview = R.preview_pins(flow.registry, tournament_id, team_ids)
-    if not preview["pinned"] and not preview["pending"] and now() >= deadline_at:
+    skipped = stopped_checks(flow, preview["pending"]) if skip_stopped and preview["pending"] else []
+    if not preview["pinned"] and set(preview["pending"]) <= set(skipped) and now() >= deadline_at:
         have = sorted(t for t, sid in preview["teams"].items() if sid)
         if len(have) < 2:
             without = sorted(t for t, sid in preview["teams"].items() if not sid)
             raise FlowError(f"only {len(have)} team(s) have an active bot; a bracket needs at least 2"
                             + (f" (without one: {', '.join(without)})" if without else "")
                             + "; nothing was pinned")
-    pins = R.pin_tournament(flow.registry, tournament_id, team_ids, deadline_at=deadline_at, now=now)
+    pins = R.pin_tournament(flow.registry, tournament_id, team_ids, deadline_at=deadline_at, now=now, allow_unchecked=skipped)
     playable = sorted(t for t, sid in pins.items() if sid)
     excluded = sorted(t for t, sid in pins.items() if not sid)
     if len(playable) < 2:

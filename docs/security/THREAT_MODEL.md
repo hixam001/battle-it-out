@@ -72,6 +72,8 @@ Critical.
 | Hostile bot has its opponent charged | was possible (SEC-035), fixed |
 | Outsider plays the engine's client and picks a winner | detected and discarded (SEC-004); blocking needs a firewall |
 | Captain floods uploads to delay a round | was possible (SEC-007), fixed |
+| Bot keeps its check from finishing to block the draw | was possible (SEC-024), fixed |
+| Small upload uses up the web process | was possible (SEC-025), fixed; checked in a limited process |
 | Participant reads another team's submissions, logs or replays | blocked; existing permission tests pass |
 | Password guessing | rate limited; one bypass fixed (SEC-005) |
 | Someone else registers a participant with their invitation code | possible for whoever holds the code and address, staff with the sheet included; accepted when email verification became optional (CN-231, owner decision). A password reset recovers the account |
